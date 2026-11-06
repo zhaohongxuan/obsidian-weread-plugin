@@ -1,0 +1,156 @@
+README.md
+  s_dde79a0150fb1e::t_2cf8d362008449 28-41
+AGENTS.md
+  s_dde79a0150fb1e::t_9bd1df56ca6be6 53
+src/favorites.ts
+  s_370622ddc2428e::t_111bc71198ccce 54
+  s_370622ddc2428e::t_8644e1da9c4fda 157-160
+  s_370622ddc2428e::t_3015a331758732 1-20,28-31,33-53,55-92,94-99,106-109,113-114,116-121,125-135,137-144,149-156,161-190,193-205,207-214,219-228,234-235
+  s_370622ddc2428e::t_e9874e10f45d02 136
+  s_370622ddc2428e::t_5ef70225fde735 206
+  s_370622ddc2428e::t_bc024a6e531bed 21-27,100-105,110-112,122-124,145-148,215-218,229-233
+  s_370622ddc2428e::t_9351d6d85dc6b3 93
+  s_370622ddc2428e::t_4423e015299dba 32
+  s_370622ddc2428e::t_8bfdf67a806be4 115
+  s_370622ddc2428e::t_af113d97d059a9 191
+  s_370622ddc2428e::t_cf027a134832d0 192
+src/components/wereadFavorites.ts
+  s_df83ee7ba1975b::t_871cbe2906ccda 190-193
+  s_df83ee7ba1975b::t_18a2fb0acc6f9c 187
+  s_df83ee7ba1975b::t_d1725ed54ba669 203-204
+  s_df83ee7ba1975b::t_91f706c11f028a 320-321
+  s_df83ee7ba1975b::t_3bf0f3e51810a5 165
+  s_df83ee7ba1975b::t_01175f814630a3 16-20,29-34,41-44,51-58,61-67,89-93,107-110,112-115,117-121,126-130,132-135,138-142,144-147,149-154,156-164,166-168,180-183,186,188-189,194,199-200,209-210,214-219,223-226,228-243,246-255,257-264,271-274,279-285,287-291,293-296,299-304,306-318,323-329,334-335,337-338,341-345,347-348,350-353,355-357
+  s_dde79a0150fb1e::t_9993275c76bc44 333,336
+  s_df83ee7ba1975b::t_2cd019421fb4db 179
+  s_dde79a0150fb1e::t_8629f4a874795c 346
+  s_df83ee7ba1975b::t_72c094d3327a4c 60
+  s_df83ee7ba1975b::t_efd34792a3f279 1-15,21-28,35-40,45-50,59,68-74,76-88,94-106,111,116,122-125,131,136-137,143,148,155,169-170,195-198,208,211-213,220-222,227,244-245,256,265-270,275-278,286,292,297-298,305,319,322,330-332,339-340,349,354,358-360
+  s_df83ee7ba1975b::t_c7bfaf150a6189 75
+  s_df83ee7ba1975b::t_209cb65710df99 171-178,184-185,201-202,205-207
+package.json
+  s_dde79a0150fb1e::t_399e76206f2296 3
+src/settingTab.ts
+  s_dde79a0150fb1e::t_7d662c9556d67d 242-248
+tests/libraryView.mjs
+  s_dde79a0150fb1e::t_35061f21349dae 237
+  s_dde79a0150fb1e::t_af63450666ac0a 246-256
+  s_dde79a0150fb1e::t_e11baf35733d14 8
+  s_dde79a0150fb1e::t_b6c8f789e520b0 371
+  s_dde79a0150fb1e::t_6f91c1c0d33f45 180
+  s_dde79a0150fb1e::t_820f39f0547ba1 170-174
+  s_dde79a0150fb1e::t_caeda320914e97 342-343
+  s_dde79a0150fb1e::t_705623853b887d 364
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_7d4710a24fa8a7 1,3,5,7-10,12,14,16,18,20,24-28,31-34,36,38,40,42-76,78-97
+  s_dde79a0150fb1e::t_cf8a6c75fd8755 2,4,6,11,13,15,17,19,21-23,29-30,35,37,39,41,77
+src/components/wereadFavorites.css
+  s_dde79a0150fb1e::t_7cbeaf3ef3fb39 178-181
+  s_df83ee7ba1975b::t_925a8c6e776dd8 1-11,26-29,103,216-217,232
+  s_df83ee7ba1975b::t_01175f814630a3 12-25,30-102,104-177,182-215,218-231
+src/components/wereadJournal.css
+  s_df83ee7ba1975b::t_6214cddf108af0 2-7
+manifest.json
+  s_dde79a0150fb1e::t_6b0c77a21458aa 4
+main.ts
+  s_dde79a0150fb1e::t_6298a1a80d473f 488
+  s_dde79a0150fb1e::t_7754b000838aee 31
+  s_dde79a0150fb1e::t_811237c166ef34 53-58
+  s_dde79a0150fb1e::t_e9588dc92810fb 21
+src/models.ts
+  s_370622ddc2428e::t_55e3ad39dd6126 2-20
+package-lock.json
+  s_dde79a0150fb1e::t_85aeecbe6997fe 3,9
+src/components/wereadPanel.ts
+  s_dde79a0150fb1e::t_72889e6f9fbc52 4
+src/components/wereadLibrary.ts
+  s_dde79a0150fb1e::t_cf3178ab701b7d 1
+  s_dde79a0150fb1e::t_fdb7bd0bfb8b10 145,151-152
+  s_dde79a0150fb1e::t_af63450666ac0a 146-150,153-159
+  s_dde79a0150fb1e::t_52b523e7ee04da 20
+  s_dde79a0150fb1e::t_2dc36869094daf 11
+versions.json
+  s_dde79a0150fb1e::t_8521a812894d0a 12-13
+src/settings.ts
+  s_dde79a0150fb1e::t_a880b4250552ed 102
+  s_dde79a0150fb1e::t_8be142f90bd37b 165
+  s_dde79a0150fb1e::t_d92ac626bff99e 791-794,799
+tests/favorites.mjs
+  s_370622ddc2428e::t_62136f53a903de 365-422
+  s_370622ddc2428e::t_37e6d4706b1b51 1-9,12,17-19,23,30,41-42,48-55,64-78,90-112,118-147,151-159,163-167,172-178,183-188,193-201,210-215,223-229,237-247,250-270,275-306,313-321,327-364,423-424,429-436
+  s_370622ddc2428e::t_bc024a6e531bed 10-11,13-16,20-22,24-29,31-40,43-47,56-63,79-89,113-117,148-150,160-162,168-171,179-182,189-192,202-209,216-222,230-236,248-249,271-274,307-312,322-326,425-428
+src/components/wereadJournal.ts
+  s_df83ee7ba1975b::t_edca2a5238c3ae 676
+  s_df83ee7ba1975b::t_7302e44f8e9009 10-12
+  s_df83ee7ba1975b::t_01175f814630a3 37-41,47-55,65-66,76-77,184-198
+  s_df83ee7ba1975b::t_10e8c659341fc3 42,46,56-58
+  s_df83ee7ba1975b::t_a79422dcbee19c 675
+  s_df83ee7ba1975b::t_34bc2e64cb6a14 68,72
+  s_df83ee7ba1975b::t_0be37ebce5d70f 32-33
+  s_df83ee7ba1975b::t_c07acbbfd3ff93 252
+  s_df83ee7ba1975b::t_3d549d5960018e 255-257
+  s_df83ee7ba1975b::t_5aa79ce0b2947d 667-674
+  s_df83ee7ba1975b::t_8e6b972dc5d6c9 28-31,34-36,43-45,59-64,67,69-71,73-75,78-79
+tests/journalView.mjs
+  s_df83ee7ba1975b::t_7e9f79bd51cd2c 294
+  s_df83ee7ba1975b::t_d8a870c3e001b9 133
+  s_df83ee7ba1975b::t_f92406c3621076 342-358
+  s_df83ee7ba1975b::t_1788395919ab16 123,125
+  s_df83ee7ba1975b::t_019b5e3daa1181 628,633-634,646,651-652,661
+  s_df83ee7ba1975b::t_7fdfb3545b4fa7 663
+  s_df83ee7ba1975b::t_f9464c4e1fd37e 263-293,295-313,315-341,359-365
+  s_df83ee7ba1975b::t_959091db79099e 625-626
+  s_df83ee7ba1975b::t_fffec0b0c147bb 421
+  s_df83ee7ba1975b::t_5f6541f7a741e5 156-174
+  s_df83ee7ba1975b::t_e24f8beab6e7c7 119
+  s_df83ee7ba1975b::t_f7e6095bec66ab 136-142
+  s_df83ee7ba1975b::t_16c4606bba22b7 23
+  s_df83ee7ba1975b::t_cf1f229a894841 629-632,635-645,647-650,653-660
+  s_df83ee7ba1975b::t_d8c20009a1236d 86
+  s_df83ee7ba1975b::t_20bf521205227a 420
+  s_dde79a0150fb1e::t_20318e0899f068 314
+  s_df83ee7ba1975b::t_52b222d9521859 89-116
+  s_df83ee7ba1975b::t_54db55d3624992 518-519
+src/favoritesRepository.ts
+  s_370622ddc2428e::t_bc024a6e531bed 39-50,52,54-55,58-61,63-67,70-76,87-90,92-96,100-103,110-114,119-124,193-195,218-219,231-233
+  s_370622ddc2428e::t_f6f903e05f2a73 57
+  s_370622ddc2428e::t_082484f10013ac 1-38,51,56,62,68-69,77-86,91,97-99,104-109,115-118,125-192,196-204,210-217,222,224-230,234-242
+  s_370622ddc2428e::t_180f14526d0a82 220-221,223
+  s_370622ddc2428e::t_74119b32e39fac 205-209
+  s_370622ddc2428e::t_d9679452fa5bc5 53
+tests/favoritesFilesystem.mjs
+  s_dde79a0150fb1e::t_0dc8353dd33e57 1-10,20-21,27-29,79-80,90-91,124-125,158
+  s_dde79a0150fb1e::t_af63450666ac0a 11-19,22-26,30-78,81-89,92-123,126-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "889cb2867c12261660f6bfb84c76b5d4b74a5d14",
+  "prompts": {},
+  "sessions": {
+    "s_370622ddc2428e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "7c3aed7b-906e-4d27-8f0c-49672536c701",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_df83ee7ba1975b": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "6725e7e6-1350-4791-8899-3ab665121291",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
