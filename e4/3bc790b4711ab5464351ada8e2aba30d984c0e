@@ -1,0 +1,141 @@
+tests/journalView.mjs
+  s_e31e68f59ef6c3::t_93ff81877e2e50 94-99,105,120-125,130-133,340-353,356,359-360,367-369,372-373,384,392,395-403
+tests/favorites.mjs
+  s_c3510ae8ffcb3c::t_8f68493c4ab681 55-79
+  s_c3510ae8ffcb3c::t_77120185129acc 9,28-32,53-54,80-82,140,156,159,168,195,216,366,384,386,390,402,407,417,461
+main.ts
+  s_dde79a0150fb1e::t_2ec72eb6690030 59-70
+versions.json
+  s_dde79a0150fb1e::t_dcb8138b475737 13
+src/components/wereadFavorites.ts
+  s_e31e68f59ef6c3::t_fe73efc43bce55 87,204,206
+  s_e31e68f59ef6c3::t_0917a5a856f69d 105-109,111
+  s_e31e68f59ef6c3::t_5d09ea018f24de 186-188
+  s_e31e68f59ef6c3::t_81131491c8223f 173
+  s_e31e68f59ef6c3::t_9916ae74a6510a 88,168,175,183,194,205,208
+  s_e31e68f59ef6c3::t_57e188ca548f5f 160,191,207,209-210,218
+README.md
+  s_dde79a0150fb1e::t_4d4d31314377f6 37,39-40
+  s_dde79a0150fb1e::t_ea8d05a38e4a7d 42,44
+  s_dde79a0150fb1e::t_bac3120c5a4352 30-31
+  s_dde79a0150fb1e::t_3ce171397382b7 38
+src/favorites.ts
+  s_dde79a0150fb1e::t_595baf74fd0258 6
+  s_dde79a0150fb1e::t_39cb8afa3a5452 36-38,40-45,61,65-72,80-82,84-87,92
+  s_dde79a0150fb1e::t_83923b0f843aa6 83,122
+  s_dde79a0150fb1e::t_697a5182347c23 200,202-221
+  s_dde79a0150fb1e::t_4f5f321b8ac42f 224,246
+  s_dde79a0150fb1e::t_d1b48c3f57bba2 112,114-121,123-124
+  s_dde79a0150fb1e::t_e3e1e108499723 1
+  s_dde79a0150fb1e::t_43d53c18ee02f6 46-60,62-64,73-79,88-91
+  s_dde79a0150fb1e::t_0552e9c5f021af 201
+  s_dde79a0150fb1e::t_35c21c3cae77a4 244,251-260
+  s_dde79a0150fb1e::t_8fcc08a7975590 247-250
+  s_dde79a0150fb1e::t_436cc6cbbfe08f 299-300
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_e09c366d8131cd 60
+  s_dde79a0150fb1e::t_777c54036ed567 43
+  s_dde79a0150fb1e::t_b6c3771bf33d43 1,3,5,7-11,13,15-23,25,27,29,31-33,36-42,44-59,61-83,85
+  s_dde79a0150fb1e::t_17b1d4e5d55f7f 34-35
+tests/favoritesCanvas.mjs
+  s_c3510ae8ffcb3c::t_6e79c1d3aeb64d 85-94,97-100,106-119,136-169,172-173,178-185,193-195,200-206,209-210,215-249
+  s_c3510ae8ffcb3c::t_caa7215829a9b3 356-362
+  s_c3510ae8ffcb3c::t_932dc7fa4279f2 1-5,17,49,69-72,82-84,274-278,288-298,307,316-318,324-325,328-335,342,347-355,363-364,366-367,369-378,383-385,390-398,434-442,493-495,500-511,516-530,535-544
+  s_c3510ae8ffcb3c::t_30bb640f3bfbac 443-445,458-463,468-475
+  s_c3510ae8ffcb3c::t_5bfc53cb5e24b5 446-457,464-467
+  s_c3510ae8ffcb3c::t_c145c62dcdb98a 483-486
+  s_c3510ae8ffcb3c::t_1cf4e82e649656 26
+  s_c3510ae8ffcb3c::t_95e93252841658 250-258,263-273
+  s_c3510ae8ffcb3c::t_969c6ee36a5121 95-96,101-105,120-135,170-171,174-177,186-192,196-199,207-208,211-214
+  s_c3510ae8ffcb3c::t_8f68493c4ab681 6-16,18-25,27-48,50-68,73-81,279-287,299-306,308-315,319-323,326-327,336-341,343-346,365,368,379-382,386-389,399-433,496-499,512-515,531-534
+  s_c3510ae8ffcb3c::t_53ebc5ca42d6c1 476-482,487-492
+  s_c3510ae8ffcb3c::t_bd80af4e659bfc 259-262
+tests/favoritesFilesystem.mjs
+  s_dde79a0150fb1e::t_43d53c18ee02f6 27-28,68-96,158-161,197-200,221-227,229-232,235,243,245-248,250-258,260-262,268-280,285-290,292
+  s_dde79a0150fb1e::t_ae76f229fc28c5 124
+  s_dde79a0150fb1e::t_3d0641a52d7994 192-196,201-205
+  s_dde79a0150fb1e::t_3d47266102a657 30
+  s_dde79a0150fb1e::t_36fab164ba2764 216-220,228,233-234,236-242,244,249,259,263-267,281-284,291,293
+  s_dde79a0150fb1e::t_35182709b4935b 294,296-301,303-305,319-321,323-324,327
+  s_dde79a0150fb1e::t_cdd6cdb54318c6 62-67
+  s_dde79a0150fb1e::t_e729c76285a326 138
+  s_dde79a0150fb1e::t_eaf9cec1ee0957 164-168
+  s_dde79a0150fb1e::t_0f24a58330828a 328,330-335,343-350
+  s_dde79a0150fb1e::t_7cf8b554804adb 351,353-358,367-371,373-374,380-382,388
+  s_dde79a0150fb1e::t_8fcc08a7975590 352,359-366,372,375-379,383-387
+  s_dde79a0150fb1e::t_650b348bbf5661 98-108,295,302,306-318,322,325-326,329,336-342
+manifest.json
+  s_dde79a0150fb1e::t_85ea7c7ed6e143 5
+src/favoritesRepository.ts
+  s_c3510ae8ffcb3c::t_1457a142544f20 221-239,242,245-249,256-257,261-266,273-276
+  s_c3510ae8ffcb3c::t_8f68493c4ab681 240-241,243-244,250-253,291-292
+  s_c3510ae8ffcb3c::t_47d7288cb3f7ca 305
+  s_c3510ae8ffcb3c::t_8f8dce2bb9cafb 4-8
+  s_c3510ae8ffcb3c::t_ba9b94dcc8e76a 11,14-16
+  s_c3510ae8ffcb3c::t_969c6ee36a5121 268-270
+  s_c3510ae8ffcb3c::t_9e3b9f7730423e 254-255,258-260
+  s_c3510ae8ffcb3c::t_9d992288e91510 26
+  s_c3510ae8ffcb3c::t_53cadb82d41e0c 267,271-272
+  s_c3510ae8ffcb3c::t_cff18ffd4d4fb0 12-13
+  s_c3510ae8ffcb3c::t_af101a8725b67d 27
+  s_c3510ae8ffcb3c::t_215e75e39328b5 204-207
+  s_c3510ae8ffcb3c::t_e0e67eecec37a2 284
+  s_c3510ae8ffcb3c::t_c145c62dcdb98a 184-185
+  s_c3510ae8ffcb3c::t_a2cee64a074345 118-121
+src/favoritesCanvas.ts
+  s_c3510ae8ffcb3c::t_77c4a6017d4368 15-16
+  s_c3510ae8ffcb3c::t_969c6ee36a5121 117-122,193-198,236-242
+  s_c3510ae8ffcb3c::t_78188bdc1dfb5f 291
+  s_c3510ae8ffcb3c::t_8f68493c4ab681 17,19,23-24,28-30,32,49-52,54-61,63-64,67-69,73-90,102-106,123,155-158,160-167,169-176,226,246-251,255-258,262-266,270-273,282-285,287,289-290,294-301,304-308,314-317,319-322,324,328,332-342
+  s_c3510ae8ffcb3c::t_14e500725a6f36 141-149
+  s_c3510ae8ffcb3c::t_ebf2ac13f2377d 325-327
+  s_c3510ae8ffcb3c::t_51d2575bc5375f 18
+  s_c3510ae8ffcb3c::t_bd80af4e659bfc 35-42
+  s_c3510ae8ffcb3c::t_4acf261ebe8321 245
+  s_c3510ae8ffcb3c::t_25f0250271144c 274
+  s_c3510ae8ffcb3c::t_b1234f97068f16 187-192,199-220,224,229-235
+  s_c3510ae8ffcb3c::t_75ac682b7fb8dd 129-135
+  s_c3510ae8ffcb3c::t_25cd5cf1bbba09 227-228
+  s_c3510ae8ffcb3c::t_4edbea4b9849a4 1-3,5-14,20-22,25-27,47-48,53,62,65-66,70-72,91-98,100-101,107-116,124-128,136-140,150-154,159,168,177-186,221-223,225,243-244,252-254,259-261,267-269,275-281,292-293,302-303,309-313,318,323,329-331,343-345
+  s_c3510ae8ffcb3c::t_191a30b623d984 99
+  s_c3510ae8ffcb3c::t_ec45bce32ca496 286,288
+  s_c3510ae8ffcb3c::t_69f97d8a479d5e 33-34,43-46
+  s_c3510ae8ffcb3c::t_329e67cc531d55 4
+  s_c3510ae8ffcb3c::t_e3a4134283e146 31
+src/settingTab.ts
+  s_c3510ae8ffcb3c::t_7e2c93bac5c749 243
+AGENTS.md
+  s_dde79a0150fb1e::t_437c5620ca0dc9 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "e43bc790b4711ab5464351ada8e2aba30d984c0e",
+  "prompts": {},
+  "sessions": {
+    "s_c3510ae8ffcb3c": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "42689bce-f5df-4681-a445-2be2cc0a0eaa",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_e31e68f59ef6c3": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "dc636b05-ef1e-4d4a-9094-a96f499dd20f",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
