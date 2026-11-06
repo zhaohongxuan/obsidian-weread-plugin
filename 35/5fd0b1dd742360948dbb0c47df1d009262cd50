@@ -1,0 +1,67 @@
+package-lock.json
+  s_dde79a0150fb1e::t_57ede2c8848d25 3,9
+versions.json
+  s_dde79a0150fb1e::t_fec4a08bafb6ad 12
+src/utils/openWereadUrl.ts
+  s_dde79a0150fb1e::t_d5be546fa696cb 25-27
+README.md
+  s_dde79a0150fb1e::t_bed7f6af3c38a8 28
+tests/localHighlightFallback.mjs
+  s_f9e71f4eafc6b2::t_a2fa2b8b7b6b68 95-102
+  s_f9e71f4eafc6b2::t_671b442c858795 76
+  s_f9e71f4eafc6b2::t_3075293b11ed3d 1-75,77-94,103-215
+manifest.json
+  s_dde79a0150fb1e::t_5bb94542430ef1 4
+package.json
+  s_dde79a0150fb1e::t_39bd857bcc33c5 3
+src/components/wereadBookDetailView.ts
+  s_f9e71f4eafc6b2::t_4dfd0c410de289 251-257
+  s_f9e71f4eafc6b2::t_fe9322706fc90b 184-185
+  s_f9e71f4eafc6b2::t_feb4f600e4927d 186-191
+src/components/wereadReading.ts
+  s_dde79a0150fb1e::t_7b4cee47788041 199
+  s_dde79a0150fb1e::t_62bd5fa3603e6b 178-183,197-198
+src/api-router.ts
+  s_dde79a0150fb1e::t_62bd5fa3603e6b 148-153,290
+tests/statsCache.mjs
+  s_a8ac22d1711385::t_b5166ae9469b9f 1-10,17-40,45-48,65-67,83-84,93,96-100,106-110,115-120,126-169
+  s_dde79a0150fb1e::t_62bd5fa3603e6b 11-16,41-44,49-64,68-82,85-92,94-95,101-105,111-114,121-125
+src/utils/localHighlightParser.ts
+  s_f9e71f4eafc6b2::t_574e4c8cb127f1 96,99,101
+  s_f9e71f4eafc6b2::t_8df08ff6216281 6-33,36
+  s_f9e71f4eafc6b2::t_f26f78ccce0d4e 44-49,55-56
+  s_f9e71f4eafc6b2::t_b3882e20df86d9 145,148,150,158
+  s_f9e71f4eafc6b2::t_7288172c1b9fa8 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "355fd0b1dd742360948dbb0c47df1d009262cd50",
+  "prompts": {},
+  "sessions": {
+    "s_a8ac22d1711385": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "a74c26b0-4110-4a6d-a275-bde37c54c81e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_f9e71f4eafc6b2": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "b32b640e-fcf3-47fa-b98c-4ce1ab0f5474",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
