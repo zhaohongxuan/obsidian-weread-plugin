@@ -1,0 +1,44 @@
+src/favoritesRepository.ts
+  s_8691b81e9006e2::t_eaebe7f5a3a1a5 180-196
+  s_8691b81e9006e2::t_6a7718f65fb7c1 206-209
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_b7d00068809014 62
+src/favorites.ts
+  s_8691b81e9006e2::t_d4fe7c7ef7e1cd 88-89
+  s_8691b81e9006e2::t_8eaf9433f37c83 86-87,90-97,100-101,104-106
+tests/favoritesFilesystem.mjs
+  s_8691b81e9006e2::t_e495d3bc66fa99 314-328,332-345,350-368,372-378,385-387
+  s_8691b81e9006e2::t_9445ea938e9620 88-106
+  s_8691b81e9006e2::t_ebbd1be905903e 64-65
+  s_8691b81e9006e2::t_699ef485f965a7 329-331,346-349,369-371
+  s_8691b81e9006e2::t_dbfc4821f1d6d2 379-384
+tests/favorites.mjs
+  s_8691b81e9006e2::t_6de5a84a2d33f9 429-432
+  s_8691b81e9006e2::t_699ef485f965a7 415-418
+  s_8691b81e9006e2::t_2403215bbc74f8 384-414,419-426,441-450
+  s_8691b81e9006e2::t_bd529adc34bf8a 427-428,433-440
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "6298e9291911c75e1544957342408fc04afcf444",
+  "prompts": {},
+  "sessions": {
+    "s_8691b81e9006e2": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "9e52e36f-0cfe-470b-8073-5e9a28df7a53",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
