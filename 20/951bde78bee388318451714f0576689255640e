@@ -1,0 +1,40 @@
+manifest.json
+  s_dde79a0150fb1e::t_3724a3abfc1d4f 4
+  s_dde79a0150fb1e::t_df0af5afc50a7f 11
+package-lock.json
+  s_dde79a0150fb1e::t_0d73974ade2af8 3,9
+README.md
+  s_df2d70a5d9918f::t_bd4aee41d06c42 122-123
+versions.json
+  s_dde79a0150fb1e::t_9c1c9cfb5dab10 16-17
+  s_dde79a0150fb1e::t_df0af5afc50a7f 18
+docs/releases/3.4.0.md
+  s_dde79a0150fb1e::t_dd17808efe3f57 1-33,40
+  s_dde79a0150fb1e::t_109ac77ae02ada 34-39
+package.json
+  s_dde79a0150fb1e::t_97f87aa035b3b4 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "20951bde78bee388318451714f0576689255640e",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_df2d70a5d9918f": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "114f78aa-b526-4c9a-be09-95c70a75699f",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
