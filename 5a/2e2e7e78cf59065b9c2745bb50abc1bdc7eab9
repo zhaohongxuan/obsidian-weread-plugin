@@ -1,0 +1,19 @@
+README.md
+  s_dde79a0150fb1e::t_4851e920fa002f 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "5a2e2e7e78cf59065b9c2745bb50abc1bdc7eab9",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
