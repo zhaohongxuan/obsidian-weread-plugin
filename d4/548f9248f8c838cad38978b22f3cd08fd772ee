@@ -1,0 +1,107 @@
+tests/journalView.mjs
+  s_cc05939e9c43d4::t_253dd14d89629f 285
+  s_cc05939e9c43d4::t_678e5cf3ad4baf 272-284,286-316,318-319,321-325
+  s_cc05939e9c43d4::t_8b77c63b3025bd 320
+  s_cc05939e9c43d4::t_a863db8636ad2b 996
+  s_cc05939e9c43d4::t_507052aca07e27 452-455
+  s_cc05939e9c43d4::t_a8761a2184865a 317
+README.md
+  s_dde79a0150fb1e::t_54cc1164252e26 14,16
+src/components/wereadFavorites.ts
+  s_94c488a698e888::t_0a5dfaba5426a2 314
+  s_94c488a698e888::t_0f0101a79ae147 287,289
+  s_94c488a698e888::t_765c11f22d0564 301
+src/components/wereadBookDetail.css
+  s_94c488a698e888::t_3343b7075eb63a 264-266,269-270
+src/components/wereadFavorites.css
+  s_94c488a698e888::t_b16637cd7b2661 32-34
+  s_94c488a698e888::t_f3a140f2dcb020 118-128
+src/components/wereadReadingStats.ts
+  s_94c488a698e888::t_b84e40bb95963a 432,434
+  s_94c488a698e888::t_095d780e74dff1 593,595
+  s_94c488a698e888::t_d3192db11c73a6 607
+src/components/wereadJournal.ts
+  s_cc05939e9c43d4::t_71ea9b70d5ac2f 469
+  s_cc05939e9c43d4::t_f67c2df799c2df 768-773
+  s_cc05939e9c43d4::t_3a616bc4d45de1 591
+  s_cc05939e9c43d4::t_4d53a195156a1c 512-517
+  s_cc05939e9c43d4::t_dca8bdc40c584b 798
+  s_cc05939e9c43d4::t_30579c5f6e8f13 596
+  s_cc05939e9c43d4::t_6f38e75be3f520 588
+  s_cc05939e9c43d4::t_afedaf8e8f83e2 124
+  s_cc05939e9c43d4::t_9372d7086c7ad7 824
+  s_cc05939e9c43d4::t_d434ba018750a1 794,796
+  s_cc05939e9c43d4::t_493a29560b2bfd 752-756,758-760
+  s_cc05939e9c43d4::t_adcb8f9ddafdb4 810
+  s_cc05939e9c43d4::t_177f8c420cbb21 732-736,739-742
+  s_cc05939e9c43d4::t_f6614af487719d 718-731,737-738,743-751,757,761-762
+  s_cc05939e9c43d4::t_f2d06a5972f172 503-505
+  s_cc05939e9c43d4::t_076152afa7a841 523-528
+  s_cc05939e9c43d4::t_50c4de65cb701b 16
+src/components/wereadBookDetailPanel.ts
+  s_94c488a698e888::t_9d3f991554c5ca 519
+  s_94c488a698e888::t_d9433703222d0f 573
+  s_94c488a698e888::t_61475756568de9 23
+  s_94c488a698e888::t_e56a7a3d3da5d2 578-581
+  s_94c488a698e888::t_e0114c64476766 549
+src/components/wereadLibrary.ts
+  s_dde79a0150fb1e::t_e6e8449a3ef8b7 2-9
+  s_dde79a0150fb1e::t_df50f59fc690be 158-162
+  s_dde79a0150fb1e::t_f4a3bdc2b1c7b2 32-38
+src/components/wereadLibrary.css
+  s_dde79a0150fb1e::t_d32de07a4cda45 26
+  s_dde79a0150fb1e::t_f0a9d1cad437dd 90
+  s_dde79a0150fb1e::t_46c9d6ee7479aa 97-102
+  s_dde79a0150fb1e::t_39734b5ee3e15f 41-50
+src/components/wereadReadingStats.css
+  s_94c488a698e888::t_b4bc6586869231 48-52
+  s_94c488a698e888::t_3027a883e60b15 54-55,59-60
+  s_94c488a698e888::t_b998072da9a9ef 68-70
+  s_94c488a698e888::t_3e9715da3b6c52 593
+  s_94c488a698e888::t_816540542f4386 96
+tests/libraryView.mjs
+  s_dde79a0150fb1e::t_299cc3b9605f75 82
+  s_dde79a0150fb1e::t_07f2c9947269a8 294
+src/utils/noteTime.ts
+  s_dde79a0150fb1e::t_e4cada34798675 1-14
+tests/bookDetailView.mjs
+  s_94c488a698e888::t_c93a344dcfd061 117-118
+  s_94c488a698e888::t_7e9eb8d047049f 104-105
+  s_94c488a698e888::t_6612a118fcae8b 113
+src/components/wereadJournal.css
+  s_cc05939e9c43d4::t_00396799cd8505 393-411
+  s_cc05939e9c43d4::t_f1cb21a03492c3 334,337-343
+  s_cc05939e9c43d4::t_4874b5d61f503c 275-277,279-282,285-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "d4548f9248f8c838cad38978b22f3cd08fd772ee",
+  "prompts": {},
+  "sessions": {
+    "s_94c488a698e888": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "369907af-c7a8-4b4f-a162-0b30f3c8c56e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_cc05939e9c43d4": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "46959c1e-576f-4c4f-8325-9c32eb50d7dd",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
