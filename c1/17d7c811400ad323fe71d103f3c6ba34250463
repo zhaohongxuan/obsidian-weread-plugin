@@ -1,0 +1,103 @@
+src/components/wereadFavorites.css
+  s_dde79a0150fb1e::t_f7590085c4cdda 129-146
+  s_dde79a0150fb1e::t_b23e4709e6dc49 159-169
+  s_dde79a0150fb1e::t_a1d90f49abab83 181-183,186-187
+  s_dde79a0150fb1e::t_b3f70a1d4ac9d4 73-75
+  s_dde79a0150fb1e::t_51f8cc1c966548 184-185
+README.md
+  s_dde79a0150fb1e::t_e9491dae4fa0a0 116
+  s_dde79a0150fb1e::t_797b329274cded 105
+  s_dde79a0150fb1e::t_5ce1601b70f851 122
+src/components/wereadReadingStats.css
+  s_54d54ba8c0726f::t_dbb403fbf9fb48 491-492,496-500
+  s_54d54ba8c0726f::t_1a6e7b09332e5a 582
+  s_54d54ba8c0726f::t_5a5474f129b93d 488
+src/components/wereadBookDetailPanel.ts
+  s_9a8a0e7cf84193::t_78daebb28dee31 368,376-379,382
+  s_9a8a0e7cf84193::t_99e422ae176bac 303-318
+  s_9a8a0e7cf84193::t_d91f44ea37c4ab 323-324
+  s_9a8a0e7cf84193::t_80099c32bad945 387,390
+tests/favoritesMasonry.mjs
+  s_67a9c0b6e5e83c::t_30f77855722d01 284,323
+  s_67a9c0b6e5e83c::t_b80afebd000700 154-162,168,171-173,176-179,184-190,193-195,198-202,324-335,337-348,380-421,423-480,482
+  s_67a9c0b6e5e83c::t_9ad85d307e6b53 34
+  s_67a9c0b6e5e83c::t_2b31bf6c00e43f 116-122
+  s_67a9c0b6e5e83c::t_09f5d29bf96771 357-359,379
+  s_67a9c0b6e5e83c::t_90bced702ca250 39-42
+  s_67a9c0b6e5e83c::t_b52475fb5b3b74 349-356,360-378
+  s_67a9c0b6e5e83c::t_6e625ce47101bf 1-33,35-38,43-90,102-115,123-128,139-153,163-167,169-170,174-175,180-183,191-192,196-197,203-204,336,422,481
+  s_67a9c0b6e5e83c::t_d14e26262126c4 91-101
+  s_67a9c0b6e5e83c::t_0d85a35eaf6ed9 205-253,255
+  s_67a9c0b6e5e83c::t_387f7ad77eb449 129-138
+  s_67a9c0b6e5e83c::t_a6beaeae455926 254,256
+  s_67a9c0b6e5e83c::t_a4ecff187c35bf 257-283,285-322
+tests/statsView.mjs
+  s_54d54ba8c0726f::t_a4c14f1599c0a2 171
+  s_54d54ba8c0726f::t_d4e434eafcabd7 176-177,180-181,183,185-210,454,458,460
+  s_54d54ba8c0726f::t_9870d18deb484b 421-426
+src/components/wereadBookDetail.css
+  s_9a8a0e7cf84193::t_c6411fc42a7dbb 201-214
+  s_9a8a0e7cf84193::t_660881325fb147 68-86
+  s_9a8a0e7cf84193::t_4339a12cef7f92 144
+  s_9a8a0e7cf84193::t_2e7929ae0a1830 156
+src/components/wereadFavorites.ts
+  s_dde79a0150fb1e::t_11605d990b2d94 174
+  s_dde79a0150fb1e::t_4484a02471e8aa 207-219,226-229,235-238,241-249,252
+  s_dde79a0150fb1e::t_a1d90f49abab83 220-221,230-233,239-240,297-299
+  s_dde79a0150fb1e::t_a314781ae752d4 234
+  s_dde79a0150fb1e::t_cb8858705f0f9d 337
+  s_dde79a0150fb1e::t_1abecdf5d72b85 93-95
+  s_dde79a0150fb1e::t_85a340551a9f22 224-225
+  s_dde79a0150fb1e::t_721d57da25850e 343-351
+  s_dde79a0150fb1e::t_de743e7a6612de 222-223
+  s_dde79a0150fb1e::t_4a21bf15fe87f9 301-315
+tests/bookDetailView.mjs
+  s_9a8a0e7cf84193::t_f66f88035b7109 241
+  s_9a8a0e7cf84193::t_35a640101a334d 294-297
+  s_9a8a0e7cf84193::t_7f999d6f48306e 122-140
+  s_9a8a0e7cf84193::t_7e45fff8cf45c0 242-248
+  s_9a8a0e7cf84193::t_b6657d81009691 222
+  s_9a8a0e7cf84193::t_52cc6721e6b3b6 280-288
+  s_9a8a0e7cf84193::t_3c661ed58c04f2 265
+  s_9a8a0e7cf84193::t_141a46c709a579 226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "c117d7c811400ad323fe71d103f3c6ba34250463",
+  "prompts": {},
+  "sessions": {
+    "s_54d54ba8c0726f": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "4ceecd41-f256-425b-9be8-602160e907cf",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_67a9c0b6e5e83c": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "52d9ab9f-77a3-49fc-93db-14dc0d08107e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_9a8a0e7cf84193": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "faaa4a6b-0865-480f-bb3e-899d3664393a",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
