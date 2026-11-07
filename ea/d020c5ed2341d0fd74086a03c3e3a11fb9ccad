@@ -1,0 +1,101 @@
+src/favoriteBookFiles.ts
+  s_738bab4cea0a2f::t_7eb8fd084e89ea 34
+  s_738bab4cea0a2f::t_4206fe2e3ad284 27-32
+  s_738bab4cea0a2f::t_f0bf59ec30af16 1-6,8-9,13-26,33,35-49
+  s_738bab4cea0a2f::t_e7878b5ec06b61 7,10-12
+tests/favoriteBookFiles.mjs
+  s_738bab4cea0a2f::t_4c2b6da5bcab0d 128-134,142-146
+  s_738bab4cea0a2f::t_921d9a3834e2de 1-18,22-29,44-47,51-61,65-71,76-77,81-89,113-115,120,125-127,147-148,161
+  s_738bab4cea0a2f::t_094405a22bc177 102-103
+  s_738bab4cea0a2f::t_4206fe2e3ad284 19-21,30-43,48-50,62-64,72-75,78-80,90-101,104-105,116-119,121-124,149-160
+  s_738bab4cea0a2f::t_e08a2e1814fa77 106-112,135-141
+tests/favoritesFilesystem.mjs
+  s_738bab4cea0a2f::t_e897c09755c4f1 506-508
+  s_738bab4cea0a2f::t_d49c64101fd7b3 524-543,548,554-564,572,578,580-589,595-604,611-636,640-652
+  s_738bab4cea0a2f::t_0ed4ed29e2d536 129
+  s_738bab4cea0a2f::t_7a1b8ad56b77dd 153,160-164
+  s_738bab4cea0a2f::t_86729f7aa27714 521
+  s_738bab4cea0a2f::t_8accbe98afaf53 238-239
+  s_738bab4cea0a2f::t_4fbf43edd9b00b 565-571,579
+  s_738bab4cea0a2f::t_2993dc4aef69d2 573-577
+  s_738bab4cea0a2f::t_1d40c833c5d52c 653-654,684-692,698-713,720-730,733-739
+  s_738bab4cea0a2f::t_ca996da957b26c 430-431,436-437
+  s_738bab4cea0a2f::t_061f95dbcf1f05 485
+  s_738bab4cea0a2f::t_13f0a45fca7ebf 67-76
+  s_738bab4cea0a2f::t_bbe7cd710ca06d 88
+  s_738bab4cea0a2f::t_4206fe2e3ad284 154-159,432-435,444-455,544-547,549-552,590-594,605-610,637-639,655-683,693-697,714-719,731-732
+src/favoritesCanvas.ts
+  s_17d701628a5e32::t_5660217a63a607 394,405
+  s_17d701628a5e32::t_39a26438941654 213,219-227
+  s_17d701628a5e32::t_d1e959ec3b81b4 258
+  s_17d701628a5e32::t_40901241aa5574 454
+  s_17d701628a5e32::t_e0c0f157c5ef10 12
+  s_17d701628a5e32::t_b67c9b56118eef 165-169,179-184,193-198,214-218,292-296,298,330-336,356-357,390-393,395-403,414-425,428-429,446-452,458-470,474-481,484-486,490-494,502-503,506-507,509-515,517-524,539-543
+  s_17d701628a5e32::t_3f350a0b876189 80-81
+  s_17d701628a5e32::t_f4d87a002ee6e2 290,299,302-303,305-318,328-329,337,339,342-343,345,349,355,358-360,362-365,373,385-389,404,406-413,426-427,430-445,453,455-457,471-473,482-483,488-489,495-501,504,516,527,531-538,544-547
+  s_17d701628a5e32::t_f34a9983bc4e66 548-553
+  s_17d701628a5e32::t_9b5354defbc806 154-164,170-172,174-178,185-188,190-191,201-212,228-238,257,259-266
+  s_17d701628a5e32::t_14c67ad0596dd8 10
+  s_17d701628a5e32::t_5ff27bbc9c5dfe 111-112,114-115
+  s_17d701628a5e32::t_38c81671318bc2 189
+tests/favorites.mjs
+  s_738bab4cea0a2f::t_603d805f47b5fc 220
+  s_738bab4cea0a2f::t_769bc8afc15478 357
+src/favorites.ts
+  s_738bab4cea0a2f::t_0835cf1154e2ca 283
+  s_738bab4cea0a2f::t_0289a9cb358187 255-260
+  s_738bab4cea0a2f::t_8a272ae695f684 269-273,276
+  s_738bab4cea0a2f::t_7004f2153cdfbf 13
+tests/favoritesCanvas.mjs
+  s_17d701628a5e32::t_b67c9b56118eef 52-61,107-108,205-219,228-229,356-359,365-370,414-416,605-765,777-861
+  s_17d701628a5e32::t_a2be8b75652bb4 871-880,885-891,895-899
+  s_17d701628a5e32::t_61e0df77917e0b 26,105-106,114,123-125,128,131,157-159,183,195,197,201-204,223-227,230-231,268-269,277-278,295,412-413,458
+  s_17d701628a5e32::t_4a418a4c6363f3 363-364,371
+  s_17d701628a5e32::t_d1a32ad7d05e32 864-870,881-884,892-894,900-907
+  s_17d701628a5e32::t_97aa0960220e03 769-773
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_25024e3ef8a2e1 51-56
+  s_dde79a0150fb1e::t_b3b908e7280533 93-94
+  s_dde79a0150fb1e::t_acca17c3cd7d41 43-44
+  s_dde79a0150fb1e::t_8ceb15d8a9cfcf 34-39
+  s_dde79a0150fb1e::t_7e8ca7d1f2d686 1,3
+  s_dde79a0150fb1e::t_b68b84e5356a80 20-21
+src/favoritesRepository.ts
+  s_738bab4cea0a2f::t_9a8932cebecb19 278,280-282
+  s_738bab4cea0a2f::t_56feaae1ef407d 7-8
+  s_738bab4cea0a2f::t_035e37fa8897ac 10
+  s_738bab4cea0a2f::t_e1b9a371378004 295,297
+  s_738bab4cea0a2f::t_c42594e094d710 301-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "ead020c5ed2341d0fd74086a03c3e3a11fb9ccad",
+  "prompts": {},
+  "sessions": {
+    "s_17d701628a5e32": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "3afd5d9c-b11a-4ec1-a62b-3a2c34883939",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_738bab4cea0a2f": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "ae4b8d34-024e-4948-a1f1-31f0a6f14f14",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
