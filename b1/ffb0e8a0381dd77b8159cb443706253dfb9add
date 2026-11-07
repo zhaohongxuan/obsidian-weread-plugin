@@ -1,0 +1,61 @@
+tests/favoritesFilesystem.mjs
+  s_738bab4cea0a2f::t_ccd7ca0395e809 448,583-584,673-679,683-686,697-704,708-716,718-722,727-731,747-750,752-755,760-766
+  s_738bab4cea0a2f::t_e9490c5bd2b215 528-538
+  s_738bab4cea0a2f::t_c0446ae37b2105 579,589-590
+  s_738bab4cea0a2f::t_1eefa41a05f11f 599,633
+  s_738bab4cea0a2f::t_b8ae1a8d62e722 444
+  s_738bab4cea0a2f::t_fd0b02df7e141f 627,639
+  s_738bab4cea0a2f::t_1c4d42576900e3 628,634
+  s_738bab4cea0a2f::t_0f31455c1b3b56 667-672,680-682,687-696,705-707,717,723-726,732-746,751,756,768-774
+  s_738bab4cea0a2f::t_2410afc530213b 757-759,767
+  s_738bab4cea0a2f::t_7b62aa86987797 594
+  s_738bab4cea0a2f::t_767a2a00fbb7d5 600-603
+  s_738bab4cea0a2f::t_a5552c3998bc71 551-555
+  s_738bab4cea0a2f::t_6f1070f3a99b80 574
+  s_738bab4cea0a2f::t_9bd9b2122c5532 661
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_a1f7c35178a65a 3
+  s_dde79a0150fb1e::t_a36ba8b423e23e 41
+  s_dde79a0150fb1e::t_8c32a2660264ea 35-38
+src/favoritesCanvas.ts
+  s_17d701628a5e32::t_706e53b6a3a0e3 328-330,338,340-342,347-348
+  s_17d701628a5e32::t_30190a0f3518e8 331-337,339,445-448
+  s_17d701628a5e32::t_f299e7084873a2 443-444,449-452
+tests/favoritesCanvas.mjs
+  s_17d701628a5e32::t_e0cff01473ce4b 60-63,612,624-626,630,659-660,664,669-670,779,789
+  s_17d701628a5e32::t_30190a0f3518e8 916-1026
+README.md
+  s_dde79a0150fb1e::t_96485fbc2556ce 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "b1ffb0e8a0381dd77b8159cb443706253dfb9add",
+  "prompts": {},
+  "sessions": {
+    "s_17d701628a5e32": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "3afd5d9c-b11a-4ec1-a62b-3a2c34883939",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_738bab4cea0a2f": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "ae4b8d34-024e-4948-a1f1-31f0a6f14f14",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
