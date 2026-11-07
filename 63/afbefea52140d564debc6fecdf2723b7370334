@@ -1,0 +1,46 @@
+src/components/wereadFavorites.ts
+  s_94c488a698e888::t_bca7d3fa3518fc 85-86
+  s_94c488a698e888::t_84c081b4109945 206-211
+  s_94c488a698e888::t_47eb4e2b4008be 220
+  s_94c488a698e888::t_618197272fdd9d 118-124
+  s_94c488a698e888::t_84bc17990a8da0 145-150
+  s_94c488a698e888::t_c1cbbecc69b6f1 129-131,133-137
+  s_94c488a698e888::t_c1248f75f35d63 249-250
+README.md
+  s_dde79a0150fb1e::t_f5a786a3033eaa 120,122
+src/components/wereadFavorites.css
+  s_94c488a698e888::t_c2decfaa1b01e0 69-70,73-124
+  s_94c488a698e888::t_61c1203a7db900 151-158
+tests/journalView.mjs
+  s_94c488a698e888::t_1ca59a0915954d 630
+  s_94c488a698e888::t_47dc6ac6e7fcfd 587
+  s_94c488a698e888::t_adfb08edb7855b 591,596,598,605,614
+  s_94c488a698e888::t_5551a8c55b526d 609
+  s_94c488a698e888::t_55ac18baf65215 558-561
+  s_94c488a698e888::t_efada19a8be9b2 572
+  s_94c488a698e888::t_e81bc916ec1267 622
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "63afbefea52140d564debc6fecdf2723b7370334",
+  "prompts": {},
+  "sessions": {
+    "s_94c488a698e888": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "369907af-c7a8-4b4f-a162-0b30f3c8c56e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
