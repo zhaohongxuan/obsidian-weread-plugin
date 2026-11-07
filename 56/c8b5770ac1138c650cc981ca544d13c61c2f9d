@@ -1,0 +1,44 @@
+tests/legacyParserSyntax.mjs
+  s_fd0ac05876518e::t_c3427a484391fe 30-64,75-96
+  s_fd0ac05876518e::t_0004afa1587055 1-7,12-29
+  s_51e65f2ade6233::t_eef8bb3426f701 8-11,65-74
+src/parser/parseResponse.ts
+  s_fd0ac05876518e::t_b0dbbfc648ff9e 87
+tests/apiKeyValidation.mjs
+  s_6424bd4e003ad9::t_4e2ba8da0b5fc0 1-73
+  s_6424bd4e003ad9::t_889d84f7771d8c 74-150
+src/api-v2.ts
+  s_6424bd4e003ad9::t_edf7f6ace4a517 200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "56c8b5770ac1138c650cc981ca544d13c61c2f9d",
+  "prompts": {},
+  "sessions": {
+    "s_51e65f2ade6233": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-7a901f0f-1ac4-44a5-90c4-129b21ee33df",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_6424bd4e003ad9": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "169525c4-408e-47c7-81d5-ad19aa486bfd",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_fd0ac05876518e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "aba14029-f95f-4af2-84da-8663b402203b",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
