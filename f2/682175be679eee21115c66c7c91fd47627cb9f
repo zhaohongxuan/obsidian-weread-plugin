@@ -1,0 +1,25 @@
+src/components/wereadJournal.css
+  s_dde79a0150fb1e::t_79bf027e6feec0 172-180
+src/components/wereadJournal.ts
+  s_dde79a0150fb1e::t_25fa9d71ad4e19 361-366
+  s_dde79a0150fb1e::t_1970d619ad5e81 344-349
+tests/journalView.mjs
+  s_dde79a0150fb1e::t_e7a4ffe23dc447 194
+  s_dde79a0150fb1e::t_bc8b955f624817 195-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "f2682175be679eee21115c66c7c91fd47627cb9f",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
