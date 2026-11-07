@@ -1,0 +1,51 @@
+src/favoritesCanvas.ts
+  s_dde79a0150fb1e::t_fd05e713394fad 408-412
+  s_dde79a0150fb1e::t_8738d422452eca 475-476,479
+  s_dde79a0150fb1e::t_ab51bea5a85ac6 354-361
+README.md
+  s_dde79a0150fb1e::t_e0d7931aa40bc4 53
+  s_dde79a0150fb1e::t_1d86ee48bbc8eb 52
+tests/favoritesCanvas.mjs
+  s_f00d8cdfdc0d99::t_d4fa0dee8b21c8 380
+  s_f00d8cdfdc0d99::t_edc476b0f9d1a0 823
+  s_f00d8cdfdc0d99::t_ecbd601749ae1e 1067-1068
+  s_f00d8cdfdc0d99::t_0f96422e070069 131
+  s_f00d8cdfdc0d99::t_e47d662a164a68 130
+  s_f00d8cdfdc0d99::t_d774859e98cfe8 744-752,760-761,769-770,779-784,789-791,796-800,803-804,813,818-822,824-828,830-834
+  s_f00d8cdfdc0d99::t_4221b1070fe961 801-802
+  s_f00d8cdfdc0d99::t_5631e064db045b 141-145,170-175,197-201,204-209,703-711,753-759,762-768,771-778,785-788,792-795,805-812,814-817
+  s_f00d8cdfdc0d99::t_a76037a258fd6c 140,146-169,176-196,202-203,210-219
+  s_f00d8cdfdc0d99::t_7f1549246ecedb 702
+  s_f00d8cdfdc0d99::t_27d10fbdb2083d 829
+tests/favoritesFilesystem.mjs
+  s_f00d8cdfdc0d99::t_016421da1feba7 508-510
+  s_f00d8cdfdc0d99::t_5631e064db045b 541-545,549-555,563-564,573-584,589-592
+  s_f00d8cdfdc0d99::t_e39bf5bf0a8d7a 527-540,546-548,556-562,565-572,585-588,593-598
+docs/favorites-design.md
+  s_dde79a0150fb1e::t_cb5ef8661b076d 40
+  s_dde79a0150fb1e::t_104b60502eb63c 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "d4eeaa7df448487ecc16c8db0102acab112ceee9",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_f00d8cdfdc0d99": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "8a0e8157-cc64-4b00-9598-7653c22170f4",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
