@@ -1,0 +1,46 @@
+manifest.json
+  s_dde79a0150fb1e::t_deba4361531435 4
+tests/journalView.mjs
+  s_ecc97a903ab071::t_7d8500b34482f6 838-846,851-852,857-860
+  s_ecc97a903ab071::t_4c6a74a0fc9f5d 498-571
+  s_ecc97a903ab071::t_2fe443073be83e 847-850,853-856
+versions.json
+  s_dde79a0150fb1e::t_c847f27e679bde 13-14
+package-lock.json
+  s_dde79a0150fb1e::t_e581bb57db3282 3,9
+README.md
+  s_dde79a0150fb1e::t_543aa9b50498eb 16
+src/components/wereadJournal.ts
+  s_ecc97a903ab071::t_87850676609511 557-560,562
+  s_ecc97a903ab071::t_34f44c1b659e04 339-342,346-350
+  s_ecc97a903ab071::t_2fe443073be83e 556
+  s_ecc97a903ab071::t_bf79ad355e5dab 569
+src/components/wereadJournal.css
+  s_ecc97a903ab071::t_f5ac6abd868a36 616-630
+package.json
+  s_dde79a0150fb1e::t_5515bb6836c4e4 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "7312457d516b30fffcd0f69f450d834f87af5e04",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_ecc97a903ab071": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "7b61e3b0-eb48-4558-9dc9-fe8fc35813bf",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
