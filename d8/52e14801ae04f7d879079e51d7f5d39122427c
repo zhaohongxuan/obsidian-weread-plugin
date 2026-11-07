@@ -1,0 +1,21 @@
+README.md
+  s_dde79a0150fb1e::t_ff139fa70fbb05 11-22,24,26,28-32,34-40
+  s_dde79a0150fb1e::t_d1c4b95cb4cea9 60,62,64
+  s_dde79a0150fb1e::t_2ed5e17b96a71c 191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "d852e14801ae04f7d879079e51d7f5d39122427c",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
