@@ -1,0 +1,77 @@
+tests/journalExclusionSettings.mjs
+  s_cb735f50a2f79d::t_8f772b761ed60b 11-13,15-24,30-50,57-67,86-91
+  s_cb735f50a2f79d::t_4074c527c6ba7f 1-10,14,25-29,51-56,68-85,92-94
+src/components/wereadReencounterBooksModal.css
+  s_cb735f50a2f79d::t_04de7ae1beff26 1-44
+src/components/wereadJournal.ts
+  s_ecc97a903ab071::t_5ed4d1cccf9ecb 82-87,96-101
+  s_ecc97a903ab071::t_8edfa97d2179f7 452,454-458
+  s_ecc97a903ab071::t_184e78531c5f5b 492-494,496-497
+  s_ecc97a903ab071::t_2748c2cfe3953e 226,229-236
+  s_dde79a0150fb1e::t_89fc9a00d23f02 495
+  s_ecc97a903ab071::t_1fc689b2bee092 469,471
+  s_ecc97a903ab071::t_456cffafa47c84 88-95
+src/settingTab.ts
+  s_cb735f50a2f79d::t_85997443be7557 258-265
+  s_cb735f50a2f79d::t_668f6c568391af 22
+main.ts
+  s_dde79a0150fb1e::t_435b76ade32617 39-42
+tests/journalView.mjs
+  s_ecc97a903ab071::t_9f3058da06a1ec 127
+  s_ecc97a903ab071::t_906b4472eea386 553
+  s_ecc97a903ab071::t_ac514c5b909f92 424-497
+  s_ecc97a903ab071::t_251360191a71e7 763
+src/settings.ts
+  s_cb735f50a2f79d::t_dda32493d58c83 209
+  s_cb735f50a2f79d::t_b862addcade9ea 806-812
+  s_cb735f50a2f79d::t_3990d5253339cd 178
+  s_cb735f50a2f79d::t_91e5fac11354d7 10-21
+  s_cb735f50a2f79d::t_cb65bcce9c7c7f 114
+  s_cb735f50a2f79d::t_77601303e9d349 824
+src/components/wereadReencounterBooksModal.ts
+  s_cb735f50a2f79d::t_8f772b761ed60b 30-38,40-43,50-52,65-67,82-89,102-105,107-115,135-139,146-152,164-165,191-192,198-205,208-214
+  s_cb735f50a2f79d::t_7553147cafee0c 1-17,19-29,39,44-49,53-64,68-81,90-91,93-96,98-101,116-126,131-132,140,145,153-163,166-190,193-197,206-207,215-216
+  s_cb735f50a2f79d::t_90f34a8f851e36 18
+  s_cb735f50a2f79d::t_b0e171b84e6aed 92
+  s_cb735f50a2f79d::t_7f22bb097c77a9 127-130,133-134,141-144
+  s_cb735f50a2f79d::t_7346439c412229 97,106
+README.md
+  s_dde79a0150fb1e::t_18b11413530f75 66-71
+tests/reencounterBooksModal.mjs
+  s_cb735f50a2f79d::t_8f772b761ed60b 118-156
+  s_cb735f50a2f79d::t_f6c7eedb5c63e2 65
+  s_cb735f50a2f79d::t_f16752732d3e31 74-78
+  s_cb735f50a2f79d::t_be9295cba3463d 1-64,66-73,79-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "d8a5dc0a686143d86b5d650975778505bb72ced7",
+  "prompts": {},
+  "sessions": {
+    "s_cb735f50a2f79d": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "fe96330c-4b1b-4d4a-9b84-1f56a5aefb8d",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_ecc97a903ab071": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "7b61e3b0-eb48-4558-9dc9-fe8fc35813bf",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
