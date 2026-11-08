@@ -1,0 +1,35 @@
+style.css
+  s_c39b11c4d82f67::t_da01394837d8a0 1636
+  s_c39b11c4d82f67::t_dcf9547c1e3b72 1444-1445
+  s_c39b11c4d82f67::t_ab045887a5fea8 1434-1435
+  s_c39b11c4d82f67::t_57c099190d2fcf 1559
+docs/releases/3.4.1.md
+  s_dde79a0150fb1e::t_68314d89af7b16 16
+src/components/wereadBookshelf.css
+  s_c39b11c4d82f67::t_a18333b2231b4b 4
+  s_c39b11c4d82f67::t_9fc52279c0ccf0 249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "c5a02b25671725dfd99e0afa6303e81011cacc63",
+  "prompts": {},
+  "sessions": {
+    "s_c39b11c4d82f67": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "4b309e88-995e-4d16-b89f-f96700a0665b",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
