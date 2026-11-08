@@ -1,0 +1,25 @@
+style.css
+  s_dde79a0150fb1e::t_e9b792bb6c76ed 1637
+  s_dde79a0150fb1e::t_98a01d79045203 1560
+docs/releases/3.4.1.md
+  s_dde79a0150fb1e::t_6a62a970076235 16
+src/components/wereadBookshelf.css
+  s_dde79a0150fb1e::t_be4221707f4618 5
+  s_dde79a0150fb1e::t_d39b8c76ab6f10 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "1c8b37b48edb2f35e037599aa67926d9f1584cc8",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
