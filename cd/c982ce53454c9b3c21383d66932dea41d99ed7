@@ -1,0 +1,81 @@
+src/components/wereadBookDetailPanel.ts
+  s_dde79a0150fb1e::t_367429092ab2e9 544-545,575-576
+  s_17d3dc9f625bcc::t_a2827cfe3f07e0 2
+  s_dde79a0150fb1e::t_a389b10871b687 261-266
+  s_17d3dc9f625bcc::t_025cce70c13f9a 672
+tests/journalView.mjs
+  s_80ed5eeb0ad1a6::t_2b53d154929963 277-280
+  s_80ed5eeb0ad1a6::t_07edd14d7d061a 1172-1174,1176-1187,1194-1199,1202-1214,1220-1225
+  s_80ed5eeb0ad1a6::t_213c2de14d48d6 1218-1219
+  s_80ed5eeb0ad1a6::t_7ca152b97fa254 1035
+  s_80ed5eeb0ad1a6::t_fb418660e4bea4 1170-1171,1175,1188-1193,1200-1201,1215-1217
+  s_80ed5eeb0ad1a6::t_b98f6775032180 272-276,281-295
+tests/statsView.mjs
+  s_80ed5eeb0ad1a6::t_a651510883a4d7 445-457,468-471
+  s_80ed5eeb0ad1a6::t_07edd14d7d061a 458-467
+  s_80ed5eeb0ad1a6::t_a4c72cb0250197 284
+  s_80ed5eeb0ad1a6::t_d3aa6c985640a2 132-145
+src/components/wereadJournal.ts
+  s_dde79a0150fb1e::t_de3a2a7e902a7c 555
+  s_dde79a0150fb1e::t_488dc14fdc510b 205
+  s_dde79a0150fb1e::t_056a4bd02e5409 812
+  s_dde79a0150fb1e::t_3217e6d2fe6088 944
+  s_dde79a0150fb1e::t_79b274a4aafc55 930
+AGENTS.md
+  s_dde79a0150fb1e::t_b4351ecbc9aca5 66-67
+  s_dde79a0150fb1e::t_367429092ab2e9 195
+src/components/wereadReadingStats.ts
+  s_dde79a0150fb1e::t_7cb22117a458bd 760
+  s_dde79a0150fb1e::t_4d2ddeb43bcf25 596,601
+README.md
+  s_dde79a0150fb1e::t_6a0ad1f0555072 94
+  s_dde79a0150fb1e::t_367429092ab2e9 143-153
+tests/mobileReading.mjs
+  s_17d3dc9f625bcc::t_728b48c8d6287e 1-185
+src/components/wereadFavorites.ts
+  s_dde79a0150fb1e::t_ed84c28f7be558 379
+  s_dde79a0150fb1e::t_70475c8687cdf9 392
+  s_dde79a0150fb1e::t_a5111e98900ae5 137,149
+src/utils/openWereadUrl.ts
+  s_17d3dc9f625bcc::t_1f608aadb982e3 118-121
+  s_17d3dc9f625bcc::t_e960a75e64dd33 90
+  s_17d3dc9f625bcc::t_35751c785e82d4 112
+  s_17d3dc9f625bcc::t_12dfbfdf28fb23 92-96,117
+src/settingTab.ts
+  s_17d3dc9f625bcc::t_cc60603d6745cc 239
+  s_17d3dc9f625bcc::t_728b6b65288ba9 244-245
+  s_17d3dc9f625bcc::t_c9e58e1245953f 263
+  s_17d3dc9f625bcc::t_70196855532bc2 256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "cdc982ce53454c9b3c21383d66932dea41d99ed7",
+  "prompts": {},
+  "sessions": {
+    "s_17d3dc9f625bcc": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "00bf36d3-ebbc-4105-b19e-353e26445487",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_80ed5eeb0ad1a6": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "e85f7279-77de-47cb-933c-af83b78c0b0a",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
