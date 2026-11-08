@@ -1,0 +1,27 @@
+docs/releases/3.4.1.md
+  s_dde79a0150fb1e::t_8051f711b2221d 1-24
+package-lock.json
+  s_dde79a0150fb1e::t_bc85b8e6e7b850 3,9
+manifest.json
+  s_dde79a0150fb1e::t_5186bc3f919614 4
+package.json
+  s_dde79a0150fb1e::t_9d2ef267925346 3
+versions.json
+  s_dde79a0150fb1e::t_726d80932f7787 17-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "974c3281dc093173f2b7461adae5e6c6fbd9244a",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
