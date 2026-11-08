@@ -1,0 +1,186 @@
+tests/bookshelf.mjs
+  s_7ea86d76384b95::t_808b531cfd65ef 30-34
+  s_7ea86d76384b95::t_bed268e819ffe0 100-108,123-126,149-175
+  s_7ea86d76384b95::t_ee9862aecf0f54 109-122
+  s_7ea86d76384b95::t_3e9ce90bc87a78 188-194
+  s_7ea86d76384b95::t_033e35e8fc3ed0 61
+  s_7ea86d76384b95::t_b14fbe94cb09f1 127-148
+  s_7ea86d76384b95::t_09b87bea816c59 282
+  s_7ea86d76384b95::t_e454b2fdd517e9 207
+  s_7ea86d76384b95::t_2c8940b5225c08 47
+README.md
+  s_dde79a0150fb1e::t_8a2c7b1fb195a6 28
+  s_dde79a0150fb1e::t_177049daa425f4 14
+  s_dde79a0150fb1e::t_8bbd7d525df881 19
+  s_dde79a0150fb1e::t_5bdedececc4c07 143-153
+tests/libraryView.mjs
+  s_dde79a0150fb1e::t_25fe16afbb133b 403-408
+  s_dde79a0150fb1e::t_4c64df64a4677c 445
+  s_dde79a0150fb1e::t_fdc931053e413e 443-444,446-448
+src/journal.ts
+  s_12cbd0c001a8e3::t_470c038b95b804 142-147,155
+  s_12cbd0c001a8e3::t_4d040b85a26d1c 129-132
+  s_12cbd0c001a8e3::t_3da86c716ceaf1 74
+  s_12cbd0c001a8e3::t_9d6d4af082fde9 96
+  s_12cbd0c001a8e3::t_821f15075d9e4b 150-152
+  s_12cbd0c001a8e3::t_9873bb09d34019 373
+tests/journal.mjs
+  s_12cbd0c001a8e3::t_f2bcbe424f4fa8 175-243
+  s_12cbd0c001a8e3::t_92036431fce6e4 342-351,362-372,382-393,405-433
+  s_12cbd0c001a8e3::t_c26e3146fb5815 293-341
+  s_12cbd0c001a8e3::t_eed0b6aabfd541 42-49
+  s_12cbd0c001a8e3::t_821f15075d9e4b 352-361,373-381,394-404
+tests/journalExclusionSettings.mjs
+  s_a2120ddac5a9b5::t_15880d15e6e02e 84-91,93-94,99-101,104-105,108,110-135,137-183
+  s_a2120ddac5a9b5::t_c6501b1704b1bd 109,136
+tests/journalView.mjs
+  s_87b81f40240f9c::t_2c3ef88caa7247 342-344
+  s_87b81f40240f9c::t_7188bc0a7772d2 795
+  s_87b81f40240f9c::t_9981c2f7b6fd5e 867
+  s_87b81f40240f9c::t_7152073069f0c5 907-911
+  s_87b81f40240f9c::t_f69df2b2d1a902 1014
+  s_87b81f40240f9c::t_9956623a938281 1246-1248
+  s_87b81f40240f9c::t_9f6967ba66ad3d 777,779-794,796,798-820,825-827,830-841,846-866,868-871,873
+  s_87b81f40240f9c::t_395f771e848f9d 872
+  s_87b81f40240f9c::t_f8c1f1d66db9a2 326-339,341,346-371
+  s_87b81f40240f9c::t_941ee0aeec7c10 345
+  s_87b81f40240f9c::t_58a8e8cb8e28a4 828
+  s_87b81f40240f9c::t_5562ae5dc2c2e5 829
+  s_87b81f40240f9c::t_4efabd1d6a15c4 340
+  s_87b81f40240f9c::t_273b48ad620142 1147-1149
+  s_87b81f40240f9c::t_63fb2058af9df4 69
+  s_87b81f40240f9c::t_642cc41ce3dca5 778
+  s_87b81f40240f9c::t_08085dfa574312 842-845
+  s_87b81f40240f9c::t_59f87db709f7b3 797
+  s_87b81f40240f9c::t_89f5f4541ffa57 821-824
+  s_87b81f40240f9c::t_352b787bfaf168 134
+src/components/wereadJournal.css
+  s_dde79a0150fb1e::t_edf523349a1916 328-345
+  s_dde79a0150fb1e::t_093ef0c58351d3 279-280
+  s_dde79a0150fb1e::t_c7f72534fb565c 297-327
+tests/bookshelfFilters.mjs
+  s_4a991d2bcbc0ff::t_d56befffa8b0c3 131,165,171,188-189,191,193,198,205-206
+  s_4a991d2bcbc0ff::t_683acda317f90f 227,294
+  s_4a991d2bcbc0ff::t_7f6ab1d5c7ad77 1,4-5,8-12,14-28,75-77,79-114,207
+  s_4a991d2bcbc0ff::t_7c630c5c6665d4 241,270,281,292
+  s_4a991d2bcbc0ff::t_fc4af9e0589a2f 116-121,126,133-143,145-149,151-155,158-159,161-163,166-170,172-187,190,192,194-197,199-204,272
+  s_4a991d2bcbc0ff::t_f2e61d21fdd799 132,144,150,156-157,160,164
+  s_4a991d2bcbc0ff::t_5682f2fb5760d9 243
+  s_4a991d2bcbc0ff::t_d69cd5f3bd1c87 29-61,64-74,211-216,220-224
+  s_4a991d2bcbc0ff::t_93b1ed9f65d993 2
+  s_4a991d2bcbc0ff::t_a5def3685cd22b 78
+  s_4a991d2bcbc0ff::t_9119ca52e41cc8 208-210,225-226,240
+  s_4a991d2bcbc0ff::t_8aa8a94d5019d9 13
+  s_4a991d2bcbc0ff::t_6ac91b4b774e30 228-239
+  s_4a991d2bcbc0ff::t_335d2398bb167b 3,6-7
+  s_4a991d2bcbc0ff::t_d3cdd4699dd3e1 242,244-269,271,273-280,282-291,293,295-303,312-319
+  s_4a991d2bcbc0ff::t_56233e6aa7e528 122-125,127-130
+  s_4a991d2bcbc0ff::t_6a8b64198a57a6 217-219
+  s_4a991d2bcbc0ff::t_e45c6649a5e529 304-311
+  s_4a991d2bcbc0ff::t_efd9b88d5803cc 62
+  s_4a991d2bcbc0ff::t_fcacfcc2819b96 115
+  s_4a991d2bcbc0ff::t_e28fa3bc8dc1cf 63
+src/components/wereadBookshelf.ts
+  s_dde79a0150fb1e::t_560663226775ee 604
+  s_dde79a0150fb1e::t_d536ea429a66ef 143,223-232,525-542,544-552,554,603,1047,1051
+  s_dde79a0150fb1e::t_6b871e719716c7 410,513
+  s_dde79a0150fb1e::t_587663381d2388 15
+  s_dde79a0150fb1e::t_a2e54b0219c30b 1048-1050,1052-1053
+  s_dde79a0150fb1e::t_f2369aa013497e 543
+src/settings.ts
+  s_a2120ddac5a9b5::t_5bdc320feee7dd 846-849
+  s_a2120ddac5a9b5::t_72141ef8ecac38 225-228
+  s_a2120ddac5a9b5::t_97f1bb4fc2a5bc 863
+  s_a2120ddac5a9b5::t_8e31c564656764 115
+  s_a2120ddac5a9b5::t_5c52290d50592d 182
+src/components/wereadLibrary.css
+  s_dde79a0150fb1e::t_d744a334ca355f 1-36
+src/components/wereadJournal.ts
+  s_dde79a0150fb1e::t_9920dc5bbf0cf5 507
+  s_dde79a0150fb1e::t_64459587adc108 845-850,879-882
+  s_dde79a0150fb1e::t_971aca98651376 249-250,256
+  s_dde79a0150fb1e::t_56354ff57846a8 105-108,251-255,360-367,559-561,577-583,585-588,593-599,604-616,673-678
+  s_dde79a0150fb1e::t_2221e42a9a894d 500
+  s_dde79a0150fb1e::t_93b6e580cec465 553-558,562-576,584,589-592,600
+  s_dde79a0150fb1e::t_9d32c480507624 860-878,883-892
+  s_dde79a0150fb1e::t_7e0333867613a9 666
+  s_dde79a0150fb1e::t_110a458046dcaf 506
+  s_dde79a0150fb1e::t_0feaa49b51bf65 520
+  s_dde79a0150fb1e::t_6063d0bff62ae4 8
+src/components/wereadLibrary.ts
+  s_dde79a0150fb1e::t_5ce784905ec750 187-192
+  s_dde79a0150fb1e::t_e6c3f5ca779ac1 145-146
+src/models.ts
+  s_7ea86d76384b95::t_eaf4df09145d91 556-557
+AGENTS.md
+  s_dde79a0150fb1e::t_8bec567ddaba6d 180-181
+  s_dde79a0150fb1e::t_61b773b53f1249 189
+src/journalHelpers.ts
+  s_12cbd0c001a8e3::t_06b8d7a524352a 79-96,102,106-107,112-113
+  s_12cbd0c001a8e3::t_a6da37f061dcf0 243
+  s_12cbd0c001a8e3::t_a385ea8f4e8c20 7-8
+src/settingTab.ts
+  s_a2120ddac5a9b5::t_889e1859519348 296-300
+  s_dde79a0150fb1e::t_8d1edd32a80454 328
+src/bookshelf.ts
+  s_7ea86d76384b95::t_07a51e40d00a28 75
+  s_7ea86d76384b95::t_96a6fc98d5e934 16-21
+src/components/wereadBookshelf.css
+  s_dde79a0150fb1e::t_d536ea429a66ef 256-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "dbe049ecb9845f480956f884a10c697d69045e0c",
+  "prompts": {},
+  "sessions": {
+    "s_12cbd0c001a8e3": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "cb43c83c-7e62-4404-a41c-84dcc815fc80",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_4a991d2bcbc0ff": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "447e4c40-cd2b-49b9-9646-a199e2118fa4",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_7ea86d76384b95": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "043cdc18-4f21-4077-aa03-b93970a4b59a",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_87b81f40240f9c": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "d814c47e-0221-4a14-8280-eee2e856a1c3",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_a2120ddac5a9b5": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "2a424e34-e7c1-40f3-a2cb-f4818b9f051e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
