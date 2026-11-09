@@ -1,0 +1,22 @@
+tests/journalFavoriteMetadata.mjs
+  s_dde79a0150fb1e::t_47ce3d2b13c21d 1-7,17-18,24-26,51-52,75-77,108-109,155
+  s_dde79a0150fb1e::t_f3420a7cc94d2f 8-16,19-23,27-50,53-74,78-107,110-154
+src/favorites.ts
+  s_dde79a0150fb1e::t_3f2872fdd3cd10 310-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "eca14e4043399f7b06e0671c9ba5c5961783d103",
+  "prompts": {},
+  "sessions": {
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
