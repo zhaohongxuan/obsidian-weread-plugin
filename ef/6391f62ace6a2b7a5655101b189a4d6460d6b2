@@ -1,0 +1,88 @@
+src/settingTab.ts
+  s_c37a21b9efc3f7::t_79235801788376 17,304-318
+tests/journalView.mjs
+  s_dde79a0150fb1e::t_6908f56c496d13 129
+  s_dde79a0150fb1e::t_1107ab173f5891 211
+  s_dde79a0150fb1e::t_aa0e636810afb5 257-260,263-264
+  s_dde79a0150fb1e::t_a18164f17136a2 201-202
+  s_c37a21b9efc3f7::t_eb486e25e6c611 912-914,946-947,949,952-954,958-960,978-981,1029-1032
+  s_dde79a0150fb1e::t_8636e403d4cffd 143
+src/quoteShareCard.ts
+  s_63dff406c8e51e::t_329f28ddba10c0 74-76
+  s_dde79a0150fb1e::t_73a0588e072423 128
+  s_63dff406c8e51e::t_7165a991d2f4e1 53,56-58,60-73,77-87,89-91
+  s_63dff406c8e51e::t_2e78db1b5505a6 138-139
+  s_63dff406c8e51e::t_401eaf2a997227 1-34,39-41,47-52,54-55,59,88,92-127,129,136-137,145-149,158-205,210,219,221-239,247,251-261,265-266
+  s_63dff406c8e51e::t_73d1433abd32ce 220
+  s_dde79a0150fb1e::t_2d7cadc492750f 263
+  s_63dff406c8e51e::t_287d9b1e157c01 35-38,42-46,130-135,140-144,150-157,206-209,211-218,240-246,248-250,262,264
+src/settings.ts
+  s_c37a21b9efc3f7::t_79235801788376 9-17,125-126,194-195,237-238,865-872,887-888
+tests/quoteShareSettings.mjs
+  s_c37a21b9efc3f7::t_5620aeca1a3ef8 35
+  s_c37a21b9efc3f7::t_5395ff28358b60 37
+  s_c37a21b9efc3f7::t_496e4d7955121e 1-34,36,38-96
+main.ts
+  s_dde79a0150fb1e::t_bd13a2af688798 20-21
+  s_dde79a0150fb1e::t_09221f1bdb4b33 397-400
+tests/helpers/quoteShareFixture.mjs
+  s_c37a21b9efc3f7::t_8ebc6ca49448cf 1-85
+src/components/wereadJournal.ts
+  s_dde79a0150fb1e::t_c0ff558c3c8fe5 1081
+  s_dde79a0150fb1e::t_200dd6ee5abefd 1073-1080,1082-1083
+README.md
+  s_dde79a0150fb1e::t_f0a76022980d20 153
+  s_dde79a0150fb1e::t_2f590eba617867 85-86
+tests/quoteShareCard.mjs
+  s_63dff406c8e51e::t_287d9b1e157c01 6-15,19-26,29-34,38-39,65-110,112
+  s_63dff406c8e51e::t_329f28ddba10c0 114-124,136-147,150
+  s_63dff406c8e51e::t_2d5ba420d08223 1-5,16-18,27-28,35-37,40-57,59-64,111
+  s_63dff406c8e51e::t_11b4ccfdf0416a 58
+  s_63dff406c8e51e::t_fc682223f5d18c 113,125-135,148-149
+src/components/wereadQuoteShare.css
+  s_dde79a0150fb1e::t_1e7071229e2a30 1-158
+src/components/wereadQuoteShare.ts
+  s_dde79a0150fb1e::t_8b5d0b9645d4b4 138-143
+  s_dde79a0150fb1e::t_9eee00c40f4529 217-221
+  s_dde79a0150fb1e::t_7cd2219d158267 1-15,19-54,56-137,144-216,222-292,294,296-330
+tests/quoteShareModal.mjs
+  s_c37a21b9efc3f7::t_d06e4ca475c43c 1,3-4,7-8,10-12,18-21,23-26
+  s_c37a21b9efc3f7::t_93520ed9692cf6 9
+  s_c37a21b9efc3f7::t_8ebc6ca49448cf 2,5-6
+  s_c37a21b9efc3f7::t_73c04d8f00df59 13-17
+  s_c37a21b9efc3f7::t_daf8d9258763b4 22
+docs/quote-share-cards.md
+  s_dde79a0150fb1e::t_2b6c85a6656d69 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "ef6391f62ace6a2b7a5655101b189a4d6460d6b2",
+  "prompts": {},
+  "sessions": {
+    "s_63dff406c8e51e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "d5c76fb0-4367-417d-91cc-9501981e8130",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_c37a21b9efc3f7": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "9da06a94-97d7-4f3e-9745-2eaedaa1be77",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
