@@ -1,0 +1,23 @@
+tests/quoteShareModal.mjs
+  s_f40292c85dc20b::t_9720c1f013d1e9 8-12
+tests/helpers/quoteShareFixture.mjs
+  s_f40292c85dc20b::t_5067310240bd66 89
+  s_f40292c85dc20b::t_5d47cea0f551e0 38-40
+  s_f40292c85dc20b::t_340a9779fda16a 94-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "8929d8fd15ffb9e9b246ab2d4ac3e9244ae06184",
+  "prompts": {},
+  "sessions": {
+    "s_f40292c85dc20b": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "5be78600-1957-4ef1-8221-b3fff208a176",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
