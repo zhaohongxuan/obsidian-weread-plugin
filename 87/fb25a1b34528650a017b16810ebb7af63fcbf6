@@ -1,0 +1,87 @@
+tests/bookDetailView.mjs
+  s_cb5e12f78303e2::t_b2c202f2883c73 154
+  s_cb5e12f78303e2::t_ed4522bbe25e1b 54,67-68,76,123-132,134-145,299-300,344-345
+  s_cb5e12f78303e2::t_eedbbe70ef4fc0 233
+  s_cb5e12f78303e2::t_28948cbb85f3c0 312-314,318-321
+  s_cb5e12f78303e2::t_d144e3f38dbef5 223
+  s_cb5e12f78303e2::t_424aa6b3fdb179 146-153
+  s_cb5e12f78303e2::t_a066f32f8c2d65 133
+  s_cb5e12f78303e2::t_09dae0becff0de 315-317,329-330
+docs/quote-share-cards.md
+  s_dde79a0150fb1e::t_13c0667e8299d0 1,3-5
+tests/quoteShareButton.mjs
+  s_cb5e12f78303e2::t_a2f259bfff184d 5-10,24-42
+  s_dde79a0150fb1e::t_a4cf021dbec652 1-4,11-23
+README.md
+  s_dde79a0150fb1e::t_16a0eef40e3381 85
+src/components/wereadFavorites.ts
+  s_cb5e12f78303e2::t_c99fe3482ed89c 392-397
+  s_cb5e12f78303e2::t_597dc6bbbf4468 11
+src/components/wereadQuoteShare.ts
+  s_6860efc3e93b60::t_66eff5da48ce7e 6,10,15,20,63,81,93
+src/components/wereadJournal.ts
+  s_dde79a0150fb1e::t_49f904f3d9c5d3 1074-1079
+  s_dde79a0150fb1e::t_f9046e15baacf4 18
+tests/helpers/quoteShareFixture.mjs
+  s_6860efc3e93b60::t_fe7443d2b73363 61,65,72,75
+  s_6860efc3e93b60::t_b8f61e41225c9b 77-85,87-93,95-97
+  s_6860efc3e93b60::t_56375a43ebdc52 45,47,86,94
+src/components/quoteShareButton.ts
+  s_dde79a0150fb1e::t_243526868ad9a9 1-25,27-30
+  s_dde79a0150fb1e::t_2e5056ade254b5 26
+main.ts
+  s_dde79a0150fb1e::t_78303d6a01e859 20-21
+  s_dde79a0150fb1e::t_1906c43390dd71 398
+tests/quoteShareCard.mjs
+  s_6860efc3e93b60::t_94ecc45c30e48e 46,62-69,71,96-107,124-131
+src/components/wereadBookDetailPanel.ts
+  s_cb5e12f78303e2::t_09dae0becff0de 621-623,643-647
+  s_cb5e12f78303e2::t_4809bb7c408de8 630-642,648-659
+  s_cb5e12f78303e2::t_3d0e49833d5284 26-27
+  s_cb5e12f78303e2::t_06a8293723ba43 552
+  s_cb5e12f78303e2::t_30dc4733af7978 582-587
+  s_cb5e12f78303e2::t_54983911417a3b 614-615,617-620,624-625
+tests/journalView.mjs
+  s_dde79a0150fb1e::t_0abf7e7b99d5bc 258
+  s_dde79a0150fb1e::t_241b24e4933f1d 219
+src/quoteShareCard.ts
+  s_6860efc3e93b60::t_8740bd21810e2e 1-11
+  s_6860efc3e93b60::t_87d08e0d8cc28e 172-175,192-193,204-205,213-214
+  s_6860efc3e93b60::t_edb4e4d67bb2c1 110
+  s_6860efc3e93b60::t_898818e8ceedbb 139,141
+tests/quoteShareModal.mjs
+  s_6860efc3e93b60::t_1bd7b4db2bed3d 20-21,23-24
+  s_6860efc3e93b60::t_56375a43ebdc52 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "87fb25a1b34528650a017b16810ebb7af63fcbf6",
+  "prompts": {},
+  "sessions": {
+    "s_6860efc3e93b60": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "c14772e4-e5da-4f58-a3f2-d0ee849e193e",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_cb5e12f78303e2": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "8b6bcfc2-a572-42e8-914a-2ca12b557004",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    },
+    "s_dde79a0150fb1e": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-ac062d01-3c25-4904-8c42-a3571e5fbefc",
+        "model": "codex/gpt-6.1-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
