@@ -1,0 +1,25 @@
+src/wereadProtocol.ts
+  s_12b8ad0c165853::t_11e2713996a7de 1,5
+docs/weread-agent-api.md
+  s_12b8ad0c165853::t_9ebd1b99214f10 78,83-84,639,809,812,815
+tests/apiPagination.mjs
+  s_12b8ad0c165853::t_99300f9a836e4e 96,102,110-111,124
+tests/apiKeyValidation.mjs
+  s_12b8ad0c165853::t_9ebd1b99214f10 119,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "8603455a85b5da5061ef3e04a87dd9594320da97",
+  "prompts": {},
+  "sessions": {
+    "s_12b8ad0c165853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e919-f48b-7f62-8a76-6df9625e088e",
+        "model": "codex/gpt-6-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
