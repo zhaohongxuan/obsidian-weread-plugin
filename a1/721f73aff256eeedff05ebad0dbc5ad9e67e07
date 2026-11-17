@@ -1,0 +1,19 @@
+sync.sh
+  s_12b8ad0c165853::t_c6068aef084657 2-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "a1721f73aff256eeedff05ebad0dbc5ad9e67e07",
+  "prompts": {},
+  "sessions": {
+    "s_12b8ad0c165853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e919-f48b-7f62-8a76-6df9625e088e",
+        "model": "codex/gpt-6-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
