@@ -1,0 +1,19 @@
+docs/releases/3.5.1.md
+  s_12b8ad0c165853::t_ea327ddb79d3fc 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "dbddb768e1e7f6ee6fbfa59183c5c9174ce3a08f",
+  "prompts": {},
+  "sessions": {
+    "s_12b8ad0c165853": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e919-f48b-7f62-8a76-6df9625e088e",
+        "model": "codex/gpt-6-sol"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
