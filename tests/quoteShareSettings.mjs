@@ -186,7 +186,7 @@ test('share settings default to paper and an empty override without resetting ex
 
 test('all templates and trimmed nickname overrides persist and survive reload', async () => {
 	const { store, saved } = await initialise(retained);
-	for (const template of ['paper', 'cover', 'night']) {
+	for (const template of ['paper', 'cover', 'night', 'linen']) {
 		store.actions.setQuoteShareTemplate(template);
 		await store.actions.setQuoteShareUsername('  分享昵称  ');
 		assert.equal(stores.get(store).quoteShareTemplate, template);

@@ -9,7 +9,7 @@ import type { SyncLogEntry, Theme } from './models';
 import type { QuoteShareTemplate } from './quoteShareCard';
 
 function normalizeQuoteShareTemplate(value: unknown): QuoteShareTemplate {
-	return value === 'cover' || value === 'night' ? value : 'paper';
+	return value === 'cover' || value === 'night' || value === 'linen' ? value : 'paper';
 }
 
 function normalizeQuoteShareUsername(value: unknown): string {

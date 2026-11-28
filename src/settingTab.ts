@@ -307,6 +307,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 				.addOption('paper', '纸间')
 				.addOption('cover', '书封')
 				.addOption('night', '夜读')
+				.addOption('linen', '素纸')
 				.setValue(get(settingsStore).quoteShareTemplate)
 				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
 		new Setting(this.containerEl)
