@@ -467,7 +467,7 @@ window.shareSmoke={
    check(!values.some(value=>/^\d{4}\.\d{2}\.\d{2}$/.test(value)),'minimal share omits unknown date');
    const before=state.downloads.length;button('保存图片').click();const download=state.downloads.at(-1);
    check(state.downloads.length===before+1&&download.name.startsWith('分享此刻-社区书评-')&&download.name.endsWith('-'+id+'.png')&&download.url.startsWith('data:image/png;base64,'),'minimal share exports prepared PNG with generic filename');
-   snapshots.push({id,texts:[...values],body:state.textCalls.filter(call=>call.font.startsWith(id==='cover'?'44px':'50px')).map(call=>call.text).join(''),filename:download.name});
+   snapshots.push({id,texts:[...values],body:state.textCalls.filter(call=>call.font.startsWith('46px')).map(call=>call.text).join(''),filename:download.name});
   }
   return {content:content.text,snapshots};
  },

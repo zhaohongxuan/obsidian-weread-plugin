@@ -49,7 +49,7 @@ test(
 		for(const template of ['paper','cover','night']) {
 			calls=[];images=[];
 			const canvas=window.renderShareCard(note,{template,username:'测试读者 🪴',cover});
-			const body=calls.filter(call=>call.font.startsWith(template==='cover'?'44px':'50px'));
+			const body=calls.filter(call=>call.font.startsWith('46px'));
 			const draw=images[0];
 			const pixel=canvas.getContext('2d').getImageData(Math.floor(draw[0]+draw[2]/2),Math.floor(draw[1]+draw[3]/2),1,1).data;
 			snapshots.push({template,width:canvas.width,height:canvas.height,body,images,calls,pixel:Array.from(pixel),png:canvas.toDataURL().slice(0,30)});
@@ -57,7 +57,7 @@ test(
 		calls=[];images=[];
 		const longText=('长句保留全部文本，不使用省略号。👩🏽‍💻 Latin words stay readable.\n').repeat(18);
 		const longCanvas=window.renderShareCard({...note,text:longText},{username:'长句测试'});
-		const longCalls=calls.filter(call=>call.font.startsWith('50px'));
+		const longCalls=calls.filter(call=>call.font.startsWith('46px'));
 		const fallback=calls.some(call=>call.value==='书');
 		const minimal={text:'不需要标识的完整分享内容。👨‍👩‍👧‍👦\nCommunity thought and review.',bookTitle:'只有书名的来源'};
 		const minimalSnapshots=[];
@@ -138,9 +138,7 @@ test(
 			);
 		}
 		for (const snapshot of result.minimalSnapshots) {
-			const body = snapshot.calls.filter((call) =>
-				call.font.startsWith(snapshot.template === 'cover' ? '44px' : '50px')
-			);
+			const body = snapshot.calls.filter((call) => call.font.startsWith('46px'));
 			assert.equal(
 				body.map((call) => call.value).join(''),
 				result.minimal.text.replaceAll('\n', '')
@@ -176,9 +174,9 @@ test(
 		);
 		const snapshots = await browser.evaluate(String.raw`(() => {
 		const result=[]; const original=CanvasRenderingContext2D.prototype.fillText;let calls=[];
-		CanvasRenderingContext2D.prototype.fillText=function(value,x,y){if(this.font.startsWith('50px')||this.font.startsWith('44px'))calls.push({value,width:this.measureText(value).width,x});return original.apply(this,arguments)};
+		CanvasRenderingContext2D.prototype.fillText=function(value,x,y){if(this.font.startsWith('46px'))calls.push({value,width:this.measureText(value).width,x});return original.apply(this,arguments)};
 		for(const template of ['paper','cover','night']) {
-			const probe=document.createElement('canvas').getContext('2d');probe.font=(template==='cover'?44:50)+'px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+			const probe=document.createElement('canvas').getContext('2d');probe.font='46px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
 			const width=1080-(template==='cover'?395:template==='night'?178:98)-98;
 			const count=Math.floor(width/probe.measureText('汉').width);
 			for(const quote of ['在平凡的生活里，仍然记得看见光。','汉'.repeat(count)+'。下一句。','汉'.repeat(count-1)+'「继续看见光」。','汉'.repeat(count-1)+'《书名》，继续。','English words remain together. '+ '汉'.repeat(count)+'，👨‍👩‍👧‍👦 café。']) {
@@ -253,12 +251,7 @@ test('body font scale reflows every template in Chrome', { skip: !chromeAvailabl
 			template
 		);
 		assert(large.height > normal.height, template);
-		const [fontSize, advance] = {
-			linen: [42, 80],
-			cover: [44, 84],
-			paper: [50, 94],
-			night: [50, 94]
-		}[template];
+		const advance = { linen: 80, cover: 84, paper: 94, night: 94 }[template];
 		for (const [layout, scale] of [
 			[small, 0.75],
 			[normal, 1],
@@ -268,7 +261,7 @@ test('body font scale reflows every template in Chrome', { skip: !chromeAvailabl
 			assert.equal(layout.title.font, normal.title.font);
 			assert(layout.rows.at(-1).bottom < layout.title.y && layout.title.y < layout.height);
 			for (const [i, row] of layout.rows.entries()) {
-				assert.equal(row.size, fontSize * scale);
+				assert.equal(row.size, 46 * scale);
 				assert(row.x >= 0 && row.x + row.width <= layout.width - 98, template);
 				if (i) {
 					assert.equal(row.y - layout.rows[i - 1].y, advance * scale);

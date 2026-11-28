@@ -233,7 +233,7 @@ export function renderQuoteShareCard(
 	const scale = Number.isFinite(requestedScale)
 		? Math.min(1.5, Math.max(0.75, requestedScale))
 		: 1;
-	const fontSize = (linen ? 42 : editorial ? 44 : 50) * scale;
+	const fontSize = 46 * scale;
 	const lineHeight = (linen ? 80 : editorial ? 84 : 94) * scale;
 	const top = visible.header ? (editorial ? 280 : night ? 366 : linen ? 208 : 410) : 98;
 	const family = options.fontFamily
