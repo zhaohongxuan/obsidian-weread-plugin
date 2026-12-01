@@ -18,11 +18,11 @@ test('share template catalog imports without DOM and resolves untrusted settings
 	assert.equal(api.DEFAULT_QUOTE_SHARE_TEMPLATE, 'paper');
 	assert.deepEqual(
 		api.QUOTE_SHARE_TEMPLATES.map((value) => value.id),
-		['paper', 'cover', 'night']
+		['paper', 'cover', 'night', 'linen']
 	);
 	for (const value of [undefined, null, '', 'constructor', {}, 1])
 		assert.equal(api.resolveQuoteShareTemplate(value), 'paper');
-	for (const value of ['paper', 'cover', 'night'])
+	for (const value of ['paper', 'cover', 'night', 'linen'])
 		assert.equal(api.resolveQuoteShareTemplate(value), value);
 });
 
@@ -49,7 +49,7 @@ test(
 		for(const template of ['paper','cover','night']) {
 			calls=[];images=[];
 			const canvas=window.renderShareCard(note,{template,username:'测试读者 🪴',cover});
-			const body=calls.filter(call=>call.font.startsWith(template==='cover'?'48px':'56px'));
+			const body=calls.filter(call=>call.font.startsWith('46px'));
 			const draw=images[0];
 			const pixel=canvas.getContext('2d').getImageData(Math.floor(draw[0]+draw[2]/2),Math.floor(draw[1]+draw[3]/2),1,1).data;
 			snapshots.push({template,width:canvas.width,height:canvas.height,body,images,calls,pixel:Array.from(pixel),png:canvas.toDataURL().slice(0,30)});
@@ -57,7 +57,7 @@ test(
 		calls=[];images=[];
 		const longText=('长句保留全部文本，不使用省略号。👩🏽‍💻 Latin words stay readable.\n').repeat(18);
 		const longCanvas=window.renderShareCard({...note,text:longText},{username:'长句测试'});
-		const longCalls=calls.filter(call=>call.font.startsWith('56px'));
+		const longCalls=calls.filter(call=>call.font.startsWith('46px'));
 		const fallback=calls.some(call=>call.value==='书');
 		const minimal={text:'不需要标识的完整分享内容。👨‍👩‍👧‍👦\nCommunity thought and review.',bookTitle:'只有书名的来源'};
 		const minimalSnapshots=[];
@@ -133,14 +133,12 @@ test(
 					y + height < snapshot.height
 			);
 			assert(
-				snapshot.body.every((call) => call.y + 106 < y),
+				snapshot.body.every((call) => call.bottom < y),
 				'body clears source/cover footer'
 			);
 		}
 		for (const snapshot of result.minimalSnapshots) {
-			const body = snapshot.calls.filter((call) =>
-				call.font.startsWith(snapshot.template === 'cover' ? '48px' : '56px')
-			);
+			const body = snapshot.calls.filter((call) => call.font.startsWith('46px'));
 			assert.equal(
 				body.map((call) => call.value).join(''),
 				result.minimal.text.replaceAll('\n', '')
@@ -176,9 +174,9 @@ test(
 		);
 		const snapshots = await browser.evaluate(String.raw`(() => {
 		const result=[]; const original=CanvasRenderingContext2D.prototype.fillText;let calls=[];
-		CanvasRenderingContext2D.prototype.fillText=function(value,x,y){if(this.font.startsWith('56px')||this.font.startsWith('48px'))calls.push({value,width:this.measureText(value).width,x});return original.apply(this,arguments)};
+		CanvasRenderingContext2D.prototype.fillText=function(value,x,y){if(this.font.startsWith('46px'))calls.push({value,width:this.measureText(value).width,x});return original.apply(this,arguments)};
 		for(const template of ['paper','cover','night']) {
-			const probe=document.createElement('canvas').getContext('2d');probe.font=(template==='cover'?48:56)+'px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+			const probe=document.createElement('canvas').getContext('2d');probe.font='46px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
 			const width=1080-(template==='cover'?395:template==='night'?178:98)-98;
 			const count=Math.floor(width/probe.measureText('汉').width);
 			for(const quote of ['在平凡的生活里，仍然记得看见光。','汉'.repeat(count)+'。下一句。','汉'.repeat(count-1)+'「继续看见光」。','汉'.repeat(count-1)+'《书名》，继续。','English words remain together. '+ '汉'.repeat(count)+'，👨‍👩‍👧‍👦 café。']) {
@@ -201,6 +199,78 @@ test(
 		}
 	}
 );
+
+test('body font scale reflows every template in Chrome', { skip: !chromeAvailable }, async (t) => {
+	const browser = await browserHarness(t);
+	await browser.evaluate(
+		await bundleFixture(`import { renderQuoteShareCard, QUOTE_SHARE_TEMPLATES } from './src/quoteShareCard';
+			Object.assign(window, { renderQuoteShareCard, templates: QUOTE_SHARE_TEMPLATES });`)
+	);
+	const snapshots = await browser.evaluate(`(() => {
+		const text = '春'.repeat(96) + '。'.repeat(24);
+		let rows = [], title;
+		const fillText = CanvasRenderingContext2D.prototype.fillText;
+		CanvasRenderingContext2D.prototype.fillText = function(value, x, y) {
+			if (/^[春。]+$/.test(value)) {
+				const bounds = this.measureText(value);
+				rows.push({ value, size: parseFloat(this.font), x, y, width: bounds.width,
+					top: y - bounds.actualBoundingBoxAscent, bottom: y + bounds.actualBoundingBoxDescent });
+			}
+			if (value === '《合成》') title = { font: this.font, y };
+			return fillText.apply(this, arguments);
+		};
+		return templates.map(({ id: template }) => {
+			const render = (fontScale) => {
+				rows = []; title = undefined;
+				const canvas = renderQuoteShareCard({ text, bookTitle: '合成' }, {
+					template, visibility: { bookTitle: true }, ...(fontScale === undefined ? {} : { fontScale })
+				});
+				return { rows, title, height: canvas.height, width: canvas.width };
+			};
+			return { template, text, original: render(), normal: render(1), small: render(.75),
+				large: render(1.5), under: render(0), over: render(2), invalid: render(NaN) };
+		});
+	})()`);
+	for (const {
+		template,
+		text,
+		original,
+		normal,
+		small,
+		large,
+		under,
+		over,
+		invalid
+	} of snapshots) {
+		assert.deepEqual(original, normal, template);
+		assert.deepEqual(invalid, normal, template);
+		assert.deepEqual(under, small, template);
+		assert.deepEqual(over, large, template);
+		assert(
+			small.rows.length < normal.rows.length && normal.rows.length < large.rows.length,
+			template
+		);
+		assert(large.height > normal.height, template);
+		const advance = { linen: 80, cover: 84, paper: 94, night: 94 }[template];
+		for (const [layout, scale] of [
+			[small, 0.75],
+			[normal, 1],
+			[large, 1.5]
+		]) {
+			assert.equal(layout.rows.map((row) => row.value).join(''), text);
+			assert.equal(layout.title.font, normal.title.font);
+			assert(layout.rows.at(-1).bottom < layout.title.y && layout.title.y < layout.height);
+			for (const [i, row] of layout.rows.entries()) {
+				assert.equal(row.size, 46 * scale);
+				assert(row.x >= 0 && row.x + row.width <= layout.width - 98, template);
+				if (i) {
+					assert.equal(row.y - layout.rows[i - 1].y, advance * scale);
+					assert(row.top > layout.rows[i - 1].bottom, template);
+				}
+			}
+		}
+	}
+});
 
 test(
 	'source hierarchy measures complete rows and clears cover/footer across metadata shapes',

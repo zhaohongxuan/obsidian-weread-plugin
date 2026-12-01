@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 export const chromeBin =
@@ -138,12 +139,13 @@ export async function browserHarness(t) {
 	await send('Network.enable');
 	await send('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
 	await send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Shanghai' });
+	const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>';
 	await send('Page.setDocumentContent', {
 		frameId: (await send('Page.getFrameTree')).frameTree.frame.id,
-		html: '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>'
+		html
 	});
 	// Obsidian injects these globals in the real app; provide them in the harness.
-	await send('Runtime.evaluate', {
+	const injectGlobals = () => send('Runtime.evaluate', {
 		expression: `(() => {
 			globalThis.activeWindow = globalThis.window;
 			globalThis.activeDocument = document;
@@ -158,8 +160,17 @@ export async function browserHarness(t) {
 			globalThis.createFragment = () => document.createDocumentFragment();
 		})();`
 	});
+	await injectGlobals();
 	return {
 		send,
+		async openStorageDocument() {
+			// The temporary profile owns this file and its IndexedDB origin across navigations.
+			const page = path.join(directory, 'fixture.html');
+			await writeFile(page, html);
+			const navigation = await send('Page.navigate', { url: pathToFileURL(page).href });
+			assert.ifError(navigation.errorText);
+			await injectGlobals();
+		},
 		async evaluate(expression) {
 			const result = await send('Runtime.evaluate', {
 				expression,

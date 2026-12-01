@@ -1,16 +1,29 @@
 /** Quote sharing owns its snapshot and preview; it never mutates journal or favorites data. */
-import { App, Modal, Notice, requestUrl } from 'obsidian';
+import { App, Modal, Notice, requestUrl, setIcon } from 'obsidian';
 import { get } from 'svelte/store';
 import { settingsStore } from '../settings';
 import {
 	QUOTE_SHARE_HEADING,
 	QUOTE_SHARE_TEMPLATES,
+	defaultQuoteShareVisibility,
 	renderQuoteShareCard,
 	resolveQuoteShareTemplate,
 	type QuoteShareContent,
-	type QuoteShareTemplate
+	type QuoteShareTemplate,
+	type QuoteShareVisibility
 } from '../quoteShareCard';
+import { QuoteShareFontPicker } from './quoteShareFontPicker';
 import './wereadQuoteShare.css';
+
+const visibilityFields: ReadonlyArray<[keyof QuoteShareVisibility, string]> = [
+	['header', '页眉'],
+	['cover', '封面'],
+	['signature', '署名'],
+	['bookTitle', '书名'],
+	['author', '作者'],
+	['chapter', '章节'],
+	['date', '日期']
+];
 
 export function quoteShareFilename(note: QuoteShareContent, template: QuoteShareTemplate): string {
 	const title =
@@ -63,8 +76,13 @@ function pngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 
 export class WereadQuoteShareModal extends Modal {
 	private readonly note: QuoteShareContent;
-	private template: QuoteShareTemplate;
-	private username: string;
+	private template!: QuoteShareTemplate;
+	private fonts!: QuoteShareFontPicker;
+	private fontScale = 1;
+	private sizeTimer?: number;
+	private visibilityOverrides: Partial<QuoteShareVisibility> = {};
+	private visibilityInputs = new Map<keyof QuoteShareVisibility, HTMLInputElement>();
+	private username!: string;
 	private cover?: Promise<HTMLImageElement | undefined>;
 	private preview!: HTMLElement;
 	private status!: HTMLElement;
@@ -77,7 +95,6 @@ export class WereadQuoteShareModal extends Modal {
 	private previewUrl?: string;
 	private generation = 0;
 	private closed = true;
-	private saving = false;
 	private copying = false;
 	private inputTimer?: number;
 	private usernameDirty = false;
@@ -86,12 +103,13 @@ export class WereadQuoteShareModal extends Modal {
 	constructor(app: App, note: QuoteShareContent) {
 		super(app);
 		this.note = { ...note };
-		const settings = get(settingsStore);
-		this.template = resolveQuoteShareTemplate(settings.quoteShareTemplate);
-		this.username = settings.quoteShareUsername?.trim() || settings.user?.trim() || '';
 	}
 
 	onOpen(): void {
+		const settings = get(settingsStore);
+		this.template = resolveQuoteShareTemplate(settings.quoteShareTemplate);
+		this.username = settings.quoteShareUsername?.trim() || settings.user?.trim() || '';
+		this.visibilityOverrides = {};
 		this.closed = false;
 		this.modalEl.addClass('weread-quote-share-shell');
 		this.contentEl.addClass('weread-quote-share-modal');
@@ -125,6 +143,26 @@ export class WereadQuoteShareModal extends Modal {
 			};
 			this.templateButtons.push(button);
 		}
+		this.fonts = new QuoteShareFontPicker(controls, () => void this.refreshPreview());
+		this.fontScale = 1;
+		const sizeLabel = controls.createEl('label', { cls: 'weread-quote-share-font-size' });
+		sizeLabel.createSpan({ text: '正文字号' });
+		const percent = sizeLabel.createSpan({ text: '100%', attr: { 'aria-hidden': 'true' } });
+		const slider = sizeLabel.createEl('input', {
+			type: 'range',
+			attr: { min: '75', max: '150', step: '5', value: '100', 'aria-valuetext': '100%' }
+		});
+		slider.oninput = () => {
+			this.fontScale = slider.valueAsNumber / 100;
+			const label = `${slider.value}%`;
+			percent.setText(label);
+			slider.setAttribute('aria-valuetext', label);
+			this.setBusy();
+			window.clearTimeout(this.sizeTimer);
+			this.sizeTimer = window.setTimeout(() => {
+				void this.refreshPreview();
+			}, 80);
+		};
 		const nameLabel = controls.createEl('label', { cls: 'weread-quote-share-name' });
 		nameLabel.createSpan({ text: '分享署名' });
 		const name = nameLabel.createEl('input', {
@@ -151,6 +189,21 @@ export class WereadQuoteShareModal extends Modal {
 			cls: 'weread-quote-share-hint',
 			text: '全局分享署名，自动保存；留空使用微信读书用户名'
 		});
+		const fields = controls.createEl('fieldset', { cls: 'weread-quote-share-fields' });
+		fields.createEl('legend', { text: '本次分享显示' });
+		for (const [key, label] of visibilityFields) {
+			const field = fields.createEl('label');
+			const input = field.createEl('input', {
+				type: 'checkbox',
+				attr: { 'data-visibility': key }
+			});
+			field.createSpan({ text: label });
+			this.visibilityInputs.set(key, input);
+			input.onchange = () => {
+				this.visibilityOverrides[key] = input.checked;
+				void this.refreshPreview();
+			};
+		}
 		this.defaultButton = controls.createEl('button', {
 			cls: 'weread-quote-share-default',
 			attr: { type: 'button' }
@@ -168,13 +221,8 @@ export class WereadQuoteShareModal extends Modal {
 			attr: { role: 'status' }
 		});
 		const actions = controls.createDiv({ cls: 'weread-quote-share-export' });
-		this.addExportButton(actions, '保存图片', () => this.saveLocal(), 'mod-cta');
-		this.addExportButton(actions, '复制图片', () => {
-			void this.copyImage();
-		});
-		this.addExportButton(actions, '保存到笔记库', () => {
-			void this.saveToVault();
-		});
+		this.addExportButton(actions, '保存图片', () => this.saveLocal(), 'download', 'mod-cta');
+		this.addExportButton(actions, '复制图片', () => void this.copyImage(), 'copy');
 		this.nativeButton = this.addExportButton(actions, '系统分享', () => {
 			void this.shareNative();
 		});
@@ -183,7 +231,6 @@ export class WereadQuoteShareModal extends Modal {
 			cls: 'weread-quote-share-hint',
 			text: 'PNG 图片 · 完整保留原文，长内容自动延长'
 		});
-		this.cover = loadCover(this.note.cover);
 		void this.refreshPreview();
 	}
 
@@ -191,9 +238,12 @@ export class WereadQuoteShareModal extends Modal {
 		parent: HTMLElement,
 		text: string,
 		action: () => void,
+		icon?: string,
 		cls = ''
 	): HTMLButtonElement {
-		const button = parent.createEl('button', { text, cls, attr: { type: 'button' } });
+		const button = parent.createEl('button', { cls, attr: { type: 'button' } });
+		if (icon) setIcon(button.createSpan({ attr: { 'aria-hidden': 'true' } }), icon);
+		button.createSpan({ text });
 		button.onclick = action;
 		this.exportButtons.push(button);
 		return button;
@@ -223,11 +273,25 @@ export class WereadQuoteShareModal extends Modal {
 		this.setBusy();
 		this.updateControls();
 		const generation = this.generation;
+		const visibility = {
+			...defaultQuoteShareVisibility(this.template),
+			...this.visibilityOverrides
+		};
+		for (const [key, input] of this.visibilityInputs) input.checked = visibility[key];
 		try {
-			const cover = await this.cover;
+			if (visibility.cover) this.cover ??= loadCover(this.note.cover);
+			const [cover, fontFamily] = await Promise.all([
+				visibility.cover ? this.cover : undefined,
+				this.fonts.loadedFamily()
+			]);
 			if (this.closed || generation !== this.generation) return;
 			const canvas = renderQuoteShareCard(this.note, {
 				template: this.template,
+				font: this.fonts.preset,
+				fontScale: this.fontScale,
+				fontFamily,
+				ownerDocument: this.preview.ownerDocument,
+				visibility,
 				username: this.username.trim() || get(settingsStore).user?.trim() || '',
 				cover
 			});
@@ -242,10 +306,10 @@ export class WereadQuoteShareModal extends Modal {
 			this.previewUrl = url;
 			this.canvas = canvas;
 			this.blob = blob;
-			for (const button of this.exportButtons) button.disabled = this.saving || this.copying;
+			for (const button of this.exportButtons) button.disabled = this.copying;
 			this.nativeButton.hidden = !this.canShare(blob);
 			this.status.setText(
-				`${canvas.width} × ${canvas.height} · PNG${this.note.cover && !cover ? ' · 使用文字书封' : ''}`
+				`${canvas.width} × ${canvas.height} · PNG${visibility.cover && this.note.cover && !cover ? ' · 使用文字书封' : ''}`
 			);
 		} catch (error) {
 			if (this.closed || generation !== this.generation) return;
@@ -254,12 +318,12 @@ export class WereadQuoteShareModal extends Modal {
 	}
 
 	private async copyImage(): Promise<void> {
-		if (!this.blob || this.closed || this.saving || this.copying) return;
+		if (!this.blob || this.closed || this.copying) return;
 		if (
 			typeof navigator.clipboard?.write !== 'function' ||
 			typeof ClipboardItem === 'undefined'
 		) {
-			new Notice('当前环境不支持复制图片，请使用保存图片或保存到笔记库');
+			new Notice('当前环境不支持复制图片，请使用「保存图片」');
 			return;
 		}
 		const generation = this.generation;
@@ -271,12 +335,12 @@ export class WereadQuoteShareModal extends Modal {
 			if (!this.closed && generation === this.generation) new Notice('图片已复制');
 		} catch {
 			if (!this.closed && generation === this.generation)
-				new Notice('图片复制失败，请允许剪贴板访问，或使用保存图片、保存到笔记库');
+				new Notice('图片复制失败，请允许剪贴板访问，或使用「保存图片」');
 		} finally {
 			this.copying = false;
 			if (!this.closed)
 				for (const button of this.exportButtons)
-					button.disabled = this.saving || !this.blob;
+					button.disabled = !this.blob;
 		}
 	}
 
@@ -290,42 +354,7 @@ export class WereadQuoteShareModal extends Modal {
 			link.click();
 			link.remove();
 		} catch {
-			new Notice('图片保存失败，可尝试保存到笔记库');
-		}
-	}
-
-	private async saveToVault(): Promise<void> {
-		if (!this.blob || this.saving || this.closed) return;
-		this.saving = true;
-		for (const button of this.exportButtons) button.disabled = true;
-		const blob = this.blob,
-			template = this.template;
-		try {
-			const filename = quoteShareFilename(this.note, template);
-			for (let attempt = 0; attempt < 5; attempt++) {
-				const name = attempt ? filename.replace(/\.png$/, `-${attempt}.png`) : filename;
-				// Attachment resolution was added in Obsidian 1.5.7; older supported apps use the vault root.
-				const path =
-					typeof this.app.fileManager?.getAvailablePathForAttachment === 'function'
-						? await this.app.fileManager.getAvailablePathForAttachment(name)
-						: name;
-				if (this.app.vault.getAbstractFileByPath(path)) continue;
-				try {
-					await this.app.vault.createBinary(path, await blob.arrayBuffer());
-					new Notice(`图片已保存：${path}`);
-					return;
-				} catch (error) {
-					if (!this.app.vault.getAbstractFileByPath(path)) throw error;
-				}
-			}
-			throw new Error('文件名已被占用，请重试');
-		} catch (error) {
-			new Notice(error instanceof Error ? error.message : '图片保存失败，请重试');
-		} finally {
-			this.saving = false;
-			if (!this.closed)
-				for (const button of this.exportButtons)
-					button.disabled = this.copying || !this.blob;
+			new Notice('图片保存失败，请重试');
 		}
 	}
 
@@ -379,13 +408,19 @@ export class WereadQuoteShareModal extends Modal {
 	onClose(): void {
 		void this.persistUsername();
 		this.closed = true;
+		this.fonts.close();
+		window.clearTimeout(this.sizeTimer);
 		this.generation += 1;
 		window.clearTimeout(this.inputTimer);
 		if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
 		this.previewUrl = undefined;
 		this.blob = undefined;
 		this.canvas = undefined;
+		this.cover = undefined;
 		for (const button of this.exportButtons) button.disabled = true;
+		this.exportButtons = [];
+		this.templateButtons = [];
+		this.visibilityInputs.clear();
 		this.contentEl.empty();
 	}
 }

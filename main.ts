@@ -10,6 +10,7 @@ import { get } from 'svelte/store';
 import { WereadSettingsTab } from './src/settingTab';
 import WereadBrowserWindow from './src/components/wereadBrowserWindow';
 import { WEREAD_BROWSER_VIEW_ID, WereadReadingView } from './src/components/wereadReading';
+import { readReaderImportableCookies, resetReaderSession } from './src/utils/webReaderSession';
 import {
 	getReaderUrlForBookmark,
 	type WereadBookmarkLocation
@@ -219,6 +220,22 @@ export default class WereadPlugin extends Plugin {
 		});
 
 		this.addCommand({
+			id: 'weread-reader-refresh-login',
+			name: '刷新微信读书登录状态',
+			callback: () => {
+				void this.importReaderSessionCookies();
+			}
+		});
+
+		this.addCommand({
+			id: 'weread-reader-reset-session',
+			name: '重置微信读书阅读会话',
+			callback: () => {
+				void this.resetReaderSession();
+			}
+		});
+
+		this.addCommand({
 			id: 'open-weread-bookshelf-view',
 			name: '打开微信读书书架',
 			callback: () => {
@@ -290,6 +307,41 @@ export default class WereadPlugin extends Plugin {
 
 	private getPreferredReadingOpenMode(): ReadingOpenMode {
 		return get(settingsStore).readingOpenMode ?? 'TAB';
+	}
+
+	/** Re-copies the reader session's login cookies into settings after an in-reader QR scan. */
+	async importReaderSessionCookies(): Promise<boolean> {
+		if (!Platform.isDesktopApp) return false;
+		try {
+			const cookies = await readReaderImportableCookies();
+			const hasLogin = cookies.some((cookie) => cookie.name === 'wr_vid');
+			if (!hasLogin) {
+				new Notice('尚未在阅读页登录，请先扫码登录后再刷新登录状态');
+				return false;
+			}
+			settingsStore.actions.setCookies(cookies);
+			new Notice('已更新微信读书登录状态，可以重新打开书籍');
+			return true;
+		} catch (error) {
+			console.error('[weread plugin] import reader cookies failed', error);
+			new Notice('读取阅读器登录状态失败，请重试');
+			return false;
+		}
+	}
+
+	/** Clears the reader's persisted guest/login data so the next open starts fresh. */
+	async resetReaderSession(): Promise<void> {
+		if (!Platform.isDesktopApp) {
+			new Notice('重置阅读会话仅支持桌面端');
+			return;
+		}
+		try {
+			await resetReaderSession();
+			new Notice('已重置阅读会话，请重新打开书籍');
+		} catch (error) {
+			console.error('[weread plugin] reset reader session failed', error);
+			new Notice('重置阅读会话失败，请重试');
+		}
 	}
 
 	async openPreferredReadingView(url?: string, bookmark?: WereadBookmarkLocation) {

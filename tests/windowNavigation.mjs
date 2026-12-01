@@ -72,7 +72,8 @@ function fixture(t) {
     }, module, module.exports);
     return module.exports;
   };
-  const common = { obsidian, 'svelte/store': { get: store => store.value } };
+  const readerSession = { WEREAD_PARTITION: 'persist:weread-plugin-browser', READER_LOGIN_HOOK_SCRIPT: 'READER_LOGIN', parseReaderLoginState: value => value && typeof value === 'object' ? value : { signedIn: true } };
+  const common = { obsidian, 'svelte/store': { get: store => store.value }, '../utils/webReaderSession': readerSession };
   const canvas = load(path.resolve('src/utils/webReaderCanvas.ts'), {});
   const Window = load(path.resolve('src/components/wereadBrowserWindow.ts'), {
     ...common, '../settings': { settingsStore }, '../utils/webReaderBookmark': bookmarkModule,

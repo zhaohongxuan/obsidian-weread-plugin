@@ -1,6 +1,13 @@
 .modal.weread-quote-share-shell {
 	width: min(1040px, 94vw);
 	max-height: 92vh;
+	max-height: 92dvh;
+	display: flex;
+	flex-direction: column;
+}
+.weread-quote-share-modal {
+	min-height: 0;
+	overflow-y: auto;
 }
 .weread-quote-share-modal h2 {
 	margin: 0 0 18px;
@@ -42,6 +49,7 @@
 }
 .weread-quote-share-templates {
 	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 8px;
 }
 .weread-quote-share-modal button.weread-quote-share-template {
@@ -87,14 +95,60 @@
 	background: #22332e;
 	border-color: #71856b;
 }
+.weread-quote-share-swatch.is-linen {
+	background: repeating-linear-gradient(0deg, #faf9f6 0 3px, #eeede9 3px 4px);
+	border-color: #d8d6cf;
+}
+.weread-quote-share-fields {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.weread-quote-share-fields legend {
+	margin-bottom: 4px;
+	padding: 0;
+	font-size: 13px;
+}
+.weread-quote-share-fields label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	font-size: 13px;
+	cursor: pointer;
+}
+.weread-quote-share-fields input {
+	margin: 0;
+}
 .weread-quote-share-name {
 	display: grid;
 	gap: 7px;
 	font-size: 13px;
 }
+.weread-quote-share-name select,
 .weread-quote-share-name input {
 	width: 100%;
 	min-width: 0;
+}
+.weread-quote-share-font-size {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+.weread-quote-share-font-size span:last-of-type {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.weread-quote-share-font-size input {
+	grid-column: 1 / -1;
+	width: 100%;
+	margin: 0;
 }
 .weread-quote-share-status {
 	min-height: 2.6em;
@@ -105,10 +159,22 @@
 }
 .weread-quote-share-export {
 	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 8px;
 }
 .weread-quote-share-export button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	min-height: 38px;
+}
+.weread-quote-share-export button span[aria-hidden] {
+	display: inline-flex;
+}
+.weread-quote-share-export button svg {
+	width: 16px;
+	height: 16px;
 }
 .weread-quote-share-export button[hidden] {
 	display: none;
@@ -133,7 +199,7 @@
 		max-width: 360px;
 	}
 	.weread-quote-share-templates {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 6px;
 	}
 	.weread-quote-share-modal button.weread-quote-share-template {
@@ -142,15 +208,19 @@
 		gap: 5px;
 		min-height: 48px;
 	}
-	.weread-quote-share-template small,
-	.weread-quote-share-swatch {
+	.weread-quote-share-template small {
 		display: none;
+	}
+	.weread-quote-share-swatch {
+		flex-basis: 16px;
+		width: 16px;
+		height: 24px;
 	}
 	.weread-quote-share-controls {
 		gap: 11px;
 	}
-	.weread-quote-share-export {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.weread-quote-share-fields label {
+		min-height: 44px;
 	}
 	.weread-quote-share-hint {
 		font-size: 10px;

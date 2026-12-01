@@ -5,10 +5,14 @@ import {
 	type WereadBookmarkLocation
 } from '../utils/webReaderBookmark';
 import { BOOKMARK_CANVAS_HOOK_SCRIPT } from '../utils/webReaderCanvas';
+import {
+	parseReaderLoginState,
+	READER_LOGIN_HOOK_SCRIPT,
+	WEREAD_PARTITION
+} from '../utils/webReaderSession';
 
 export const WEREAD_BROWSER_VIEW_ID = 'weread-reading-view';
 const WEREAD_HOME_URL = 'https://weread.qq.com/web/shelf';
-const WEREAD_PARTITION = 'persist:weread-plugin-browser';
 
 type WereadViewState = {
 	url?: string;
@@ -37,6 +41,9 @@ export class WereadReadingView extends ItemView {
 	private isWebviewReady = false;
 	private bookmarkNavigationTimer: number | null = null;
 	private bookmarkNavigationGeneration = 0;
+	private loginCheckGeneration = 0;
+	private loginNoticeShown = false;
+	private closed = false;
 
 	constructor(leaf: WorkspaceLeaf) {
 		super(leaf);
@@ -47,6 +54,8 @@ export class WereadReadingView extends ItemView {
 	}
 
 	async onClose() {
+		this.closed = true;
+		this.loginCheckGeneration++;
 		this.cancelBookmarkNavigation();
 		this.pendingBookmark = null;
 	}
@@ -76,6 +85,7 @@ export class WereadReadingView extends ItemView {
 				}
 			}
 			void this.installEarlyCanvasHooks().then(() => this.scheduleBookmarkNavigation());
+			void this.checkReaderLogin();
 		});
 
 		if (this.currentUrl === WEREAD_HOME_URL) {
@@ -164,6 +174,30 @@ export class WereadReadingView extends ItemView {
 		} catch (error) {
 			console.debug('[weread plugin] early canvas hook failed', error);
 		}
+	}
+
+	/**
+	 * WeRead silently serves imported books from a guest session. When the reader
+	 * lacks login cookies, switching to it would only show "无法打开该书籍", so ask
+	 * once instead of leaving the user to guess.
+	 */
+	private async checkReaderLogin(): Promise<void> {
+		if (!this.isWebviewReady) return;
+		const generation = ++this.loginCheckGeneration;
+		const result = await this.runInWebview(READER_LOGIN_HOOK_SCRIPT);
+		if (this.closed || generation !== this.loginCheckGeneration) return;
+		const state = parseReaderLoginState(result);
+		if (state.signedIn) {
+			this.loginNoticeShown = false;
+			return;
+		}
+		if (this.loginNoticeShown) return;
+		this.loginNoticeShown = true;
+		const reason = state.reason ? `（${state.reason}）` : '';
+		new Notice(
+			`微信读书登录已失效${reason}，部分书籍（尤其导入的书）可能显示「无法打开该书籍」。请在设置中重新扫码登录，或在阅读页扫码后点「刷新登录状态」。`,
+			15000
+		);
 	}
 
 	private scheduleBookmarkNavigation(retry = 0): void {
