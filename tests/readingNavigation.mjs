@@ -19,6 +19,7 @@ const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve();
 function fixture(t) {
   const timers = new Map(), notices = [], requests = [], guestScripts = [];
   const guest = {};
+  const reader = { loginState: { signedIn: true } };
   let nextTimer = 0;
   const previousWindow = globalThis.window;
   globalThis.window = {
@@ -52,6 +53,7 @@ function fixture(t) {
         return response.promise;
       }
       if (code.startsWith('window.')) new Function('window', code)(guest);
+      if (code.includes('signedIn')) return Promise.resolve(reader.loginState);
       return Promise.resolve({ mode: 'hook-installed' });
     }
   }
@@ -106,7 +108,7 @@ function fixture(t) {
     webview.finish(); // The chapter loads once; subsequent same-URL requests emit no load event.
     await runUntilRequests(1);
   };
-  return { view, webview, timers, notices, requests, guestScripts, guest, runUntilRequests, openAt };
+  return { view, webview, timers, notices, requests, guestScripts, guest, reader, runUntilRequests, openAt };
 }
 
 test('same loaded chapter schedules a second bookmark without another did-finish-load', async t => {
@@ -173,4 +175,37 @@ test('a synchronous throw from executeJavaScript before dom-ready is swallowed',
   // cancelBookmarkNavigation runs here (via navigate/setState) and must not throw.
   assert.doesNotThrow(() => f.view.navigate(READER_URL, bookmark(100, 'Quote')));
   await flush();
+});
+
+test('an expired reader login shows one actionable notice instead of silent guest mode', async t => {
+  const f = fixture(t);
+  f.reader.loginState = { signedIn: false, reason: '阅读器登录已失效，缺少 wr_skey' };
+  await f.view.onOpen();
+  f.webview.finish();
+  f.webview.finish();
+  await flush();
+  assert.equal(f.notices.length, 1, 'One notice explains why imported books will not open');
+  assert.match(f.notices[0], /登录已失效/);
+  assert.match(f.notices[0], /无法打开该书籍/);
+  assert.match(f.notices[0], /刷新登录状态/);
+  // Reopening the same reader must not spam duplicate notices.
+  f.webview.finish();
+  await flush();
+  assert.equal(f.notices.length, 1, 'The login warning is not repeated on every reload');
+});
+
+test('a signed-in reader stays quiet and re-arms the notice for a later expiry', async t => {
+  const f = fixture(t);
+  f.reader.loginState = { signedIn: true };
+  await f.view.onOpen();
+  f.webview.finish();
+  f.webview.finish();
+  await flush();
+  assert.deepEqual(f.notices, [], 'A healthy reader session shows nothing');
+  f.webview.loadedUrl = '';
+  f.reader.loginState = { signedIn: false, reason: '没有微信读书登录 Cookie' };
+  f.webview.finish();
+  await flush();
+  assert.equal(f.notices.length, 1, 'Expiry after a clean load still warns once');
+  assert.match(f.notices[0], /没有微信读书登录 Cookie/);
 });

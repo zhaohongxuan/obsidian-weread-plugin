@@ -268,6 +268,32 @@ export class WereadSettingsTab extends PluginSettingTab {
 			});
 	}
 
+	private readerSessionSettings(): void {
+		new Setting(this.containerEl)
+			.setName('阅读器登录状态')
+			.setDesc(
+				'网页版阅读器使用独立的登录会话。扫码登录后若仍提示「无法打开该书籍」，可在这里刷新登录状态或重置阅读会话。'
+			)
+			.addButton((button) =>
+				button
+					.setButtonText('刷新登录状态')
+					.setTooltip('把阅读器里的登录 Cookie 同步到插件')
+					.onClick(async () => {
+						const ok = await this.plugin.importReaderSessionCookies();
+						if (ok) this.display();
+					})
+			)
+			.addButton((button) =>
+				button
+					.setButtonText('重置阅读会话')
+					.setTooltip('清空阅读器的登录与游客缓存，下次打开重新加载')
+					.onClick(async () => {
+						await this.plugin.resetReaderSession();
+						this.display();
+					})
+			);
+	}
+
 	private bookshelfSettings(): void {
 		new Setting(this.containerEl).setName('书架设置').setHeading();
 		new Setting(this.containerEl)
@@ -333,6 +359,8 @@ export class WereadSettingsTab extends PluginSettingTab {
 			});
 			this.readingOpenModeSetting();
 			this.bookOpenModeSetting();
+			if (Platform.isDesktopApp) this.readerSessionSettings();
+
 
 
 		new Setting(this.containerEl)

@@ -4,9 +4,9 @@ import { Notice } from 'obsidian';
 import { settingsStore } from '../settings';
 import { buildBookmarkNavigationScript, type WereadBookmarkLocation } from '../utils/webReaderBookmark';
 import { BOOKMARK_CANVAS_HOOK_SCRIPT } from '../utils/webReaderCanvas';
+import { parseReaderLoginState, READER_LOGIN_HOOK_SCRIPT, WEREAD_PARTITION } from '../utils/webReaderSession';
 
 const WEREAD_HOME_URL = 'https://weread.qq.com/web/shelf';
-const WEREAD_PARTITION = 'persist:weread-plugin-browser';
 
 export default class WereadBrowserWindow {
 	private modal: BrowserWindow;
@@ -15,6 +15,8 @@ export default class WereadBrowserWindow {
 	private currentUrl = WEREAD_HOME_URL;
 	private pendingBookmark: WereadBookmarkLocation | null = null;
 	private bookmarkNavigationTimer: number | null = null;
+	private loginCheckGeneration = 0;
+	private loginNoticeShown = false;
 
 	constructor() {
 		// eslint-disable-next-line @typescript-eslint/no-require-imports -- electron.remote is only available in the desktop (Electron) runtime
@@ -37,6 +39,7 @@ export default class WereadBrowserWindow {
 		});
 		this.modal.webContents.on('did-finish-load', (): void => {
 			void this.prepareBookmarkNavigation(this.generation);
+			void this.checkReaderLogin();
 		});
 		this.modal.on('close', (): void => {
 			this.cancelBookmarkNavigation();
@@ -88,6 +91,30 @@ export default class WereadBrowserWindow {
 		}
 	}
 
+	private async checkReaderLogin(): Promise<void> {
+		if (!this.isAlive()) return;
+		const generation = ++this.loginCheckGeneration;
+		let result: unknown;
+		try {
+			result = await this.modal.webContents.executeJavaScript(READER_LOGIN_HOOK_SCRIPT);
+		} catch {
+			return;
+		}
+		if (!this.isCurrent(generation)) return;
+		const state = parseReaderLoginState(result);
+		if (state.signedIn) {
+			this.loginNoticeShown = false;
+			return;
+		}
+		if (this.loginNoticeShown) return;
+		this.loginNoticeShown = true;
+		const reason = state.reason ? `（${state.reason}）` : '';
+		new Notice(
+			`微信读书登录已失效${reason}，部分书籍（尤其导入的书）可能显示「无法打开该书籍」。请在设置中重新扫码登录。`,
+			15000
+		);
+	}
+
 	private async installCanvasHooks(generation: number): Promise<void> {
 		if (!this.isCurrent(generation) || !this.pendingBookmark) return;
 		try {
@@ -136,7 +163,8 @@ export default class WereadBrowserWindow {
 				? '已打开对应章节，未能精确定位划线，请手动搜索划线内容'
 				: '已打开对应章节');
 		} catch {
-			if (this.isCurrent(generation)) new Notice('打开原文失败，请重试');
+			if (this.isCurrent(generation))
+				new Notice('打开原文失败，请重试；若提示「无法打开该书籍」，请重新扫码登录微信读书');
 		}
 	}
 
