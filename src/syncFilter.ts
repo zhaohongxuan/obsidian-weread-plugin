@@ -10,14 +10,30 @@ export type SyncFilterContext = {
 	whitelistedBookIds: Set<string>;
 };
 
+/**
+ * 公众号数据只能通过 Cookie（V1 接口）获取。没有有效 Cookie 时，设置页会把开关禁用并显示为关闭，
+ * 因此实际行为也必须按关闭处理，而不是读取可能仍为默认值 true 的已保存设置。
+ */
+export const isArticleSyncEnabled = (
+	settings: Pick<WereadPluginSettings, 'saveArticleToggle' | 'isCookieValid' | 'cookies'>
+): boolean => {
+	return settings.saveArticleToggle && settings.isCookieValid && settings.cookies?.length > 0;
+};
+
 export const createSyncFilterContext = (
 	settings: Pick<
 		WereadPluginSettings,
-		'saveArticleToggle' | 'noteCountLimit' | 'syncMode' | 'notesBlacklist' | 'notesWhitelist'
+		| 'saveArticleToggle'
+		| 'isCookieValid'
+		| 'cookies'
+		| 'noteCountLimit'
+		| 'syncMode'
+		| 'notesBlacklist'
+		| 'notesWhitelist'
 	>
 ): SyncFilterContext => {
 	return {
-		saveArticleToggle: settings.saveArticleToggle,
+		saveArticleToggle: isArticleSyncEnabled(settings),
 		noteCountLimit: settings.noteCountLimit,
 		syncMode: settings.syncMode,
 		blacklistedBookIds: parseBookIdList(settings.notesBlacklist),
