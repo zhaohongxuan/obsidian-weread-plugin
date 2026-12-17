@@ -1,0 +1,29 @@
+src/settingTab.ts
+  s_8574d5f6d73779::t_0ece4661db57c0 464
+  s_8574d5f6d73779::t_edb15be98bd399 17
+tests/bookshelf.mjs
+  s_8574d5f6d73779::t_63d3fbab6bbc74 284
+src/components/wereadBookshelf.ts
+  s_8574d5f6d73779::t_0ece4661db57c0 1045
+  s_8574d5f6d73779::t_edb15be98bd399 24
+tests/syncFilter.mjs
+  s_8574d5f6d73779::t_63d3fbab6bbc74 1-84
+src/syncFilter.ts
+  s_8574d5f6d73779::t_0ece4661db57c0 13-22,26-32,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "c6e9f11c97bd0d6b6f2c1536f41a51c72066f0bb",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "kiro/claude-sonnet-5.5"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
