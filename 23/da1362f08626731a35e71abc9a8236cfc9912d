@@ -1,0 +1,33 @@
+.github/workflows/weread-skill-watch.yml
+  s_8574d5f6d73779::t_c7dbda6253e027 1-38,40-69
+  s_8574d5f6d73779::t_85bff59d184d93 39
+tests/apiPagination.mjs
+  s_8574d5f6d73779::t_562a033bcd49e7 25-29,101,107,115-116,129
+scripts/test-api-v2.mjs
+  s_8574d5f6d73779::t_17bc8bd008f6fb 8
+src/wereadProtocol.ts
+  s_8574d5f6d73779::t_17bc8bd008f6fb 1,5
+scripts/syncWereadSkill.mjs
+  s_8574d5f6d73779::t_d1759eca2f532b 24-27,79,82-84
+  s_8574d5f6d73779::t_1afdfb8734077a 1-23,28-40,44-78,80-81,85-86,90-102,106-114
+  s_8574d5f6d73779::t_356737bb56ad14 41-43,87-89,103-105
+docs/weread-agent-api.md
+  s_8574d5f6d73779::t_85bff59d184d93 905-912
+  s_8574d5f6d73779::t_17bc8bd008f6fb 78,83,639,809,812,815
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "23da1362f08626731a35e71abc9a8236cfc9912d",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "kiro/claude-sonnet-5.5"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
