@@ -1,0 +1,27 @@
+versions.json
+  s_8574d5f6d73779::t_c7782b587956a0 21-22
+docs/releases/3.5.2.md
+  s_8574d5f6d73779::t_c7782b587956a0 1-14
+package.json
+  s_8574d5f6d73779::t_c7782b587956a0 3
+package-lock.json
+  s_8574d5f6d73779::t_e9ebf9cd8ce743 3,9
+manifest.json
+  s_8574d5f6d73779::t_c7782b587956a0 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "51a64a6f67d81167b1160ce276ef1e68c2afbfb1",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "kiro/claude-sonnet-5.5"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
