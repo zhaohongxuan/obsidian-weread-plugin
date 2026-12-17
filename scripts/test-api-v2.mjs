@@ -5,7 +5,7 @@ const API_KEY = process.env.WEREAD_API_KEY || 'wrk-jILv0YqITCGUbFoXeZhUpwAA';
 const GATEWAY = 'https://i.weread.qq.com/api/agent/gateway';
 
 async function callAgent(apiName, params = {}) {
-  const body = JSON.stringify({ api_name: apiName, skill_version: '1.0.3', ...params });
+  const body = JSON.stringify({ api_name: apiName, skill_version: '1.0.7', ...params });
   const res = await fetch(GATEWAY, {
     method: 'POST',
     headers: {
