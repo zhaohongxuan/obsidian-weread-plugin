@@ -1,0 +1,19 @@
+docs/releases/3.5.2.md
+  s_8574d5f6d73779::t_1462a21f7b56e9 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "a254dd7646191ec6823fae02ffe4a0badef99050",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "kiro/claude-sonnet-5.5"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
