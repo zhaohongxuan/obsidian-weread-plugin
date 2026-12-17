@@ -1,0 +1,29 @@
+docs/releases/3.5.2.md
+  s_8574d5f6d73779::t_1e42fab9f8dbdd 7
+src/journal.ts
+  s_8574d5f6d73779::t_3d5ebc318e26c7 6,276-286,304,308,320
+  s_8574d5f6d73779::t_874e950879c9c8 303,305-307
+src/syncFilter.ts
+  s_8574d5f6d73779::t_3d5ebc318e26c7 13-19,21-22,27
+tests/journal.mjs
+  s_8574d5f6d73779::t_89066d01b15f99 293-340,347-356
+  s_8574d5f6d73779::t_1e5433e54aa13f 341-346
+tests/cookieNotebooks.mjs
+  s_8574d5f6d73779::t_38973614976a9f 54-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "f4bb0d1a2a6d68c495e3c4a8bf1517de237021c1",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "kiro/claude-sonnet-5.5"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
