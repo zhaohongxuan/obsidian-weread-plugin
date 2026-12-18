@@ -1,0 +1,27 @@
+manifest.json
+  s_8574d5f6d73779::t_93069791d1e718 4
+docs/releases/3.7.1.md
+  s_8574d5f6d73779::t_93069791d1e718 1-15
+package-lock.json
+  s_8574d5f6d73779::t_4592eb935912a7 3,9
+package.json
+  s_8574d5f6d73779::t_93069791d1e718 3
+versions.json
+  s_8574d5f6d73779::t_93069791d1e718 29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "1af587b5c321c3a5f9c3f26f89ed7028f9097cf2",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
