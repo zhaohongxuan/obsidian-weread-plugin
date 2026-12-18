@@ -21,6 +21,7 @@ type ShelfGridItem =
 	| { kind: 'folder'; folder: BookshelfFolder; books: BookshelfBook[] };
 import { SyncLogModal } from './syncLogModal';
 import { settingsStore } from '../settings';
+import { isArticleSyncEnabled } from '../syncFilter';
 import { get } from 'svelte/store';
 import { getPcUrl } from '../parser/parseResponse';
 import { WereadPanel, type WereadNavigate } from './wereadPanel';
@@ -1170,7 +1171,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	}
 
 	private getFilteredBooks(keyword = this.searchKeyword): BookshelfBook[] {
-		const saveArticleToggle = get(settingsStore).saveArticleToggle;
+		const saveArticleToggle = isArticleSyncEnabled(get(settingsStore));
 		return [...this.shelfBooks]
 			.filter((book) => {
 				const category = getBookshelfCategory(book.category);

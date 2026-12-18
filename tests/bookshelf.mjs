@@ -284,6 +284,7 @@ const Panel = load('src/components/wereadBookshelf.ts', {
 	'./wereadBookshelf.css': {},
 	'../bookshelf': { default: Service, getBookshelfCategory },
 	'../settings': { settingsStore: settings },
+	'../syncFilter': { isArticleSyncEnabled: (s) => s.saveArticleToggle !== false },
 	'./wereadPanel': { WereadPanel: class {} },
 	'svelte/store': mocks['svelte/store'],
 	'./syncLogModal': { SyncLogModal: class {} },

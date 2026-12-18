@@ -22,6 +22,11 @@ function load(path, mocks) {
 	return module.exports.default ?? module.exports;
 }
 
+const SKILL_VERSION = /WEREAD_SKILL_VERSION = '(\d+\.\d+\.\d+)'/.exec(
+	readFileSync('src/wereadProtocol.ts', 'utf8')
+)[1];
+const nextPatch = (version) => version.replace(/\d+$/, (n) => String(Number(n) + 1));
+
 function fixture(pages) {
 	const settings = { value: { wereadApiKey: 'key-a', cookies: [], isCookieValid: false } };
 	const calls = [];
@@ -93,13 +98,13 @@ function fixture(pages) {
 const notebook = (id, sort) => ({ bookId: id, book: { bookId: id }, sort });
 const review = (id) => ({ review: { reviewId: id, content: id } });
 
-test('both gateway paths report verified skill version 1.0.6', async () => {
+test('both gateway paths report the verified skill version', async () => {
 	const f = fixture([{ books: [] }, { readTimes: {} }]);
 	await f.api.getShelf();
 	await f.legacyGateway.callAgentGateway('/readdata/detail', { mode: 'monthly' });
 	assert.deepEqual(
 		f.calls.map((call) => call.skill_version),
-		['1.0.6', '1.0.6']
+		[SKILL_VERSION, SKILL_VERSION]
 	);
 });
 
@@ -107,8 +112,8 @@ test('future upgrades give plugin-specific guidance and are not swallowed as emp
 	const response = {
 		books: [],
 		upgrade_info: {
-			current_version: '1.0.6',
-			latest_version: '1.0.7',
+			current_version: SKILL_VERSION,
+			latest_version: nextPatch(SKILL_VERSION),
 			message: 'download SKILL.md from upgrade_url'
 		}
 	};
@@ -121,7 +126,7 @@ test('future upgrades give plugin-specific guidance and are not swallowed as emp
 		await assert.rejects(
 			call(),
 			(error) =>
-				error.message.includes('1.0.7') &&
+				error.message.includes(nextPatch(SKILL_VERSION)) &&
 				error.message.includes('更新微信读书插件') &&
 				!error.message.includes('SKILL.md')
 		);

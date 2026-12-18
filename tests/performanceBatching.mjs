@@ -124,6 +124,10 @@ const Panel = load('src/components/wereadBookshelf.ts', {
 	'./wereadBookshelf.css': {},
 	'../bookshelf': { default: class {}, getBookshelfCategory },
 	'../settings': { settingsStore: settings },
+	'../syncFilter': {
+		isArticleSyncEnabled: (s) =>
+			Boolean(s.saveArticleToggle) && Boolean(s.isCookieValid) && (s.cookies?.length ?? 0) > 0
+	},
 	'./wereadPanel': { WereadPanel: class {} },
 	'svelte/store': { get: (store) => store.value },
 	'./syncLogModal': { SyncLogModal: class {} },

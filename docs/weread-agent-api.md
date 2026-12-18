@@ -75,12 +75,12 @@ V1（Cookie 认证）和 V2（Agent Gateway — Bearer Token）接口对照表�
 curl -X POST "https://i.weread.qq.com/api/agent/gateway" \
   -H "Authorization: Bearer wrk-xxxxxxxx" \
   -H "Content-Type: application/json" \
-  -d '{"api_name": "/store/search", "keyword": "三体", "context": "帮我搜一下三体", "skill_version": "1.0.6"}'
+  -d '{"api_name": "/store/search", "keyword": "三体", "context": "帮我搜一下三体", "skill_version": "1.0.7"}'
 ```
 
 ### 通用规则
 
-- 每次请求必须带 `skill_version`（当前为 `"1.0.6"`）
+- 每次请求必须带 `skill_version`（当前为 `"1.0.7"`）
 - 搜索、推荐请求必须带本次用户问题的必要上下文 `context`；不要包含凭据或无关对话
 - 所有业务参数**平铺在 body 顶层**，不要嵌套在 `params`/`data` 等对象内
 - 时间戳字段单位均为 Unix 秒，阅读时长字段单位均为秒
@@ -636,7 +636,7 @@ curl -X POST "https://i.weread.qq.com/api/agent/gateway" \
   "bookId": "695233",
   "chapterUid": 94,
   "reviews": [{"range": "389-528", "count": 2}],
-  "skill_version": "1.0.6"
+  "skill_version": "1.0.7"
 }
 ```
 
@@ -806,13 +806,13 @@ curl -X POST "https://i.weread.qq.com/api/agent/gateway" \
 
 ```json
 // 查询 2025 年全年
-{"api_name": "/readdata/detail", "mode": "annually", "baseTime": 1735689600, "skill_version": "1.0.6"}
+{"api_name": "/readdata/detail", "mode": "annually", "baseTime": 1735689600, "skill_version": "1.0.7"}
 
 // 查询 2024 年 3 月
-{"api_name": "/readdata/detail", "mode": "monthly", "baseTime": 1709222400, "skill_version": "1.0.6"}
+{"api_name": "/readdata/detail", "mode": "monthly", "baseTime": 1709222400, "skill_version": "1.0.7"}
 
 // 查询全部历史
-{"api_name": "/readdata/detail", "mode": "overall", "skill_version": "1.0.6"}
+{"api_name": "/readdata/detail", "mode": "overall", "skill_version": "1.0.7"}
 ```
 
 ---
@@ -902,3 +902,11 @@ weread://bestbookmark?bookId=695233&chapterUid=94&rangeStart=389&rangeEnd=528
 | 0 | 成功 |
 | -2003 | 参数格式错误 |
 | -2012 | 登录超时，需重新鉴权 |
+
+## 跟进官方 Skill 升级
+
+网关会通过 `upgrade_info` 要求更新 `skill_version`，插件在 `src/wereadProtocol.ts` 的 `WEREAD_SKILL_VERSION` 声明当前版本。官方 Skill 仓库为 `Tencent/WeChatReading`。
+
+- `node scripts/syncWereadSkill.mjs`：对比官方版本，并检查插件调用的网关接口在官方文档中是否仍存在（退出码 0 已最新，10 可升级，11 有接口被移除）。
+- `node scripts/syncWereadSkill.mjs --apply`：接口全部兼容时更新版本号。
+- `.github/workflows/weread-skill-watch.yml` 每天运行一次：兼容则构建、测试并提交升级 PR；不兼容则创建 issue。升级发布仍需人工 review 官方更新内容后提升插件版本。

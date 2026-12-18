@@ -15,6 +15,7 @@ import {
 import type { Metadata } from './models';
 import { parseMetadata } from './parser/parseResponse';
 import { settingsStore } from './settings';
+import { isArticleSyncEnabled } from './syncFilter';
 import type { QuoteShareTemplate } from './quoteShareCard';
 import { get } from 'svelte/store';
 import WereadLoginModel from './components/wereadLoginModel';
@@ -489,7 +490,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 								books,
 								syncMode,
 								{
-									hideArticles: !get(settingsStore).saveArticleToggle,
+									hideArticles: !isArticleSyncEnabled(get(settingsStore)),
 									noteCountLimit:
 										syncMode === 'blacklist'
 											? get(settingsStore).noteCountLimit

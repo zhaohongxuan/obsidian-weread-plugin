@@ -1,0 +1,69 @@
+name: WeRead skill watch
+
+# Detects a new official WeRead agent skill version (Tencent/WeChatReading) and
+# opens a PR that bumps WEREAD_SKILL_VERSION when every endpoint the plugin uses
+# is still documented upstream. Incompatible changes open an issue instead.
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check upstream skill version
+        id: check
+        run: |
+          set +e
+          node scripts/syncWereadSkill.mjs --apply | tee /tmp/check.log
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          latest=$(sed -n 's/^upstream skill version: //p' /tmp/check.log)
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 11 ]
+
+      - name: Verify the bump
+        if: steps.check.outputs.code == '0'
+        run: |
+          if git diff --quiet; then echo "No change."; exit 0; fi
+          npm install
+          npm run build
+          npm test
+
+      - name: Open bump PR
+        if: steps.check.outputs.code == '0'
+        run: |
+          git diff --quiet && exit 0
+          latest='${{ steps.check.outputs.latest }}'
+          branch="chore/weread-skill-$latest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/wereadProtocol.ts docs/weread-agent-api.md
+          git commit -m "fix(api): update WeRead skill protocol to $latest"
+          git push --force origin "$branch"
+          gh pr create --title "fix(api): update WeRead skill protocol to $latest" \
+            --body "Automated by weread-skill-watch. All plugin endpoints are still documented upstream. Review the upstream changelog before merging, then bump the plugin version and release." \
+            --base main --head "$branch" || true
+
+      - name: Open issue for incompatible change
+        if: steps.check.outputs.code == '11'
+        run: |
+          latest='${{ steps.check.outputs.latest }}'
+          title="WeRead skill $latest removed endpoints used by the plugin"
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$title" --body "$(cat /tmp/check.log)"
+          fi
