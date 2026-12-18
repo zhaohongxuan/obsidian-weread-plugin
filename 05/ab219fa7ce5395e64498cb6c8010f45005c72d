@@ -1,0 +1,21 @@
+src/syncFilter.ts
+  s_8574d5f6d73779::t_f5665ff06e6d36 14-20
+tests/performanceBatching.mjs
+  s_8574d5f6d73779::t_718ab6e2fb2b4d 127-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "05ab219fa7ce5395e64498cb6c8010f45005c72d",
+  "prompts": {},
+  "sessions": {
+    "s_8574d5f6d73779": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-247a249c-658d-4192-a9e6-16c73e3b7ff3",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
