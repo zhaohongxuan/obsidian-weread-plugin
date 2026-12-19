@@ -1178,22 +1178,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 
 		// Spine shading and gloss for the skeuomorphic shelf (hidden in other views).
 		card.createSpan({ cls: 'weread-bookshelf-cover-gloss', attr: { 'aria-hidden': 'true' } });
-
-		// 封面下方书名（由用户设置决定是否展示）
-		if (get(settingsStore).bookshelfShowCoverTitle) {
-			const title = card.createDiv({
-				cls: 'weread-bookshelf-cover-card-title',
-				text: book.title,
-				attr: { title: book.title }
-			});
-			if (book.hasLocalFile) {
-				title.setAttr('title', `打开《${book.title}》本地文件`);
-				title.onclick = async (event) => {
-					event.stopPropagation();
-					await this.openLocalFile(book);
-				};
-			}
-		}
+		// Covers stand alone; the card tooltip names the book.
 	}
 
 	private renderActionIcons(book: BookshelfBook, container: HTMLElement): void {
@@ -1377,15 +1362,5 @@ export class WereadBookshelfPanel extends WereadPanel {
 		} else {
 			void this.plugin.activateBookDetailView(book.bookId, book.title, book.cover, localPath);
 		}
-	}
-
-	private async openLocalFile(book: BookshelfBook): Promise<void> {
-		if (!book.localFile?.file) {
-			new Notice('该书暂无本地文件');
-			return;
-		}
-		const leaf = this.app.workspace.getLeaf(true);
-		await leaf.openFile(book.localFile.file);
-		void this.app.workspace.revealLeaf(leaf);
 	}
 }

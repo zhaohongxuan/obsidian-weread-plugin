@@ -123,7 +123,8 @@ const labels={genre:'筛选书籍分类',kind:'筛选书籍类型',sync:'筛选�
 const control=key=>root.querySelector('select[aria-label="'+labels[key]+'"]');
 const select=(key,value)=>{const node=control(key);check(node&&[...node.options].some(option=>option.value===value),'Native select option available: '+key+' / '+value);node.value=value;node.dispatchEvent(new Event('change',{bubbles:true}));check(node.value===value&&!node.multiple&&node.selectedOptions.length===1,'Native dropdown stays single-select: '+key+' / '+value);};
 const cards=()=>[...root.querySelectorAll('.weread-bookshelf-grid .weread-bookshelf-cover-card')];
-const cardId=node=>books.find(book=>book.title===node.querySelector('.weread-bookshelf-cover-card-title')?.textContent)?.bookId;
+const noTitles=()=>root.querySelectorAll('.weread-bookshelf-cover-card-title').length===0;
+const cardId=node=>books.find(book=>node.getAttribute('title')==='查看《'+book.title+'》详情')?.bookId;
 const folderNames=()=>[...root.querySelectorAll('.weread-bookshelf-folder-title')].map(node=>node.textContent);
 const expectBooks=(expected,label)=>{const ids=cards().map(cardId);check(ids.every(Boolean)&&new Set(ids).size===ids.length,'Rendered book IDs are known and unique: '+label);same(ids,expected,label);};
 const expectCount=count=>check([...root.querySelectorAll('.weread-bookshelf-summary [aria-label]')].some(node=>node.getAttribute('aria-label').includes('筛选匹配 '+count+' 本')),'Original summary reports filtered book count '+count);
@@ -142,6 +143,7 @@ window.bookshelfSmoke={assertions,errors,mount,
   check(getComputedStyle(filterToggle).display!=='none'&&filterToggle.textContent.includes('筛选'),'One 筛选 button replaces the four dropdowns on every width');
   check(!root.querySelector('.weread-bookshelf-filter-panel').classList.contains('is-open')&&getComputedStyle(root.querySelector('.weread-bookshelf-filter-panel')).display==='none','Filter panel starts closed');
   check(root.querySelector('.weread-bookshelf-sort-button')?.textContent==='书名','Sort button names the current order');
+  check(cards().length>0&&noTitles(),'Cover view shows covers without titles underneath');
   check(syncAction().getAttribute('aria-label')?.includes('同步'),'Sync icon has an accessible action name');
   check(root.querySelectorAll('.weread-bookshelf-toolbar select').length===4,'One category dropdown is added alongside the original three');
   same([...control('genre').options].map(option=>option.textContent),['全部分类','小说','历史','哲学宗教','暂未获取分类'],'Category dropdown uses official primary categories and an honest unknown label');

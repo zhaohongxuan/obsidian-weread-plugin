@@ -426,17 +426,6 @@ export class WereadSettingsTab extends PluginSettingTab {
 			});
 
 		new Setting(this.containerEl)
-			.setName('封面视图显示书名')
-			.setDesc('在封面视图下，是否在封面下方展示书名（拟物书架不显示书名）')
-			.addToggle((toggle) => {
-				return toggle
-					.setValue(get(settingsStore).bookshelfShowCoverTitle)
-					.onChange((value) => {
-						settingsStore.actions.setBookshelfShowCoverTitle(value);
-					});
-			});
-
-		new Setting(this.containerEl)
 			.setName('默认书架状态')
 			.setDesc('初次打开书架时的默认筛选状态')
 			.addDropdown((dropdown) => {
