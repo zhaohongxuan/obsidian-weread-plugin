@@ -12,6 +12,7 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
+	type ReadingWallOrientation,
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from './readingWall';
@@ -24,6 +25,7 @@ const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
 
 export interface ReadingWallCanvasInput {
 	template: ReadingWallTemplate;
+	orientation?: ReadingWallOrientation;
 	year: number;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
@@ -233,6 +235,69 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	text(ctx, `读完 ${input.summary.count} 本 · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, outer + 4, footY, 18, muted);
 	spacing(ctx, '3px');
 	text(ctx, READING_WALL_BRAND, WIDTH - outer, footY, 16, muted, { align: 'right' });
+	spacing(ctx, '0px');
+	return canvas;
+}
+
+/** One column per month; columns grow downward and the card ends at the tallest month. */
+function renderCalendarVertical(input: ReadingWallCanvasInput): HTMLCanvasElement {
+	const W = TOP10_WIDTH;
+	const outer = 48;
+	const pad = 44;
+	const cardW = W - outer * 2;
+	const gap = 14;
+	const coverGap = 12;
+	const colW = (cardW - pad * 2 - gap * 11) / 12;
+	const coverH = Math.round(colW * (4 / 3));
+	const months = readingWallMonths(input.books);
+	const tallest = Math.max(1, ...months.map((list) => list.length));
+	const headH = 110;
+	const labelH = 70;
+	const columnH = labelH + tallest * (coverH + coverGap) - coverGap;
+	const cardH = pad + headH + columnH + pad;
+	const [canvas, ctx] = canvasFor(outer + cardH + 90, W);
+	const ink = '#2b2a27';
+	const muted = '#8a867d';
+	const accent = '#2f6fd6';
+	ctx.fillStyle = '#f3f1ec';
+	ctx.fillRect(0, 0, W, canvas.height);
+	ctx.save();
+	ctx.shadowColor = 'rgba(0,0,0,0.08)';
+	ctx.shadowBlur = 30;
+	ctx.shadowOffsetY = 8;
+	roundRect(ctx, outer, outer, cardW, cardH, 24);
+	ctx.fillStyle = '#ffffff';
+	ctx.fill();
+	ctx.restore();
+	const left = outer + pad;
+	const right = outer + cardW - pad;
+	const top = outer + pad;
+	const yearW = text(ctx, String(input.year), left, top, 56, ink, { weight: 700 });
+	text(ctx, '年度书墙', left + yearW + 14, top + 24, 28, muted);
+	font(ctx, 22, 400);
+	const unitW = ctx.measureText('本').width;
+	text(ctx, '本', right, top + 22, 22, muted, { align: 'right' });
+	text(ctx, String(input.summary.count), right - unitW - 6, top + 6, 46, accent, {
+		weight: 700,
+		align: 'right'
+	});
+	const y0 = top + headH;
+	months.forEach((list, month) => {
+		const x = left + month * (colW + gap);
+		roundRect(ctx, x - 4, y0 - 6, colW + 8, columnH + 14, 12);
+		ctx.fillStyle = list.length ? '#f6f5f2' : '#faf9f7';
+		ctx.fill();
+		const cx = x + colW / 2;
+		text(ctx, MONTH_LABELS[month], cx, y0 + 6, 24, list.length ? ink : muted, { weight: 700, align: 'center' });
+		text(ctx, list.length ? `${list.length} 本` : '无', cx, y0 + 38, 17, list.length ? muted : '#bdb8ad', { align: 'center' });
+		list.forEach((book, i) => {
+			drawCover(ctx, book, input.covers, x, y0 + labelH + i * (coverH + coverGap), colW, coverH, 6);
+		});
+	});
+	const footY = canvas.height - 62;
+	text(ctx, `读完 ${input.summary.count} 本 · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, outer + 4, footY, 18, muted);
+	spacing(ctx, '3px');
+	text(ctx, READING_WALL_BRAND, W - outer, footY, 16, muted, { align: 'right' });
 	spacing(ctx, '0px');
 	return canvas;
 }
@@ -484,5 +549,5 @@ export function renderReadingWallCanvas(input: ReadingWallCanvasInput): HTMLCanv
 	if (!input.books.length) throw new Error('这一年还没有可展示的书');
 	if (input.template === 'poster') return renderPoster(input);
 	if (input.template === 'top10') return renderTop10(input);
-	return renderCalendar(input);
+	return input.orientation === 'vertical' ? renderCalendarVertical(input) : renderCalendar(input);
 }

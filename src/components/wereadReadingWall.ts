@@ -20,6 +20,7 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
+	type ReadingWallOrientation,
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from '../readingWall';
@@ -63,6 +64,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private years: number[] = [];
 	private year = new Date().getFullYear();
 	private template: ReadingWallTemplate = 'calendar';
+	private orientation: ReadingWallOrientation = 'horizontal';
+	private orientationGroup!: HTMLElement;
+	private orientationButtons: HTMLButtonElement[] = [];
 	private generation = 0;
 	private loading = false;
 	private progress = { done: 0, total: 0 };
@@ -113,6 +117,24 @@ export class WereadReadingWallPanel extends WereadPanel {
 			};
 			this.templateButtons.push(button);
 		}
+		this.orientationGroup = toolbar.createDiv({
+			cls: 'weread-wall-seg',
+			attr: { role: 'group', 'aria-label': '月历墙方向' }
+		});
+		for (const [orientation, label, hint] of [
+			['horizontal', '横向', '每月一行，封面横向排列'],
+			['vertical', '纵向', '每月一列，封面纵向排列']
+		] as const) {
+			const button = this.orientationGroup.createEl('button', {
+				text: label,
+				attr: { type: 'button', 'data-orientation': orientation, title: hint }
+			});
+			button.onclick = () => {
+				this.orientation = orientation;
+				this.render();
+			};
+			this.orientationButtons.push(button);
+		}
 		toolbar.createDiv({ cls: 'weread-wall-spacer' });
 		const refresh = toolbar.createEl('button', {
 			cls: 'clickable-icon weread-wall-refresh',
@@ -142,6 +164,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
 		this.templateButtons = [];
+		this.orientationButtons = [];
 		this.contentEl.empty();
 	}
 
@@ -242,6 +265,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 			button.classList.toggle('is-active', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
+		this.orientationGroup.hidden = this.template !== 'calendar';
+		for (const button of this.orientationButtons) {
+			const selected = button.dataset.orientation === this.orientation;
+			button.classList.toggle('is-active', selected);
+			button.setAttribute('aria-pressed', String(selected));
+		}
 		const { books, summary } = this.current();
 		this.exportButton.disabled = this.loading || !books.length;
 		this.statusEl.setText(
@@ -314,7 +343,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 
 	/** One card, one row per month: label on the left, covers wrapping on the right. */
 	private renderCalendar(books: ReadingWallBook[], summary: ReadingWallSummary): void {
-		const card = this.bodyEl.createDiv({ cls: 'weread-wall-calendar' });
+		const card = this.bodyEl.createDiv({
+			cls: `weread-wall-calendar is-${this.orientation}`
+		});
 		const head = card.createDiv({ cls: 'weread-wall-cal-head' });
 		const title = head.createDiv({ cls: 'weread-wall-cal-title' });
 		title.createSpan({ cls: 'weread-wall-cal-year', text: String(this.year) });
@@ -344,7 +375,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 			if (list.length) label.createSpan({ text: String(list.length) });
 			const strip = row.createDiv({ cls: 'weread-wall-month-covers' });
 			if (!list.length)
-				strip.createSpan({ cls: 'weread-wall-month-none', text: `${MONTH_LABELS[month]} · 无` });
+				strip.createSpan({
+					cls: 'weread-wall-month-none',
+					text: this.orientation === 'vertical' ? '无' : `${MONTH_LABELS[month]} · 无`
+				});
 			for (const book of list) this.cover(strip, book);
 		});
 	}
@@ -425,7 +459,13 @@ export class WereadReadingWallPanel extends WereadPanel {
 		if (!books.length || this.loading) return;
 		new WereadReadingWallExportModal(
 			this.app,
-			{ template: this.template, year: this.year, books, summary },
+			{
+				template: this.template,
+				orientation: this.orientation,
+				year: this.year,
+				books,
+				summary
+			},
 			this.covers
 		).open();
 	}
@@ -438,6 +478,7 @@ export function readingWallFilename(year: number, template: ReadingWallTemplate)
 
 type ExportInput = {
 	template: ReadingWallTemplate;
+	orientation: ReadingWallOrientation;
 	year: number;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;

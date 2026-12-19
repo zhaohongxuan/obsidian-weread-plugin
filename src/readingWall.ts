@@ -7,6 +7,8 @@ export const READING_WALL_TEMPLATES = [
 	{ id: 'top10', name: '年度十本', description: '阅读时长最长的十本书' }
 ] as const;
 export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];
+/** Calendar layout: `horizontal` = one row per month, `vertical` = one column per month. */
+export type ReadingWallOrientation = 'horizontal' | 'vertical';
 export const DEFAULT_READING_WALL_TEMPLATE: ReadingWallTemplate = 'calendar';
 export function resolveReadingWallTemplate(value: unknown): ReadingWallTemplate {
 	return READING_WALL_TEMPLATES.some((template) => template.id === value)

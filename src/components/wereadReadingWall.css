@@ -218,9 +218,61 @@
 	color: var(--text-faint);
 	font-size: 12px;
 }
+/* Vertical: one column per month, covers stacked downward. */
+.weread-wall-calendar.is-vertical {
+	max-width: 1180px;
+}
+.weread-wall-calendar.is-vertical .weread-wall-cal-rows {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 10px;
+	align-items: stretch;
+}
+.weread-wall-calendar.is-vertical .weread-wall-month {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 10px;
+	min-width: 0;
+	padding: 10px 6px 12px;
+	border-radius: 10px;
+	background: var(--background-secondary);
+}
+.weread-wall-calendar.is-vertical .weread-wall-month.is-empty {
+	opacity: 0.6;
+}
+.weread-wall-calendar.is-vertical .weread-wall-month-head {
+	flex: none;
+	align-items: center;
+	padding: 0;
+	text-align: center;
+}
+.weread-wall-calendar.is-vertical .weread-wall-month-covers {
+	flex-direction: column;
+	flex-wrap: nowrap;
+	align-items: stretch;
+}
+.weread-wall .weread-wall-calendar.is-vertical .weread-wall-month-covers .weread-wall-cover {
+	width: 100%;
+}
+.weread-wall-calendar.is-vertical .weread-wall-month-none {
+	text-align: center;
+}
+/* Too narrow for twelve readable columns: two half-year bands of six. */
+@container (max-width: 720px) {
+	.weread-wall-calendar.is-vertical .weread-wall-cal-rows {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		row-gap: 16px;
+	}
+}
 @container (max-width: 460px) {
 	.weread-wall-calendar {
 		padding: 18px 16px 20px;
+	}
+	.weread-wall-calendar.is-vertical .weread-wall-cal-rows {
+		gap: 6px;
+	}
+	.weread-wall-calendar.is-vertical .weread-wall-month {
+		padding: 8px 3px 10px;
 	}
 	.weread-wall .weread-wall-month-covers .weread-wall-cover {
 		width: 64px;

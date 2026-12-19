@@ -272,6 +272,30 @@ for (const width of [1100, 420]) {
 			}
 			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
 		}
+		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
+		assert.equal(await browser.evaluate(`document.querySelector('[data-orientation]').parentElement.hidden`), false, 'orientation toggle shows for calendar');
+		await browser.evaluate(`document.querySelector('[data-orientation="vertical"]').click()`);
+		const vertical = await browser.evaluate(`(() => {
+			const months = [...document.querySelectorAll('.weread-wall-calendar.is-vertical .weread-wall-month')];
+			const tops = new Set(months.map((m) => Math.round(m.getBoundingClientRect().top)));
+			let stacked = true;
+			for (const m of months) {
+				const r = [...m.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect());
+				for (let i = 1; i < r.length; i++) if (Math.abs(r[i].left - r[0].left) > 1 || r[i].top < r[i - 1].bottom - 1) stacked = false;
+			}
+			return { months: months.length, bands: tops.size, stacked };
+		})()`);
+		assert.equal(vertical.months, 12);
+		assert.equal(vertical.bands, width > 700 ? 1 : 2, 'vertical uses 12 columns when wide, two half-years when narrow');
+		assert.equal(vertical.stacked, true, 'covers stack downward inside each month');
+		const vg = await browser.evaluate(geometry);
+		assert(vg.overflow <= 1 && vg.tiny === 0 && vg.outside === 0, `vertical calendar fits (${JSON.stringify(vg)})`);
+		if (shots) await browser.screenshot(path.join(shots, `wall-calendar-vertical-${width}.png`));
+		await browser.evaluate(`document.querySelector('[data-template="poster"]').click()`);
+		assert.equal(await browser.evaluate(`document.querySelector('[data-orientation]').parentElement.hidden`), true, 'orientation toggle hides for other templates');
+		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
+		assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-calendar.is-vertical')`), true, 'orientation is kept while switching templates');
+		await browser.evaluate(`document.querySelector('[data-orientation="horizontal"]').click()`);
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-scope]').length`), 0, 'no 读完/读过 toggle');
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), Number(state.finished));
@@ -291,9 +315,9 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 	const shots = process.env.READING_WALL_SCREENSHOTS;
 	const sizes = await browser.evaluate(`(async () => {
 		const result = {};
-		for (const template of ['calendar', 'poster', 'top10']) {
+		for (const [template, orientation] of [['calendar', 'horizontal'], ['calendar-vertical', 'vertical'], ['poster'], ['top10']]) {
 			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026);
-			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books) });
+			const canvas = WallFixture.renderReadingWallCanvas({ template: template.split('-')[0], orientation, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books) });
 			const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
 			let ink = 0; for (let i = 0; i < data.length; i += 4 * 97) if (data[i] !== data[0] || data[i + 1] !== data[1]) ink++;
 			result[template] = { width: canvas.width, height: canvas.height, ink, url: ${shots ? 'canvas.toDataURL()' : "''"} };
@@ -301,8 +325,8 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 		return result;
 	})()`);
 	for (const [template, size] of Object.entries(sizes)) {
-		assert.equal(size.width, template === 'top10' ? 1600 : 1080, template);
-		assert(size.height > 800 && size.height < 16000, `${template} height ${size.height}`);
+		assert.equal(size.width, template === 'top10' || template === 'calendar-vertical' ? 1600 : 1080, template);
+		assert(size.height > (template === 'calendar-vertical' ? 500 : 800) && size.height < 16000, `${template} height ${size.height}`);
 		assert(size.ink > 500, `${template} paints content`);
 		if (shots) {
 			const { writeFile } = await import('node:fs/promises');
