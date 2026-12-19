@@ -76,6 +76,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		this.notebookFolder();
 		this.bookshelfSettings();
+		this.shareSettings();
 		this.syncModeSettings();
 		this.scheduledSync();
 
@@ -98,6 +99,60 @@ export class WereadSettingsTab extends PluginSettingTab {
 		if (Platform.isDesktopApp) {
 			this.showDebugHelp();
 		}
+	}
+
+	/** Signature, quote-card template and reading-wall image contents in one group. */
+	private shareSettings(): void {
+		new Setting(this.containerEl)
+			.setName('分享设置')
+			.setDesc('划线分享卡片与书墙图片共用署名；书墙图片的内容也可在书墙「导出图片」中调整。')
+			.setHeading();
+		new Setting(this.containerEl)
+			.setName('分享署名')
+			.setDesc('用于划线卡片和书墙图片，修改后自动保存；留空使用微信读书用户名，API Key 用户可自填昵称。')
+			.addText((text) => text
+				.setPlaceholder('微信读书用户名')
+				.setValue(get(settingsStore).quoteShareUsername)
+				.onChange(async (value) => {
+					try {
+						await settingsStore.actions.setQuoteShareUsername(value);
+					} catch {
+						new Notice('分享署名保存失败，请重试');
+					}
+				}));
+		new Setting(this.containerEl)
+			.setName('划线卡片默认模板')
+			.addDropdown((dropdown) => dropdown
+				.addOption('paper', '纸间')
+				.addOption('cover', '书封')
+				.addOption('night', '夜读')
+				.addOption('linen', '素纸')
+				.setValue(get(settingsStore).quoteShareTemplate)
+				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
+		new Setting(this.containerEl)
+			.setName('书墙图片背景')
+			.setDesc('「模板默认」使用各模板自己的配色。')
+			.addDropdown((dropdown) => {
+				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
+				dropdown
+					.setValue(get(settingsStore).readingWallShare.background)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground }));
+			});
+		const wallToggle = (
+			name: string,
+			desc: string,
+			key: 'showReadingTime' | 'showSignature' | 'showBrand'
+		): void => {
+			new Setting(this.containerEl)
+				.setName(name)
+				.setDesc(desc)
+				.addToggle((toggle) => toggle
+					.setValue(get(settingsStore).readingWallShare[key])
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ [key]: value })));
+		};
+		wallToggle('书墙图片显示阅读时长', '总时长、海报统计与年度十本的时长角标。', 'showReadingTime');
+		wallToggle('书墙图片显示署名', '在图片底部显示上方的分享署名。', 'showSignature');
+		wallToggle('书墙图片显示品牌标识', '在图片右下角显示 OBSIDIAN WEREAD。', 'showBrand');
 	}
 
 	private showMobileLogin() {
@@ -329,55 +384,6 @@ export class WereadSettingsTab extends PluginSettingTab {
 			.addToggle((toggle) => toggle
 				.setValue(get(settingsStore).journalIncludeArticles)
 				.onChange((value) => settingsStore.actions.setJournalIncludeArticles(value)));
-		new Setting(this.containerEl)
-			.setName('分享卡片默认模板')
-			.addDropdown((dropdown) => dropdown
-				.addOption('paper', '纸间')
-				.addOption('cover', '书封')
-				.addOption('night', '夜读')
-				.addOption('linen', '素纸')
-				.setValue(get(settingsStore).quoteShareTemplate)
-				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
-		new Setting(this.containerEl)
-			.setName('分享署名')
-			.setDesc('用于所有分享卡片，修改后自动保存，重新加载后仍保留；留空使用微信读书用户名，API Key 用户可自填昵称。')
-			.addText((text) => text
-				.setPlaceholder('微信读书用户名')
-				.setValue(get(settingsStore).quoteShareUsername)
-				.onChange(async (value) => {
-					try {
-						await settingsStore.actions.setQuoteShareUsername(value);
-					} catch {
-						new Notice('分享署名保存失败，请重试');
-					}
-				}));
-		new Setting(this.containerEl)
-			.setName('书墙分享：阅读时长')
-			.setDesc('导出的书墙图片是否显示阅读时长；也可在书墙「导出图片」中调整。')
-			.addToggle((toggle) => toggle
-				.setValue(get(settingsStore).readingWallShare.showReadingTime)
-				.onChange((value) => settingsStore.actions.setReadingWallShare({ showReadingTime: value })));
-		new Setting(this.containerEl)
-			.setName('书墙分享：署名')
-			.setDesc('在书墙图片底部显示上方的「分享署名」。')
-			.addToggle((toggle) => toggle
-				.setValue(get(settingsStore).readingWallShare.showSignature)
-				.onChange((value) => settingsStore.actions.setReadingWallShare({ showSignature: value })));
-		new Setting(this.containerEl)
-			.setName('书墙分享：品牌标识')
-			.setDesc('在书墙图片右下角显示 OBSIDIAN WEREAD。')
-			.addToggle((toggle) => toggle
-				.setValue(get(settingsStore).readingWallShare.showBrand)
-				.onChange((value) => settingsStore.actions.setReadingWallShare({ showBrand: value })));
-		new Setting(this.containerEl)
-			.setName('书墙分享：背景')
-			.setDesc('「模板默认」使用各模板自己的配色。')
-			.addDropdown((dropdown) => {
-				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
-				dropdown
-					.setValue(get(settingsStore).readingWallShare.background)
-					.onChange((value) => settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground }));
-			});
 		new Setting(this.containerEl)
 			.setName('旧句重逢排除书籍')
 			.setDesc('选中的书籍将从「今日」与「回顾」的旧句重逢中排除，仅影响旧句推荐。')
