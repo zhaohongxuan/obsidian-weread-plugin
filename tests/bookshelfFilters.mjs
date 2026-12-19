@@ -178,7 +178,9 @@ window.bookshelfSmoke={assertions,errors,mount,
    return {slot,period,shelf,items,top,off:items.filter(node=>{const r=node.getBoundingClientRect();const phase=(r.bottom-top)%period;return r.height>slot+1||r.height<slot*0.55||Math.abs(phase-slot)>1.5;}).length};};
   let m=measure();
   check(m.items.length>0&&m.off===0,'Every book and folder fits its slot and its bottom stands on a board at '+width);
-  check([...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-folder-card')].every(card=>{const t=card.querySelector('.weread-bookshelf-folder-title').getBoundingClientRect(),c=card.getBoundingClientRect();return t.height>8&&t.bottom<=c.bottom+0.5&&t.top>=c.top;}),'Folder names stay fully inside their box at '+width);
+  const folders=[...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-folder-card')];
+  check(folders.every(card=>{const t=card.querySelector('.weread-bookshelf-folder-title').getBoundingClientRect(),c=card.getBoundingClientRect();return t.height>=10&&t.top>=c.bottom-0.5&&t.bottom<=c.bottom+15&&t.width>10;}),'Folder name plates sit on the shelf front lip under each stack at '+width);
+  check(folders.every(card=>{const cells=[...card.querySelectorAll('.weread-bookshelf-folder-cell')].filter(cell=>getComputedStyle(cell).display!=='none');const c=card.getBoundingClientRect();return cells.length>=1&&cells.length<=3&&cells.every(cell=>Math.abs(cell.getBoundingClientRect().bottom-c.bottom)<12);}),'Folders show a fanned stack of up to three covers standing on the shelf at '+width);
   check(m.items.some(node=>node.classList.contains('weread-bookshelf-folder-card'))&&m.items.some(node=>node.classList.contains('weread-bookshelf-cover-card')),'Folders and books share the shelf');
   check(root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title').length===0||[...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title')].every(node=>getComputedStyle(node).display==='none'),'Shelf hides titles under covers so rows stay even');
   const img=root.querySelector('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img');
