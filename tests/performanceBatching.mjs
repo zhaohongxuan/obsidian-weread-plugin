@@ -102,7 +102,8 @@ const { getBookshelfCategory } = load('src/bookshelf.ts', {
 	},
 	'./utils/dateUtil': {
 		formatTimestampToDate: (time) => new Date(time * 1000).toISOString().slice(0, 10)
-	}
+	},
+	'./wereadProtocol': { WereadAccessError: class WereadAccessError extends Error {} }
 });
 
 const Panel = load('src/components/wereadBookshelf.ts', {
