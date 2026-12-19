@@ -1,6 +1,5 @@
 /** PNG renderers for the reading wall. Palettes are fixed per background so the preview and the saved file are one artifact. */
 import {
-	MONTH_LABELS,
 	fallbackColors,
 	formatBadgeHours,
 	formatReadingHours,
@@ -8,7 +7,10 @@ import {
 	POSTER_COVER_RATIO,
 	posterGrid,
 	rankReadingWall,
-	readingWallMonths,
+	readingWallSections,
+	readingWallYearLabel,
+	ALL_YEARS,
+	type ReadingWallYear,
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
@@ -26,7 +28,7 @@ const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
 
 export interface ReadingWallCanvasInput {
 	template: ReadingWallTemplate;
-	year: number;
+	year: ReadingWallYear;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 	covers?: Map<string, CanvasImageSource>;
@@ -240,21 +242,24 @@ function ellipsize(ctx: Ctx, text: string, max: number): string {
 
 /** Character wrapping capped at `lines`; the last kept line is ellipsized. */
 function wrapLines(ctx: Ctx, text: string, max: number, lines: number): string[] {
+	// Digit and Latin runs ("2026年", "10日", "e3") wrap as one unit so dates never split.
+	const tokens = text.match(/[A-Za-z0-9.]+[年月日]?|[\s\S]/gu) ?? [];
 	const result: string[] = [];
 	let current = '';
-	const chars = Array.from(text);
-	for (let i = 0; i < chars.length; i++) {
-		if (ctx.measureText(current + chars[i]).width > max && current) {
+	for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i];
+		if (ctx.measureText(current + token).width > max && current.trim()) {
 			if (result.length === lines - 1) {
-				result.push(ellipsize(ctx, current + chars.slice(i).join(''), max));
+				result.push(ellipsize(ctx, current + tokens.slice(i).join(''), max));
 				return result;
 			}
-			result.push(current);
+			result.push(current.trimEnd());
 			current = '';
+			if (!token.trim()) continue;
 		}
-		current += chars[i];
+		current += token;
 	}
-	if (current) result.push(current);
+	if (current.trim()) result.push(current.trimEnd());
 	return result;
 }
 
@@ -487,7 +492,11 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const pad = 36;
 	const gap = 18;
 	const cabinetW = WIDTH - outer * 2;
-	const colW = (cabinetW - pad * 2 - gap * 2) / 3;
+	const all = input.year === ALL_YEARS;
+	// A year gets twelve month compartments, three per row; all years get one
+	// full-width compartment per year so each year reads as one long shelf.
+	const columns = all ? 1 : 3;
+	const colW = (cabinetW - pad * 2 - gap * (columns - 1)) / columns;
 	const side = 18;
 	const coverW = 84;
 	const coverH = 112;
@@ -495,14 +504,24 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const plank = 16;
 	const labelH = 50;
 	const perRow = Math.max(1, Math.floor((colW - side * 2 + coverGap) / (coverW + coverGap)));
-	const months = readingWallMonths(input.books);
-	const shelves = [0, 1, 2, 3].map((r) =>
-		Math.max(1, ...[0, 1, 2].map((c) => Math.ceil(months[r * 3 + c].length / perRow)))
+	const sections = readingWallSections(input.books, input.year);
+	const rowCount = Math.ceil(sections.length / columns);
+	const shelves = Array.from({ length: rowCount }, (_, r) =>
+		Math.max(
+			1,
+			...sections
+				.slice(r * columns, (r + 1) * columns)
+				.map((section) => Math.ceil(section.books.length / perRow))
+		)
 	);
 	const cellH = (rows: number): number => labelH + rows * (coverH + plank);
 	const headerH = 118;
 	const cabinetH =
-		pad + headerH + shelves.reduce((sum, rows) => sum + cellH(rows), 0) + gap * 3 + pad;
+		pad +
+		headerH +
+		shelves.reduce((sum, rows) => sum + cellH(rows), 0) +
+		gap * Math.max(0, rowCount - 1) +
+		pad;
 	const [canvas, ctx] = canvasFor(outer + cabinetH + 90);
 	const palette = paletteOf(input);
 	paintBackground(ctx, palette, WIDTH, canvas.height);
@@ -513,9 +532,19 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	ctx.save();
 	ctx.shadowColor = 'rgba(0,0,0,0.35)';
 	ctx.shadowOffsetY = 2;
-	const yearW = text(ctx, String(input.year), left, top, 64, WOOD.title, { weight: 800 });
+	const yearW = text(
+		ctx,
+		readingWallYearLabel(input.year, input.books),
+		left,
+		top,
+		64,
+		WOOD.title,
+		{
+			weight: 800
+		}
+	);
 	ctx.restore();
-	text(ctx, '年度书墙', left + yearW + 16, top + 30, 28, WOOD.titleMuted);
+	text(ctx, all ? '历年书墙' : '年度书墙', left + yearW + 16, top + 30, 28, WOOD.titleMuted);
 	const unit = optionsOf(input).showReadingTime
 		? `本读完 · ${formatTotalHours(input.summary.readingTime)} 小时`
 		: '本读完';
@@ -525,16 +554,17 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		align: 'right'
 	});
 	let y = top + headerH;
-	for (let r = 0; r < 4; r++) {
+	for (let r = 0; r < rowCount; r++) {
 		const h = cellH(shelves[r]);
-		for (let c = 0; c < 3; c++) {
-			const month = r * 3 + c;
-			const list = months[month];
+		for (let c = 0; c < columns; c++) {
+			const section = sections[r * columns + c];
+			if (!section) continue;
+			const list = section.books;
 			const x = left + c * (colW + gap);
 			drawCompartment(ctx, x, y, colW, h);
 			// Brass month plate.
 			font(ctx, 20, 700);
-			const label = MONTH_LABELS[month];
+			const label = section.label;
 			const plateW = ctx.measureText(label).width + 26;
 			roundRect(ctx, x + side, y + 14, plateW, 30, 4);
 			const brass = ctx.createLinearGradient(0, y + 14, 0, y + 44);
@@ -602,9 +632,15 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const cream = palette.ink;
 	const gold = palette.accent;
 	const muted = palette.muted;
-	text(ctx, String(input.year), pad - 4, pad - 10, 136, cream, { weight: 900 });
+	const all = input.year === ALL_YEARS;
+	// A year range ("2019–2026") is wider than one year; shrink it so it never meets the stats.
+	const yearText = readingWallYearLabel(input.year, input.books);
+	const yearSize = all ? 88 : 136;
+	text(ctx, yearText, pad - 4, pad - 10 + (136 - yearSize) * 0.8, yearSize, cream, {
+		weight: 900
+	});
 	spacing(ctx, '6px');
-	text(ctx, 'MY READING YEAR', pad, pad + 150, 20, muted);
+	text(ctx, all ? 'MY READING YEARS' : 'MY READING YEAR', pad, pad + 150, 20, muted);
 	spacing(ctx, '0px');
 	const kpis: [string, string][] = [[String(input.summary.count), '本读完']];
 	if (optionsOf(input).showReadingTime)
@@ -804,13 +840,23 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 			ctx.stroke();
 		}
 	}
-	spacing(ctx, '18px');
-	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 116, 34, palette.accent, {
-		serif: true,
-		align: 'center'
-	});
+	const all = input.year === ALL_YEARS;
+	spacing(ctx, all ? '6px' : '18px');
+	text(
+		ctx,
+		`微信读书 ${readingWallYearLabel(input.year, input.books)}`,
+		// Trailing letter spacing shifts centered text left by half the spacing.
+		W / 2 + (all ? 3 : 9),
+		116,
+		34,
+		palette.accent,
+		{
+			serif: true,
+			align: 'center'
+		}
+	);
 	spacing(ctx, '4px');
-	const titleText = `我的${topTitle(ranked.length)}`;
+	const titleText = `我的${topTitle(ranked.length, all)}`;
 	font(ctx, 76, 900, true);
 	const tw = ctx.measureText(titleText).width;
 	const titleGrad = ctx.createLinearGradient(0, 170, 0, 260);
@@ -845,7 +891,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const cream = palette.ink;
 	const muted = palette.muted;
 	const meta = (book: ReadingWallBook): string =>
-		[book.author, book.category, statusLabel(book)].filter(Boolean).join(' / ');
+		[book.author, book.category, statusLabel(book, all)].filter(Boolean).join(' / ');
 	const first = ranked[0];
 	if (first) {
 		drawCover(ctx, first, input.covers, pad, bodyY, heroW, heroH, 8, 0.3);

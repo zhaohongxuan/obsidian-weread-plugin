@@ -128,28 +128,32 @@ export function readingWallYears(books: ReadingWallSource[], now = new Date()): 
 	return [...years].sort((a, b) => b - a);
 }
 
+/** A single year, or every year at once. */
+export type ReadingWallYear = number | 'all';
+export const ALL_YEARS = 'all';
+
 /**
  * Books whose progress must load to decide membership in `year`: possibly finished
  * (shelf flag not false) and last read in that year or later, since a book cannot be
  * finished after it was last read.
  */
-export function readingWallCandidates(books: ReadingWallSource[], year: number): string[] {
+export function readingWallCandidates(books: ReadingWallSource[], year: ReadingWallYear): string[] {
 	return books
 		.filter((book) => {
 			if (!eligible(book) || book.finished === false) return false;
 			const last = positive(book.lastReadTime);
-			return last > 0 && yearOf(last) >= year;
+			return last > 0 && (year === ALL_YEARS || yearOf(last) >= year);
 		})
 		.map((book) => book.bookId);
 }
 
-/** Only books with a loaded finish timestamp in `year`, ordered by that finish time. */
-export function readingWallBooks(books: ReadingWallSource[], year: number): ReadingWallBook[] {
+/** Only books with a loaded finish timestamp in `year` (any year for 'all'), by finish time. */
+export function readingWallBooks(books: ReadingWallSource[], year: ReadingWallYear): ReadingWallBook[] {
 	const result: ReadingWallBook[] = [];
 	for (const book of books) {
 		if (!eligible(book)) continue;
 		const finish = finishOf(book);
-		if (!finish || yearOf(finish) !== year) continue;
+		if (!finish || (year !== ALL_YEARS && yearOf(finish) !== year)) continue;
 		result.push({
 			bookId: book.bookId,
 			title: book.title,
@@ -188,6 +192,45 @@ export function readingWallMonths(books: ReadingWallBook[]): ReadingWallBook[][]
 	return months;
 }
 
+/** One shelf compartment of the calendar: a month of one year, or a whole year. */
+export interface ReadingWallSection {
+	label: string;
+	books: ReadingWallBook[];
+}
+
+/**
+ * Calendar sections: twelve months for a single year; for all years, every year
+ * from the first to the last finish (gap years stay visible as empty shelves).
+ */
+export function readingWallSections(
+	books: ReadingWallBook[],
+	year: ReadingWallYear
+): ReadingWallSection[] {
+	if (year !== ALL_YEARS)
+		return readingWallMonths(books).map((list, month) => ({
+			label: MONTH_LABELS[month],
+			books: list
+		}));
+	if (!books.length) return [];
+	const years = books.map((book) => yearOf(book.time));
+	const first = Math.min(...years);
+	const last = Math.max(...years);
+	const sections: ReadingWallSection[] = [];
+	for (let y = first; y <= last; y++) sections.push({ label: `${y}年`, books: [] });
+	books.forEach((book, i) => sections[years[i] - first].books.push(book));
+	return sections;
+}
+
+/** “2026”, or the finish-year span such as “2019–2026” for all years. */
+export function readingWallYearLabel(year: ReadingWallYear, books: ReadingWallBook[]): string {
+	if (year !== ALL_YEARS) return String(year);
+	if (!books.length) return '全部';
+	const years = books.map((book) => yearOf(book.time));
+	const first = Math.min(...years);
+	const last = Math.max(...years);
+	return first === last ? String(first) : `${first}–${last}`;
+}
+
 /** Longest reading time first; ties keep the earlier book. Unknown durations rank last. */
 export function rankReadingWall(books: ReadingWallBook[], limit = 10): ReadingWallBook[] {
 	return [...books]
@@ -195,7 +238,8 @@ export function rankReadingWall(books: ReadingWallBook[], limit = 10): ReadingWa
 		.slice(0, limit);
 }
 
-export const POSTER_MAX_BOOKS = 72;
+/** Enough for several years of reading while staying far below the canvas size limit. */
+export const POSTER_MAX_BOOKS = 240;
 /** Cover height / width; WeRead covers are close to this, so `object-fit` barely crops. */
 export const POSTER_COVER_RATIO = 1.45;
 
@@ -234,9 +278,9 @@ export function posterGrid(
 
 export const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
 const NUMERALS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
-/** “年度十本” for a full list, “年度三本” when fewer books qualify. */
-export function topTitle(count: number): string {
-	return `年度${NUMERALS[Math.max(0, Math.min(10, count))]}本`;
+/** “年度十本” (“历年十本” for all years); “年度三本” when fewer books qualify. */
+export function topTitle(count: number, all = false): string {
+	return `${all ? '历年' : '年度'}${NUMERALS[Math.max(0, Math.min(10, count))]}本`;
 }
 
 export function formatReadingHours(seconds: number): string {
@@ -258,9 +302,10 @@ export function formatTotalHours(seconds: number): string {
 	return String(Math.round(seconds / 3600));
 }
 
-export function statusLabel(book: ReadingWallBook): string {
+export function statusLabel(book: ReadingWallBook, withYear = false): string {
 	const date = new Date(book.time * 1000);
-	return `${date.getMonth() + 1}月${date.getDate()}日读完`;
+	const day = `${date.getMonth() + 1}月${date.getDate()}日读完`;
+	return withYear ? `${date.getFullYear()}年${day}` : day;
 }
 
 /** Stable pastel-ish fallback colors for covers that fail to load. */

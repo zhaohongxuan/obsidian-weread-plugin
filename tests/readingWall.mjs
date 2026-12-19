@@ -62,6 +62,26 @@ test('only books with a finish time in the year appear, placed by finish time', 
 	assert.equal(wall.statusLabel(wall.readingWallBooks(books, 2026)[1]), '3月5日读完');
 });
 
+test('all years: candidates, books, sections and labels', () => {
+	const books = [
+		book('a', { progress: loaded(sec(2026, 3, 5)), lastReadTime: sec(2026, 9, 1) }),
+		book('b', { progress: loaded(sec(2023, 12, 30)), lastReadTime: sec(2024, 2, 1) }),
+		book('c', { finished: false, lastReadTime: sec(2020, 1, 1) }),
+		book('d', { lastReadTime: sec(2019, 1, 1) })
+	];
+	assert.deepEqual(wall.readingWallCandidates(books, 'all'), ['a', 'b', 'd'], 'every possibly finished book');
+	const list = wall.readingWallBooks(books, 'all');
+	assert.deepEqual(list.map((x) => x.bookId), ['b', 'a']);
+	assert.deepEqual(wall.readingWallSections(list, 'all').map((x) => [x.label, x.books.length]), [['2023年', 1], ['2024年', 0], ['2025年', 0], ['2026年', 1]]);
+	assert.equal(wall.readingWallSections(list, 2026).length, 12);
+	assert.equal(wall.readingWallYearLabel('all', list), '2023–2026');
+	assert.equal(wall.readingWallYearLabel('all', [list[0]]), '2023');
+	assert.equal(wall.readingWallYearLabel('all', []), '全部');
+	assert.equal(wall.readingWallYearLabel(2026, list), '2026');
+	assert.equal(wall.topTitle(10, true), '历年十本');
+	assert.equal(wall.statusLabel(list[1], true), '2026年3月5日读完');
+});
+
 test('candidates and years follow possible finish times', () => {
 	const books = [
 		book('this-year', { lastReadTime: sec(2026, 2, 1) }),
@@ -201,6 +221,11 @@ async function setup(t, width) {
 			progress: i % 2 ? { state: 'loaded', readingDateText: '2026-01-01', finishedDateText: '2026-02-02' } : { state: 'idle' } }));
 		books.push({ bookId: 'old', title: '旧书', author: '旧作者', isArticle: false, remoteExists: true, finished: true,
 			lastReadTime: new Date(2024, 4, 1).getTime() / 1000, progress: { state: 'idle' } });
+		// Earlier years with finished books (2025 and 2022; 2023-2024 stay empty).
+		const earlier = { e1: [2025, 3], e2: [2025, 9], e3: [2022, 5] };
+		for (const [id, [year, month]] of Object.entries(earlier))
+			books.push({ bookId: id, title: id + '之书', author: '往年', category: '历史', isArticle: false, remoteExists: true, finished: true,
+				lastReadTime: new Date(year, month, 20).getTime() / 1000, progress: { state: 'idle' } });
 		const progress = new Map();
 		window.wallOpened = [];
 		window.wallService = {
@@ -210,7 +235,9 @@ async function setup(t, width) {
 			// Mirrors the service: local fallbacks are never cached, so they are reloaded remotely.
 			clearProgressCache(id) { progress.delete(id); },
 			async loadProgressForBooks(ids, onUpdate) { this.loaded = ids.length; for (const id of ids) { const i = id === 'old' ? 3 : Number(id.slice(1));
-				const p = { state: 'loaded', finishedDate: i % 7 === 3 ? 0 : sec(i % 11, 10), readingTime: (30 - i) * 3600 + i * 60 };
+				const past = earlier[id];
+				const p = past ? { state: 'loaded', finishedDate: new Date(past[0], past[1], 10, 12).getTime() / 1000, readingTime: 7200 }
+					: { state: 'loaded', finishedDate: i % 7 === 3 ? 0 : sec(i % 11, 10), readingTime: (30 - i) * 3600 + i * 60 };
 				progress.set(id, p); onUpdate(id, p); } }
 		};
 		const host = document.createElement('div'); host.className = 'weread-library-panel'; host.id = 'host';
@@ -322,7 +349,7 @@ for (const width of [1100, 420]) {
 		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), Number(state.finished));
 		await browser.evaluate(`document.querySelector('.weread-wall-cover').click()`);
 		assert.equal((await browser.evaluate('wallOpened')).length, 1, 'cover opens in-library book detail');
-		await browser.evaluate(`(() => { const s = document.querySelector('.weread-wall-year'); s.value = [...s.options].at(-1).value; s.dispatchEvent(new Event('change')); })()`);
+		await browser.evaluate(`(() => { const s = document.querySelector('.weread-wall-year'); s.value = '2024'; s.dispatchEvent(new Event('change')); })()`);
 		const empty = await browser.evaluate(`document.querySelector('.weread-wall-empty')?.textContent ?? ''`);
 		assert.match(empty, /2024 年还没有读完的书/);
 		assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-export').disabled`), true);
@@ -330,6 +357,66 @@ for (const width of [1100, 420]) {
 		assert.equal(await browser.evaluate(`document.getElementById('host').children.length`), 0);
 	});
 }
+
+test('all years: selector, year shelves, poster and top10 cover every finished book', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const shots = process.env.READING_WALL_SCREENSHOTS;
+	const finished2026 = TITLES.filter((_, i) => i % 7 !== 3).length;
+	const options = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-year option')].map((o) => o.value)`);
+	assert.deepEqual(options, ['all', '2026', '2025', '2024', '2022'], '全部年份 comes first, then years newest first');
+	await browser.evaluate(`(() => { const s = document.querySelector('.weread-wall-year'); s.value = 'all'; s.dispatchEvent(new Event('change')); })()`);
+	await browser.evaluate(`new Promise((resolve) => { const tick = () => document.querySelector('.weread-wall-status').hidden ? resolve() : setTimeout(tick, 20); tick(); })`);
+	const calendar = await browser.evaluate(`(() => ({
+		year: document.querySelector('.weread-wall-cal-year').textContent,
+		sub: document.querySelector('.weread-wall-cal-sub').textContent,
+		count: document.querySelector('.weread-wall-cal-num').textContent,
+		sections: [...document.querySelectorAll('.weread-wall-month')].map((m) => [m.dataset.section, m.querySelectorAll('.weread-wall-cover').length]),
+		lefts: new Set([...document.querySelectorAll('.weread-wall-month')].map((m) => Math.round(m.getBoundingClientRect().left))).size
+	}))()`);
+	assert.equal(calendar.year, '2022–2026');
+	assert.equal(calendar.sub, '历年书墙');
+	assert.equal(Number(calendar.count), finished2026 + 3);
+	assert.deepEqual(calendar.sections, [['2022年', 1], ['2023年', 0], ['2024年', 0], ['2025年', 2], ['2026年', finished2026]], 'one shelf per year, gap years kept');
+	assert.equal(calendar.lefts, 1, 'year shelves are full width');
+	const g = await browser.evaluate(geometry);
+	assert(g.overflow <= 1 && g.tiny === 0 && g.outside === 0 && g.badges === 0, JSON.stringify(g));
+	if (process.env.READING_WALL_SCREENSHOTS) await browser.screenshot(path.join(process.env.READING_WALL_SCREENSHOTS, 'wall-calendar-all.png'));
+	await browser.evaluate(`document.querySelector('[data-template="poster"]').click()`);
+	assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-poster .weread-wall-cover').length`), finished2026 + 3);
+	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-poster-head h2').firstChild.textContent`), '2022–2026');
+	await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
+	const top = await browser.evaluate(`({ title: document.querySelector('.weread-wall-top10 h2').textContent,
+		meta: document.querySelector('.weread-wall-top10-first p').textContent })`);
+	assert.equal(top.title, '我的历年十本');
+	assert.match(top.meta, /\d{4}年\d+月\d+日读完/, 'all-years labels include the year');
+	const exported = await browser.evaluate(`(async () => {
+		const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
+		const books = WallFixture.wall.readingWallBooks(source, 'all');
+		const out = {};
+		for (const template of ['calendar', 'poster', 'top10']) {
+			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 'all', books, summary: WallFixture.wall.readingWallSummary(books), signature: '小读者' });
+			out[template] = { w: canvas.width, h: canvas.height, url: ${shots ? 'canvas.toDataURL()' : "''"} };
+		}
+		return out;
+	})()`);
+	const fragments = await browser.evaluate(`(async () => {
+		const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
+		const books = WallFixture.wall.readingWallBooks(source, 'all');
+		const proto = CanvasRenderingContext2D.prototype, original = proto.fillText, texts = [];
+		proto.fillText = function (value, ...rest) { texts.push(String(value)); return original.call(this, value, ...rest); };
+		try { WallFixture.renderReadingWallCanvas({ template: 'top10', year: 'all', books, summary: WallFixture.wall.readingWallSummary(books) }); }
+		finally { proto.fillText = original; }
+		return texts.filter((t) => /\\d$/.test(t) || /^\\d{1,3}年/.test(t)).filter((t) => !/^\\d+$/.test(t) && !/^\\d+(\\.\\d)?h$/.test(t) && !/\\d{4}$/.test(t));
+	})()`);
+	assert.deepEqual(fragments, [], 'wrapped meta lines never split a number');
+	for (const [template, size] of Object.entries(exported)) {
+		assert(size.h > 600 && size.h < 16000, `${template} all-years export height ${size.h}`);
+		if (process.env.READING_WALL_SCREENSHOTS) {
+			const { writeFile } = await import('node:fs/promises');
+			await writeFile(path.join(process.env.READING_WALL_SCREENSHOTS, `export-${template}-all.png`), Buffer.from(size.url.split(',')[1], 'base64'));
+		}
+	}
+});
 
 test('PNG export renders every template with text fallbacks and opens the modal', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
 	const browser = await setup(t, 1100);

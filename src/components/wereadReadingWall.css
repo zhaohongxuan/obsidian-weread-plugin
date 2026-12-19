@@ -272,6 +272,10 @@
 .weread-wall .weread-wall-month-covers .weread-wall-cover:hover {
 	transform: translateY(-4px);
 }
+/* All years: one full-width shelf per year. */
+.weread-wall-calendar.is-all-years .weread-wall-cal-grid {
+	grid-template-columns: minmax(0, 1fr);
+}
 @container (max-width: 760px) {
 	.weread-wall-cal-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,6 +315,9 @@
 	font-weight: 900;
 	line-height: 0.9;
 	letter-spacing: -1px;
+}
+.weread-wall-poster-head h2.is-range {
+	font-size: 44px;
 }
 .weread-wall-poster-head h2 small {
 	display: block;
