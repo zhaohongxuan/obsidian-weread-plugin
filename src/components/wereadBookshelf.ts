@@ -163,6 +163,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private gridEl: HTMLElement;
 	private settingsUnsubscribe: (() => void) | null = null;
 	private batchObserver?: IntersectionObserver;
+	private shelfCleanup?: () => void;
 	private renderEpoch = 0;
 
 	constructor(
@@ -458,8 +459,50 @@ export class WereadBookshelfPanel extends WereadPanel {
 		this.batchObserver = undefined;
 	}
 
+	/**
+	 * Shelf mode: one real board element per grid row, so each board can have a proper
+	 * shape (top face narrowing toward the wall, rounded front lip). Rows have a fixed
+	 * height, so boards are placed from the row count; they follow resizes (column
+	 * count) and batched appends (item count).
+	 */
+	private attachShelfBoards(grid: HTMLElement): void {
+		if (this.viewMode !== 'shelf' || typeof getComputedStyle !== 'function') return;
+		const layer = grid.createDiv({ cls: 'weread-bookshelf-shelf-boards', attr: { 'aria-hidden': 'true' } });
+		const sync = (): void => {
+			const style = getComputedStyle(grid);
+			const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+			const slot = Number.parseFloat(style.gridAutoRows) || 0;
+			const gap = Number.parseFloat(style.rowGap) || 0;
+			const items = grid.children.length - 1;
+			const rows = items > 0 ? Math.ceil(items / columns) : 0;
+			while (layer.children.length > rows) layer.lastElementChild?.remove();
+			while (layer.children.length < rows) layer.createDiv({ cls: 'weread-bookshelf-shelf-board' });
+			Array.from(layer.children).forEach((board, row) => {
+				(board as HTMLElement).style.top = `${row * (slot + gap) + slot}px`;
+			});
+		};
+		sync();
+		const observers: { disconnect(): void }[] = [];
+		if (typeof ResizeObserver !== 'undefined') {
+			const resize = new ResizeObserver(() => sync());
+			resize.observe(grid);
+			observers.push(resize);
+		}
+		if (typeof MutationObserver !== 'undefined') {
+			const mutation = new MutationObserver(() => sync());
+			mutation.observe(grid, { childList: true });
+			observers.push(mutation);
+		}
+		this.shelfCleanup = () => {
+			for (const observer of observers) observer.disconnect();
+		};
+	}
+
 	private nextRenderEpoch(): number {
 		this.disconnectBatchObserver();
+		// Batch loading reconnects its own observer; shelf boards live for the whole render.
+		this.shelfCleanup?.();
+		this.shelfCleanup = undefined;
 		this.renderEpoch = (this.renderEpoch ?? 0) + 1;
 		return this.renderEpoch;
 	}
@@ -667,6 +710,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		}
 
 		const coverGrid = this.gridEl.createDiv({ cls: 'weread-bookshelf-cover-grid' });
+		this.attachShelfBoards(coverGrid);
 		this.renderBatched(filteredBooks, (book) => this.renderCoverCard(book, coverGrid), epoch);
 	}
 
@@ -816,6 +860,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		const folderGrid = this.gridEl.createDiv({
 			cls: 'weread-bookshelf-folder-grid weread-bookshelf-mixed-grid'
 		});
+		this.attachShelfBoards(folderGrid);
 		this.renderBatched(
 			items,
 			(item) => {

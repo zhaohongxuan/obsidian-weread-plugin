@@ -327,8 +327,9 @@
 	--shelf-plank: 56px;
 	/* The top face starts 12px above the book base, so books stand on it with the
 	   board's depth visible between them, receding toward the wall. */
-	/* The board's top face rises 8px above the book base; books stand on it. */
-	--shelf-depth: 8px;
+	/* The board's top face rises 10px above the book base; books stand on it. */
+	--shelf-depth: 10px;
+	--shelf-lip: 14px;
 	--shelf-top-back: #e6e6ea;
 	--shelf-top-front: #f6f6f8;
 	--shelf-front-a: #ffffff;
@@ -360,23 +361,58 @@
 	/* Boards run wider than the books, as on a real wall shelf. */
 	margin: 0 8px;
 	padding: 0 34px var(--shelf-plank);
-	/* One continuous board per row: a narrow top face under the books, a clean white
-	   front lip, a hairline underside, then a soft shadow cast on the wall. The stripe
-	   repeats every row (slot + gap), so it follows wrapping and batched loading. */
-	background: repeating-linear-gradient(
-		180deg,
-		transparent 0 calc(var(--s) - var(--shelf-depth)),
-		var(--shelf-top-back) calc(var(--s) - var(--shelf-depth)),
-		var(--shelf-top-front) var(--s),
-		var(--shelf-front-a) var(--s),
-		var(--shelf-front-b) calc(var(--s) + 14px),
-		var(--shelf-edge) calc(var(--s) + 14px),
-		var(--shelf-edge) calc(var(--s) + 15px),
-		var(--shelf-shadow) calc(var(--s) + 15px),
-		rgba(0, 0, 0, 0.04) calc(var(--s) + 26px),
-		transparent calc(var(--s) + 36px),
-		transparent calc(var(--s) + var(--shelf-plank))
+	position: relative;
+}
+/* Boards: one element per row (see attachShelfBoards). The top face is a trapezoid that
+   narrows toward the wall, giving the ends real perspective; the front lip is a slab with
+   rounded ends; a soft two-layer shadow falls on the wall below. */
+.weread-bookshelf-shelf-boards {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+}
+.weread-bookshelf-shelf-board {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: calc(var(--shelf-depth) + var(--shelf-lip));
+	transform: translateY(calc(var(--shelf-depth) * -1));
+}
+.weread-bookshelf-shelf-board::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: calc(var(--shelf-depth) + 1px);
+	background: linear-gradient(180deg, var(--shelf-top-back), var(--shelf-top-front));
+	clip-path: polygon(
+		calc(var(--shelf-depth) * 1.6) 0,
+		calc(100% - var(--shelf-depth) * 1.6) 0,
+		100% 100%,
+		0 100%
 	);
+}
+.weread-bookshelf-shelf-board::after {
+	content: '';
+	position: absolute;
+	top: var(--shelf-depth);
+	left: 0;
+	right: 0;
+	height: var(--shelf-lip);
+	border-radius: 2px 2px 7px 7px;
+	background: linear-gradient(180deg, var(--shelf-front-a), var(--shelf-front-b));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.9),
+		inset 0 -1px 0 var(--shelf-edge),
+		0 10px 14px -8px var(--shelf-shadow),
+		0 22px 30px -14px rgba(0, 0, 0, 0.1);
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid > :not(.weread-bookshelf-shelf-boards),
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > :not(.weread-bookshelf-shelf-boards) {
+	position: relative;
+	z-index: 1;
 }
 /* A book: the card shrinks to the cover's own ratio and stands on the board. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card,
