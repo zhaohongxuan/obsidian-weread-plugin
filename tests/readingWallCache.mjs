@@ -40,35 +40,57 @@ function memoryAdapter() {
 	};
 }
 
-test('progress cache keeps only finished books, survives reload and never stores credentials', async () => {
-	const { ReadingWallProgressCache, readingWallAccountId, parseReadingWallCache } = load('src/readingWallCache.ts');
+test('wall cache: shelf and unfinished progress expire after the TTL, finished books persist', async () => {
+	const { ReadingWallProgressCache, readingWallAccountId, parseReadingWallCache, READING_WALL_TTL_MS } = load('src/readingWallCache.ts');
 	const settings = { userVid: '12345', wereadApiKey: 'wrk-secret-key', cookies: [{ name: 'wr_skey', value: 'cookie-secret' }] };
 	const account = readingWallAccountId(settings);
 	assert.equal(readingWallAccountId({ ...settings, wereadApiKey: 'wrk-rotated' }), account, 'a new API key keeps the same account cache');
 	assert.notEqual(readingWallAccountId({ wereadApiKey: 'a' }), readingWallAccountId({ wereadApiKey: 'b' }));
 	const adapter = memoryAdapter();
-	const store = new ReadingWallProgressCache(adapter, '.obsidian/plugins/obsidian-weread-plugin');
-	await store.load(account);
+	let now = 1_800_000_000_000;
+	const dir = '.obsidian/plugins/obsidian-weread-plugin';
+	const open = () => new ReadingWallProgressCache(adapter, dir, () => now);
+	const store = open();
+	assert.equal(await store.freshShelf(account), undefined, 'no snapshot yet');
+	await store.rememberShelf(account, [
+		{ bookId: 'done', title: '读完', author: 'A', cover: 'https://x/c.jpg', isArticle: false, remoteExists: true, finished: true, lastReadTime: 100, progress: { state: 'loaded', readingDateText: 'local' } },
+		{ bookId: 'reading', title: '在读', author: 'B', isArticle: false, remoteExists: true, finished: false, lastReadTime: 200, progress: { state: 'idle' } }
+	]);
 	await store.remember(account, new Map([
 		['done', { state: 'loaded', finishedDate: 1760000000, readingTime: 3600 }],
 		['reading', { state: 'loaded', finishedDate: 0, readingTime: 100 }],
 		['failed', { state: 'error', error: 'x' }]
 	]));
 	const [file] = adapter.files.keys();
-	assert.equal(file, `.obsidian/plugins/obsidian-weread-plugin/reading-wall-cache/${account}.json`);
+	assert.equal(file, `${dir}/reading-wall-cache/${account}.json`);
 	const raw = adapter.files.get(file);
-	for (const secret of ['wrk-secret-key', 'cookie-secret', '12345']) assert(!raw.includes(secret), 'no credentials or ids in the cache file');
-	assert.deepEqual([...parseReadingWallCache(JSON.parse(raw)).keys()], ['done'], 'unfinished and failed books are not cached');
+	for (const secret of ['wrk-secret-key', 'cookie-secret', '12345', 'readingDateText']) assert(!raw.includes(secret), `cache file has no ${secret}`);
+	const parsed = parseReadingWallCache(JSON.parse(raw));
+	assert.deepEqual([...parsed.progress.keys()].sort(), ['done', 'reading'], 'loaded progress is cached, failures are not');
+	assert.deepEqual(parsed.shelf.books.map((b) => b.bookId), ['done', 'reading']);
+	assert.equal('progress' in parsed.shelf.books[0], false, 'shelf snapshot stores metadata only');
+	// Within the TTL, a fresh instance (after reload) reuses everything.
+	now += READING_WALL_TTL_MS - 1000;
+	const reloaded = open();
+	assert.equal((await reloaded.freshShelf(account)).length, 2);
+	assert.deepEqual([...(await reloaded.freshProgress(account)).keys()].sort(), ['done', 'reading']);
 	const writes = adapter.writes.length;
-	await store.remember(account, new Map([['done', { state: 'loaded', finishedDate: 1760000000, readingTime: 3600 }]]));
-	assert.equal(adapter.writes.length, writes, 'unchanged entries do not rewrite the file');
-	const reloaded = new ReadingWallProgressCache(adapter, '.obsidian/plugins/obsidian-weread-plugin');
-	assert.deepEqual([...(await reloaded.load(account)).entries()], [['done', { finishedDate: 1760000000, readingTime: 3600 }]]);
-	await reloaded.forget(account, ['done']);
-	assert.equal((await new ReadingWallProgressCache(adapter, '.obsidian/plugins/obsidian-weread-plugin').load(account)).size, 0, 'refresh forgets entries');
+	await reloaded.remember(account, new Map([['done', { state: 'loaded', finishedDate: 1760000000, readingTime: 3600 }]]));
+	assert.equal(adapter.writes.length, writes, 'unchanged fresh entries do not rewrite the file');
+	// After the TTL, the shelf and unfinished books expire; finished books stay.
+	now += 2000;
+	const expired = open();
+	assert.equal(await expired.freshShelf(account), undefined, 'shelf expires');
+	assert.deepEqual([...(await expired.freshProgress(account)).keys()], ['done'], 'only finished progress survives the TTL');
+	await expired.forget(account, ['done']);
+	const cleared = open();
+	assert.equal(await cleared.freshShelf(account), undefined, 'manual refresh drops the shelf');
+	assert.equal((await cleared.freshProgress(account)).has('done'), false, 'manual refresh drops listed books');
+	// Version 1 files (finished books only) still load.
+	const v1 = parseReadingWallCache({ version: 1, updatedAt: 5, books: { old: { finishedDate: 9, readingTime: 1 } } });
+	assert.deepEqual([...v1.progress.entries()], [['old', { finishedDate: 9, readingTime: 1, fetchedAt: 5 }]]);
 	adapter.files.set(file, '{not json');
-	assert.equal((await new ReadingWallProgressCache(adapter, '.obsidian/plugins/obsidian-weread-plugin').load(account)).size, 0, 'damaged files start empty');
-	assert.equal(parseReadingWallCache({ version: 2, books: { a: { finishedDate: 1 } } }).size, 0);
+	assert.equal((await open().load(account)).progress.size, 0, 'damaged files start empty');
 	const unsafe = new ReadingWallProgressCache(adapter, '../outside');
 	await unsafe.remember(account, new Map([['x', { state: 'loaded', finishedDate: 5, readingTime: 0 }]]));
 	assert(![...adapter.files.keys()].some((k) => k.startsWith('../')), 'unsafe plugin dirs are never written');

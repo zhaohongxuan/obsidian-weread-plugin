@@ -333,6 +333,11 @@ for (const width of [1100, 420]) {
 			return { months: months.length, columns: new Set(months.map((m) => Math.round(m.getBoundingClientRect().left))).size };
 		})()`);
 		assert.equal(calendar.months, 12);
+		const head = await browser.evaluate(`(() => { const nums = [...document.querySelectorAll('.weread-wall-cal-count .weread-wall-cal-num')];
+			return { nums: nums.map((n) => n.textContent), sizes: nums.map((n) => getComputedStyle(n).fontSize), text: document.querySelector('.weread-wall-cal-count').textContent }; })()`);
+		assert.equal(head.nums.length, 2, 'book count and hours are both large figures');
+		assert.equal(head.sizes[0], head.sizes[1], 'hours use the same size as the count');
+		assert.match(head.text, /^\d+本读完·\d+小时$/);
 		assert.equal(calendar.columns, width > 700 ? 3 : 1, 'month cards form a 3-column grid, 1 column when narrow');
 		const fit = await browser.evaluate(`new Promise((resolve) => setTimeout(() => {
 			const imgs = [...document.querySelectorAll('.weread-wall-month-covers .weread-wall-cover img')];
@@ -463,37 +468,61 @@ test('export keeps the panel layout: same columns and proportions at any pane wi
 	}
 });
 
-test('reopening uses the persistent cache; a rejected key shows a clear warning', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+test('the wall is served from cache until refresh or expiry; a rejected key shows a clear warning', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
 	const browser = await setup(t, 1100);
 	const result = await browser.evaluate(`(async () => {
 		const files = new Map();
 		const adapter = { async exists(p) { return files.has(p); }, async read(p) { return files.get(p); }, async write(p, d) { files.set(p, d); }, async mkdir() {} };
+		let now = Date.now();
+		const TTL = 24 * 3600 * 1000;
 		const covers = () => document.querySelectorAll('.weread-wall-cover').length;
 		const settle = () => new Promise((r) => { const tick = () => document.querySelector('.weread-wall-status').hidden || document.querySelector('.weread-wall-status').classList.contains('is-warning') ? r() : setTimeout(tick, 20); tick(); });
 		const host = document.getElementById('host');
 		await panel.onClose();
-		const open = async (service) => { const p = new WallFixture.WereadReadingWallPanel(host, {}, service, async () => {}, new WallFixture.ReadingWallProgressCache(adapter, 'plugins/weread')); await p.onOpen(); await settle(); await new Promise((r) => setTimeout(r, 50)); return p; };
-		const first = await open(wallService);
-		const firstLoaded = wallService.loaded, firstCovers = covers();
-		await first.onClose();
-		// A fresh service (as after reloading Obsidian) whose network would fail.
 		const base = await wallService.getCollection('bookshelf');
-		const extra = { bookId: 'new1', title: '新书', author: '新作者', isArticle: false, remoteExists: true, finished: true, lastReadTime: new Date(2026, 11, 1).getTime() / 1000, progress: { state: 'idle' } };
-		const fresh = { ...wallService, calls: [], loaded: 0, cache: new Map(),
-			async getCollection() { return { ...base, books: [...base.books.map((b) => ({ ...b, progress: { state: 'idle' } })), extra] }; },
+		// A book marked finished on the shelf but with no finish time yet: re-checked after expiry.
+		base.books.push({ bookId: 'u1', title: '未完', author: '某', isArticle: false, remoteExists: true, finished: true, lastReadTime: new Date(2026, 10, 1).getTime() / 1000, progress: { state: 'idle' } });
+		// A service as after reloading Obsidian: empty memory, counts every network call.
+		const freshService = (fail) => ({ collections: 0, requested: [], cache: new Map(),
+			async getCollection() { this.collections++; return { ...base, books: base.books.map((b) => ({ ...b, progress: { state: 'idle' } })) }; },
 			getProgress(id, fallback) { return this.cache.get(id) ?? fallback ?? { state: 'idle' }; },
 			seedProgress(id, p) { if (this.cache.get(id)?.state !== 'loaded') this.cache.set(id, p); },
 			clearProgressCache(id) { this.cache.delete(id); },
-			async loadProgressForBooks(ids, onUpdate) { this.loaded = ids.length; for (const id of ids) onUpdate(id, { state: 'error', error: 'x' }); throw new WallFixture.WereadAccessError('微信读书拒绝了当前 API Key（可能已失效或被停用），请在设置中重新获取 API Key 后重试。', 403); } };
-		const second = await open(fresh);
-		const out = { firstLoaded, firstCovers, secondRequested: fresh.loaded, secondCovers: covers(),
+			async loadProgressForBooks(ids, onUpdate) { this.requested.push(...ids);
+				if (fail) { for (const id of ids) onUpdate(id, { state: 'error', error: 'x' }); throw new WallFixture.WereadAccessError('微信读书拒绝了当前 API Key（可能已失效或被停用），请在设置中重新获取 API Key 后重试。', 403); }
+				const known = ids.filter((id) => id !== 'u1');
+				if (ids.includes('u1')) { const p = { state: 'loaded', finishedDate: 0, readingTime: 60 }; this.cache.set('u1', p); onUpdate('u1', p); }
+				return wallService.loadProgressForBooks.call({ }, known, (id, p) => { this.cache.set(id, p); onUpdate(id, p); }); } });
+		const open = async (service) => { const p = new WallFixture.WereadReadingWallPanel(host, {}, service, async () => {}, new WallFixture.ReadingWallProgressCache(adapter, 'plugins/weread', () => now)); await p.onOpen(); await settle(); await new Promise((r) => setTimeout(r, 50)); return p; };
+		const s1 = freshService(false); const p1 = await open(s1);
+		const first = { collections: s1.collections, requested: s1.requested.length, covers: covers() }; await p1.onClose();
+		now += TTL - 60000;
+		const s2 = freshService(true); const p2 = await open(s2);
+		const cached = { collections: s2.collections, requested: s2.requested.length, covers: covers(),
+			title: document.querySelector('.weread-wall-refresh').getAttribute('title') };
+		await p2.onClose();
+		now += 120000;
+		const s3 = freshService(true); const p3 = await open(s3);
+		const finishedIds = new Set(base.books.filter((b) => b.finished !== false).map((b) => b.bookId));
+		const expired = { collections: s3.collections, requested: s3.requested, covers: covers(),
 			warning: document.querySelector('.weread-wall-status').classList.contains('is-warning') ? document.querySelector('.weread-wall-status').textContent : '' };
-		await second.onClose();
-		return out;
+		// Manual refresh always goes to the network.
+		const s4 = freshService(false); const p4 = await open(s4);
+		const beforeRefresh = s4.collections + s4.requested.length;
+		document.querySelector('.weread-wall-refresh').click(); await new Promise((r) => setTimeout(r, 30)); await settle();
+		const refreshed = { calls: s4.collections + s4.requested.length - beforeRefresh, collections: s4.collections };
+		await p3.onClose(); await p4.onClose();
+		return { first, cached, expired, refreshed };
 	})()`);
-	assert.equal(result.secondCovers, result.firstCovers, 'cached finished books render without the network');
-	assert.equal(result.secondRequested, 1, 'only the uncached book is requested; cached finished books are not');
-	assert.match(result.warning, /拒绝了当前 API Key.*已显示目前读取到的书/);
+	assert(result.first.collections === 1 && result.first.requested > 0, 'first open fetches the shelf and progress');
+	assert.deepEqual([result.cached.collections, result.cached.requested], [0, 0], 'within the TTL nothing is requested');
+	assert.equal(result.cached.covers, result.first.covers, 'cached wall shows the same books');
+	assert.match(result.cached.title, /数据更新于 .+24 小时内沿用缓存/);
+	assert.equal(result.expired.collections, 1, 'after the TTL the shelf is fetched again');
+	assert.equal(result.expired.covers, result.first.covers, 'finished books still render from cache after expiry');
+	assert.deepEqual(result.expired.requested, ['u1'], 'after expiry only books without a finish time are re-checked');
+	assert.match(result.expired.warning, /拒绝了当前 API Key.*已显示目前读取到的书/);
+	assert(result.refreshed.calls > 1 && result.refreshed.collections >= 1, 'manual refresh hits the network');
 });
 
 test('calendar export follows the chosen time order', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
@@ -508,10 +537,16 @@ test('calendar export follows the chosen time order', { skip: !chromeAvailable, 
 			proto.fillText = function (value, ...rest) { texts.push(String(value)); return original.call(this, value, ...rest); };
 			try { WallFixture.renderReadingWallCanvas({ template: 'calendar', year: 2026, order, books, summary: WallFixture.wall.readingWallSummary(books) }); }
 			finally { proto.fillText = original; }
-			out[order] = { first: texts.find((x) => /^\\d+月$/.test(x)), foot: texts.find((x) => x.startsWith('按读完时间')) };
+			out[order] = { first: texts.find((x) => /^\\d+月$/.test(x)), foot: texts.find((x) => x.startsWith('按读完时间')), head: texts.slice(2, 7) };
 		}
 		return out;
 	})()`);
+	// Drawn right to left: 小时, hours, ·, 本读完, count — each figure is its own large run.
+	const [unitH, hours, dot, unitB, count] = firstLabels.asc.head;
+	assert.deepEqual([unitH, dot, unitB], ['小时', '·', '本读完'], `export header: ${JSON.stringify(firstLabels.asc.head)}`);
+	assert.match(hours, /^\d+$/);
+	assert.match(count, /^\d+$/);
+	delete firstLabels.asc.head; delete firstLabels.desc.head;
 	assert.deepEqual(firstLabels, { asc: { first: '1月', foot: '按读完时间正序' }, desc: { first: '12月', foot: '按读完时间倒序' } });
 });
 

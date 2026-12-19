@@ -547,14 +547,21 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		}
 	);
 	text(ctx, all ? '历年书墙' : '年度书墙', left + yearW + 8, top + 11, 15, colors.muted);
-	const unit = optionsOf(input).showReadingTime
-		? `本读完 · ${formatTotalHours(input.summary.readingTime)} 小时`
-		: '本读完';
-	const unitW = text(ctx, unit, right, top + 13, 12, colors.muted, { align: 'right' });
-	text(ctx, String(input.summary.count), right - unitW - 4, top + 3, 24, colors.ink, {
-		weight: 600,
-		align: 'right'
-	});
+	// Right-aligned run: [count] 本读完 · [hours] 小时, both figures large like the panel.
+	const parts: [string, boolean][] = [
+		[String(input.summary.count), true],
+		['本读完', false]
+	];
+	if (optionsOf(input).showReadingTime)
+		parts.push(['·', false], [formatTotalHours(input.summary.readingTime), true], ['小时', false]);
+	let cursor = right;
+	for (const [value, big] of [...parts].reverse()) {
+		const w = text(ctx, value, cursor, big ? top + 3 : top + 13, big ? 24 : 12, big ? colors.ink : colors.muted, {
+			weight: big ? 600 : 400,
+			align: 'right'
+		});
+		cursor -= w + (big ? 4 : value === '·' ? 8 : 4);
+	}
 	let y = top + headH;
 	for (let r = 0; r < rowCount; r++) {
 		const h = cellH(shelves[r]);

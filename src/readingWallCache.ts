@@ -1,18 +1,28 @@
 /**
- * Persists finished books' progress for the reading wall so a reload does not re-request
- * every book. Only finish time and reading time are stored, keyed by a hash of the account;
- * no credentials, titles or notes are written. Unfinished books are never cached because
- * their finish time can still appear.
+ * Persistent reading-wall cache, one JSON file per account under the plugin directory.
+ *
+ * - The shelf snapshot (ids, titles, authors, cover URLs, finish flags, last-read times)
+ *   and unfinished books' progress are reused until they are older than the TTL.
+ * - Finished books' progress never changes, so it is kept until a manual refresh.
+ *
+ * Only shelf metadata and timestamps are stored: no credentials, highlights or notes.
  */
 import * as CryptoJS from 'crypto-js';
 import type { DataAdapter } from 'obsidian';
 import type { BookshelfProgress } from './models';
+import type { ReadingWallSource } from './readingWall';
 
-export type CachedProgress = { finishedDate: number; readingTime: number };
-type CacheFile = { version: 1; updatedAt: number; books: Record<string, CachedProgress> };
-
-const VERSION = 1;
+/** Shelf and unfinished-book data older than this is fetched again. */
+export const READING_WALL_TTL_MS = 24 * 60 * 60 * 1000;
+const VERSION = 2;
 const MAX_ENTRIES = 5000;
+
+export type CachedProgress = { finishedDate: number; readingTime: number; fetchedAt: number };
+export type CachedShelfBook = Omit<ReadingWallSource, 'progress'>;
+export interface ReadingWallSnapshot {
+	shelf?: { fetchedAt: number; books: CachedShelfBook[] };
+	progress: Map<string, CachedProgress>;
+}
 
 /** Account key: the WeRead user id when known (stable across API key rotation), else the credentials. */
 export function readingWallAccountId(settings: {
@@ -31,21 +41,73 @@ export function readingWallAccountId(settings: {
 
 const positive = (value: unknown): number =>
 	typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-/** Keep only well-formed finished entries; anything else is dropped, never trusted. */
-export function parseReadingWallCache(raw: unknown): Map<string, CachedProgress> {
-	const result = new Map<string, CachedProgress>();
-	if (!raw || typeof raw !== 'object') return result;
-	const file = raw as Partial<CacheFile>;
-	if (file.version !== VERSION || !file.books || typeof file.books !== 'object') return result;
-	for (const [bookId, entry] of Object.entries(file.books)) {
-		if (!bookId || !entry || typeof entry !== 'object') continue;
-		const finishedDate = positive(entry.finishedDate);
-		if (!finishedDate) continue;
-		result.set(bookId, { finishedDate, readingTime: positive(entry.readingTime) });
-		if (result.size >= MAX_ENTRIES) break;
+/** Finished entries stay valid until a manual refresh; unfinished ones expire with the TTL. */
+export function isProgressFresh(entry: CachedProgress, now = Date.now()): boolean {
+	return entry.finishedDate > 0 || now - entry.fetchedAt < READING_WALL_TTL_MS;
+}
+
+export function isShelfFresh(
+	shelf: ReadingWallSnapshot['shelf'],
+	now = Date.now()
+): shelf is NonNullable<ReadingWallSnapshot['shelf']> {
+	return Boolean(shelf) && now - (shelf?.fetchedAt ?? 0) < READING_WALL_TTL_MS;
+}
+
+function parseShelfBook(raw: unknown): CachedShelfBook | undefined {
+	if (!raw || typeof raw !== 'object') return undefined;
+	const book = raw as Record<string, unknown>;
+	const bookId = text(book.bookId);
+	if (!bookId) return undefined;
+	return {
+		bookId,
+		title: text(book.title) || '未命名书籍',
+		author: text(book.author) || '未知作者',
+		cover: text(book.cover) || undefined,
+		category: text(book.category) || undefined,
+		isArticle: book.isArticle === true,
+		remoteExists: book.remoteExists !== false,
+		finished: typeof book.finished === 'boolean' ? book.finished : undefined,
+		lastReadTime: positive(book.lastReadTime) || undefined
+	};
+}
+
+/** Keep only well-formed entries; anything else is dropped, never trusted. Reads v1 files too. */
+export function parseReadingWallCache(raw: unknown): ReadingWallSnapshot {
+	const snapshot: ReadingWallSnapshot = { progress: new Map() };
+	if (!raw || typeof raw !== 'object') return snapshot;
+	const file = raw as Record<string, unknown>;
+	const version = file.version;
+	const entries =
+		version === 1 ? file.books : version === VERSION ? file.progress : undefined;
+	if (entries && typeof entries === 'object') {
+		const fallbackTime = positive(file.updatedAt);
+		for (const [bookId, entry] of Object.entries(entries as Record<string, unknown>)) {
+			if (!bookId || !entry || typeof entry !== 'object') continue;
+			const value = entry as Record<string, unknown>;
+			const finishedDate = positive(value.finishedDate);
+			const fetchedAt = positive(value.fetchedAt) || fallbackTime;
+			// v1 only stored finished books; an unfinished entry without a fetch time is useless.
+			if (!finishedDate && !fetchedAt) continue;
+			snapshot.progress.set(bookId, {
+				finishedDate,
+				readingTime: positive(value.readingTime),
+				fetchedAt
+			});
+			if (snapshot.progress.size >= MAX_ENTRIES) break;
+		}
 	}
-	return result;
+	const shelf = version === VERSION ? (file.shelf as Record<string, unknown> | undefined) : undefined;
+	if (shelf && typeof shelf === 'object' && Array.isArray(shelf.books)) {
+		const fetchedAt = positive(shelf.fetchedAt);
+		const books = shelf.books
+			.slice(0, MAX_ENTRIES)
+			.map(parseShelfBook)
+			.filter((book): book is CachedShelfBook => Boolean(book));
+		if (fetchedAt) snapshot.shelf = { fetchedAt, books };
+	}
+	return snapshot;
 }
 
 export function cachedToProgress(entry: CachedProgress): BookshelfProgress {
@@ -53,13 +115,14 @@ export function cachedToProgress(entry: CachedProgress): BookshelfProgress {
 }
 
 export class ReadingWallProgressCache {
-	private entries = new Map<string, CachedProgress>();
+	private snapshot: ReadingWallSnapshot = { progress: new Map() };
 	private loadedFor = '';
 	private writing: Promise<void> = Promise.resolve();
 
 	constructor(
 		private adapter: DataAdapter,
-		private pluginDir: string | undefined
+		private pluginDir: string | undefined,
+		private now: () => number = () => Date.now()
 	) {}
 
 	private path(account: string): string | undefined {
@@ -69,53 +132,108 @@ export class ReadingWallProgressCache {
 	}
 
 	/** Load once per account; a missing or damaged file simply starts empty. */
-	async load(account: string): Promise<Map<string, CachedProgress>> {
-		if (this.loadedFor === account) return this.entries;
+	async load(account: string): Promise<ReadingWallSnapshot> {
+		if (this.loadedFor === account) return this.snapshot;
 		this.loadedFor = account;
-		this.entries = new Map();
+		this.snapshot = { progress: new Map() };
 		const path = this.path(account);
-		if (!path) return this.entries;
+		if (!path) return this.snapshot;
 		try {
 			if (await this.adapter.exists(path))
-				this.entries = parseReadingWallCache(JSON.parse(await this.adapter.read(path)));
+				this.snapshot = parseReadingWallCache(JSON.parse(await this.adapter.read(path)));
 		} catch {
-			this.entries = new Map();
+			this.snapshot = { progress: new Map() };
 		}
-		return this.entries;
+		return this.snapshot;
 	}
 
-	/** Record finished books from loaded progress and persist when anything changed. */
+	/** Freshness against this cache's clock. */
+	isFresh(entry: CachedProgress): boolean {
+		return isProgressFresh(entry, this.now());
+	}
+
+	/** The shelf snapshot if it is still within the TTL. */
+	async freshShelf(account: string): Promise<CachedShelfBook[] | undefined> {
+		const snapshot = await this.load(account);
+		return isShelfFresh(snapshot.shelf, this.now()) ? snapshot.shelf.books : undefined;
+	}
+
+	/** When the shelf was last fetched, for the refresh tooltip. */
+	async shelfFetchedAt(account: string): Promise<number | undefined> {
+		return (await this.load(account)).shelf?.fetchedAt;
+	}
+
+	/** Progress entries still valid now (finished, or unfinished within the TTL). */
+	async freshProgress(account: string): Promise<Map<string, CachedProgress>> {
+		const snapshot = await this.load(account);
+		const now = this.now();
+		return new Map([...snapshot.progress].filter(([, entry]) => isProgressFresh(entry, now)));
+	}
+
+	async rememberShelf(account: string, books: ReadingWallSource[]): Promise<void> {
+		await this.load(account);
+		this.snapshot.shelf = {
+			fetchedAt: this.now(),
+			books: books.slice(0, MAX_ENTRIES).map(
+				(book): CachedShelfBook => ({
+					bookId: book.bookId,
+					title: book.title,
+					author: book.author,
+					cover: book.cover,
+					category: book.category,
+					isArticle: book.isArticle,
+					remoteExists: book.remoteExists,
+					finished: book.finished,
+					lastReadTime: book.lastReadTime
+				})
+			)
+		};
+		await this.save(account);
+	}
+
+	/** Record remotely loaded progress, finished or not, and persist when anything changed. */
 	async remember(account: string, progress: Map<string, BookshelfProgress>): Promise<void> {
-		if (this.loadedFor !== account) await this.load(account);
+		await this.load(account);
+		const now = this.now();
 		let changed = false;
 		for (const [bookId, value] of progress) {
 			if (value.state !== 'loaded') continue;
 			const finishedDate = positive(value.finishedDate);
-			if (!finishedDate) continue;
 			const readingTime = positive(value.readingTime);
-			const previous = this.entries.get(bookId);
-			if (previous?.finishedDate === finishedDate && previous.readingTime === readingTime) continue;
-			this.entries.set(bookId, { finishedDate, readingTime });
+			const previous = this.snapshot.progress.get(bookId);
+			// Unchanged and still fresh: keep the original fetch time so the TTL is honest.
+			if (
+				previous &&
+				previous.finishedDate === finishedDate &&
+				previous.readingTime === readingTime &&
+				isProgressFresh(previous, now)
+			)
+				continue;
+			this.snapshot.progress.set(bookId, { finishedDate, readingTime, fetchedAt: now });
 			changed = true;
 		}
-		if (!changed) return;
-		await this.save(account);
+		if (changed) await this.save(account);
 	}
 
-	/** Drop entries so the next load requests them again (used by 刷新). */
+	/** Manual refresh: drop the shelf and the given books so everything is fetched again. */
 	async forget(account: string, bookIds: string[]): Promise<void> {
-		if (this.loadedFor !== account) await this.load(account);
-		let changed = false;
-		for (const id of bookIds) changed = this.entries.delete(id) || changed;
-		if (changed) await this.save(account);
+		await this.load(account);
+		for (const id of bookIds) this.snapshot.progress.delete(id);
+		this.snapshot.shelf = undefined;
+		await this.save(account);
 	}
 
 	private save(account: string): Promise<void> {
 		const path = this.path(account);
 		if (!path) return Promise.resolve();
-		const books: Record<string, CachedProgress> = {};
-		for (const [id, entry] of this.entries) books[id] = entry;
-		const record: CacheFile = { version: VERSION, updatedAt: Date.now(), books };
+		const progress: Record<string, CachedProgress> = {};
+		for (const [id, entry] of this.snapshot.progress) progress[id] = entry;
+		const record = {
+			version: VERSION,
+			updatedAt: this.now(),
+			shelf: this.snapshot.shelf,
+			progress
+		};
 		// Serialize writes so an older snapshot never lands after a newer one.
 		this.writing = this.writing.then(async () => {
 			try {

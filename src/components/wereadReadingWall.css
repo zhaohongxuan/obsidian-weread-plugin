@@ -269,6 +269,11 @@
 .weread-wall-cal-unit {
 	font-size: 12px;
 }
+.weread-wall-cal-sep {
+	margin: 0 6px;
+	color: var(--shelf-muted);
+	font-size: 12px;
+}
 .weread-wall-cal-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));

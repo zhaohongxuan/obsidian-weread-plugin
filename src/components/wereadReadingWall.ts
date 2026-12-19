@@ -2,7 +2,6 @@
 import { App, Modal, Notice, setIcon } from 'obsidian';
 import { get } from 'svelte/store';
 import type WereadBookshelfService from '../bookshelf';
-import type { ShelfBook } from '../models';
 import {
 	READING_WALL_BACKGROUNDS,
 	READING_WALL_TEMPLATES,
@@ -26,6 +25,7 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
+	type ReadingWallSource,
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from '../readingWall';
@@ -40,6 +40,7 @@ import {
 } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import {
+	READING_WALL_TTL_MS,
 	ReadingWallProgressCache,
 	cachedToProgress,
 	readingWallAccountId
@@ -81,7 +82,7 @@ function laurel(mirror: boolean): SVGSVGElement {
 }
 
 export class WereadReadingWallPanel extends WereadPanel {
-	private books: ShelfBook[] = [];
+	private books: ReadingWallSource[] = [];
 	private years: number[] = [];
 	private year: ReadingWallYear = new Date().getFullYear();
 	private template: ReadingWallTemplate = 'calendar';
@@ -97,6 +98,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private templatePill!: HTMLElement;
 	private order: ReadingWallOrder = 'asc';
 	private orderButton!: HTMLButtonElement;
+	private refreshButton?: HTMLButtonElement;
 	/** Shown above the wall when progress stopped early (rejected key, throttling). */
 	private warning?: string;
 	private unsubscribeSettings?: () => void;
@@ -181,6 +183,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			this.render();
 		};
 		refresh.before(this.orderButton);
+		this.refreshButton = refresh;
 		setIcon(refresh, 'refresh-cw');
 		refresh.onclick = () => {
 			void this.loadWall(true);
@@ -228,10 +231,19 @@ export class WereadReadingWallPanel extends WereadPanel {
 			return;
 		}
 		this.render();
+		const account = this.account();
 		try {
-			const collection = await this.bookshelf.getCollection('bookshelf', force);
+			// Within the TTL the shelf comes from the persistent snapshot, not the network.
+			const cachedShelf = force ? undefined : await this.progressCache?.freshShelf(account);
 			if (this.closed || generation !== this.generation) return;
-			this.books = collection.books;
+			if (cachedShelf) {
+				this.books = cachedShelf.map((book) => ({ ...book, progress: { state: 'idle' } }));
+			} else {
+				const collection = await this.bookshelf.getCollection('bookshelf', force);
+				if (this.closed || generation !== this.generation) return;
+				this.books = collection.books;
+				void this.progressCache?.rememberShelf(account, this.books);
+			}
 		} catch (error) {
 			if (this.closed || generation !== this.generation) return;
 			this.loading = false;
@@ -242,9 +254,11 @@ export class WereadReadingWallPanel extends WereadPanel {
 		if (force) {
 			const ids = readingWallCandidates(this.books, this.year);
 			for (const id of ids) this.bookshelf.clearProgressCache(id);
-			await this.progressCache?.forget(this.account(), ids);
+			await this.progressCache?.forget(account, ids);
+			await this.progressCache?.rememberShelf(account, this.books);
 			if (this.closed || generation !== this.generation) return;
 		}
+		void this.updateRefreshTitle(account);
 		await this.loadYear(generation);
 	}
 
@@ -253,18 +267,22 @@ export class WereadReadingWallPanel extends WereadPanel {
 		if (this.closed || this.error) return;
 		this.years = readingWallYears(this.books);
 		if (this.year !== ALL_YEARS && !this.years.includes(this.year)) this.year = this.years[0];
-		// Finished books seen before come from the persistent cache instead of the network.
+		// Cached progress is reused: finished books until a manual refresh, unfinished ones
+		// within the TTL. Expired unfinished entries are dropped so they are fetched again.
 		const account = this.account();
-		const cached = (await this.progressCache?.load(account)) ?? new Map();
+		const snapshot = await this.progressCache?.load(account);
 		if (this.closed || generation !== this.generation) return;
-		for (const [bookId, entry] of cached) this.bookshelf.seedProgress(bookId, cachedToProgress(entry));
+		for (const [bookId, entry] of snapshot?.progress ?? []) {
+			if (this.progressCache?.isFresh(entry)) this.bookshelf.seedProgress(bookId, cachedToProgress(entry));
+			else this.bookshelf.clearProgressCache(bookId);
+		}
 		for (const book of this.books)
 			book.progress = this.bookshelf.getProgress(book.bookId, book.progress);
 		// Local note fallbacks are 'loaded' but carry no finish timestamp; only a remote
 		// progress entry in the service cache counts as known.
 		const candidates = readingWallCandidates(this.books, this.year);
 		const ids = candidates.filter((id) => this.bookshelf.getProgress(id).state !== 'loaded');
-		// Persist every finished candidate known in memory, including ones loaded earlier.
+		// Persist every candidate known in memory, including ones loaded earlier.
 		const persist = (): void => {
 			const known = new Map<string, BookshelfProgress>();
 			for (const id of candidates) known.set(id, this.bookshelf.getProgress(id));
@@ -301,6 +319,25 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.loading = false;
 		window.clearTimeout(this.renderTimer);
 		this.render();
+	}
+
+	private async updateRefreshTitle(account: string): Promise<void> {
+		const fetchedAt = await this.progressCache?.shelfFetchedAt(account);
+		if (this.closed || !this.refreshButton) return;
+		const hours = Math.round(READING_WALL_TTL_MS / 3600000);
+		const when = fetchedAt
+			? new Date(fetchedAt).toLocaleString('zh-CN', {
+					month: 'numeric',
+					day: 'numeric',
+					hour: '2-digit',
+					minute: '2-digit'
+				})
+			: '';
+		const label = when
+			? `刷新书墙（数据更新于 ${when}，${hours} 小时内沿用缓存）`
+			: '刷新书墙';
+		this.refreshButton.setAttribute('aria-label', label);
+		this.refreshButton.setAttribute('title', label);
 	}
 
 	private account(): string {
@@ -453,12 +490,16 @@ export class WereadReadingWallPanel extends WereadPanel {
 		const count = head.createDiv({ cls: 'weread-wall-cal-count' });
 		count.createSpan({ cls: 'weread-wall-cal-num', text: String(summary.count) });
 		const share = this.share();
-		count.createSpan({
-			cls: 'weread-wall-cal-unit',
-			text: share.showReadingTime
-				? `本读完 · ${formatTotalHours(summary.readingTime)} 小时`
-				: '本读完'
-		});
+		count.createSpan({ cls: 'weread-wall-cal-unit', text: '本读完' });
+		if (share.showReadingTime) {
+			// Hours read get the same large figure as the book count.
+			count.createSpan({ cls: 'weread-wall-cal-sep', text: '·', attr: { 'aria-hidden': 'true' } });
+			count.createSpan({
+				cls: 'weread-wall-cal-num',
+				text: formatTotalHours(summary.readingTime)
+			});
+			count.createSpan({ cls: 'weread-wall-cal-unit', text: '小时' });
+		}
 		const grid = card.createDiv({ cls: 'weread-wall-cal-grid' });
 		readingWallSections(books, this.year, this.order).forEach((section) => {
 			const cell = grid.createDiv({
