@@ -744,25 +744,32 @@
 }
 .weread-bookshelf-view .weread-bookshelf-summary-card {
 	flex-wrap: nowrap;
-	align-items: baseline;
+	/* Items share one height and center on the row, so separators sit on the midline. */
+	align-items: center;
 	gap: 0;
 	margin: 0;
 	padding: 0 2px;
 	white-space: nowrap;
 }
 .weread-bookshelf-view .weread-bookshelf-summary-item {
+	display: flex;
+	align-items: center;
 	gap: 0;
+	height: 22px;
 	margin: 0;
 	min-width: 0;
 }
+/* A drawn dot instead of the "·" glyph, which sits on the text baseline and looks low
+   next to the large figures. */
 .weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
-	content: '·';
-	display: inline;
-	width: auto;
-	height: auto;
-	margin: 0 8px;
-	background: none;
-	color: var(--text-faint);
+	content: '';
+	display: block;
+	flex: none;
+	width: 3px;
+	height: 3px;
+	margin: 0 9px;
+	border-radius: 50%;
+	background: var(--text-faint);
 }
 .weread-bookshelf-view .weread-bookshelf-summary-icon {
 	display: none;
@@ -1080,7 +1087,7 @@
 		font-size: 15px;
 	}
 	.weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
-		margin: 0 5px;
+		margin: 0 6px;
 	}
 	/* Narrow panes: the filter panel spans the toolbar; open search covers the stats. */
 	.weread-bookshelf-filter-anchor {

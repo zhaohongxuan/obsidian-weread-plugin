@@ -144,6 +144,10 @@ window.bookshelfSmoke={assertions,errors,mount,
   check(!root.querySelector('.weread-bookshelf-filter-panel').classList.contains('is-open')&&getComputedStyle(root.querySelector('.weread-bookshelf-filter-panel')).display==='none','Filter panel starts closed');
   check(root.querySelector('.weread-bookshelf-sort-button')?.textContent==='书名','Sort button names the current order');
   check(cards().length>0&&noTitles(),'Cover view shows covers without titles underneath');
+  const mid=el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;};
+  const nums=[...root.querySelectorAll('.weread-bookshelf-summary-num')],items=[...root.querySelectorAll('.weread-bookshelf-summary-item')].slice(1);
+  const dots=items.map(item=>{const r=item.getBoundingClientRect(),b=getComputedStyle(item,'::before');return r.top+r.height/2;});
+  check(dots.every(y=>Math.abs(y-mid(nums[0]))<1.5)&&Math.abs(mid(nums[0])-mid(root.querySelector('.weread-bookshelf-sync-button')))<1.5,'Stats separators and figures share the toolbar midline');
   const tiles=[...root.querySelectorAll('.weread-bookshelf-folder-card')];
   check(tiles.length>0&&tiles.every(tile=>getComputedStyle(tile.querySelector('.weread-bookshelf-folder-title')).display==='none'&&getComputedStyle(tile.querySelector('.weread-bookshelf-folder-mark')).display==='none'),'Cover view folders show neither a name nor the folder icon');
   check(tiles.every(tile=>tile.getAttribute('title')&&tile.getAttribute('aria-label').startsWith('打开文件夹')),'Folder names stay in the tooltip and accessible name');
