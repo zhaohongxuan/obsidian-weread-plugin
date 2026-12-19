@@ -10,7 +10,8 @@ import {
 	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
-	posterLayout,
+	heatColor,
+	posterTreemap,
 	rankReadingWall,
 	readingWallBooks,
 	readingWallCandidates,
@@ -364,31 +365,30 @@ export class WereadReadingWallPanel extends WereadPanel {
 		kpi(String(summary.count), '本读完');
 		kpi(formatTotalHours(summary.readingTime), '小时');
 		if (summary.topCategory) kpi(summary.topCategory, '最常读');
-		const layout = posterLayout(books);
-		const top = rankReadingWall(
-			layout.cells.filter((cell) => cell.big).map((cell) => cell.book),
-			3
-		);
-		const grid = poster.createDiv({ cls: 'weread-wall-poster-grid' });
-		for (const cell of layout.cells) {
-			const button = this.cover(grid, cell.book, cell.big ? 'is-big' : '');
-			button.style.gridColumn = `${cell.col + 1} / span ${cell.big ? 2 : 1}`;
-			button.style.gridRow = `${cell.row + 1} / span ${cell.big ? 2 : 1}`;
-			if (cell.big) {
-				button.createSpan({
-					cls: 'weread-wall-rank',
-					text: `TOP ${top.indexOf(cell.book) + 1}`
-				});
-				button.createSpan({
-					cls: 'weread-wall-hours',
-					text: formatReadingHours(cell.book.readingTime)
-				});
-			}
+		const layout = posterTreemap(books);
+		const top = layout.tiles.filter((tile) => tile.rank).map((tile) => tile.book);
+		const grid = poster.createDiv({ cls: 'weread-wall-poster-map' });
+		grid.style.aspectRatio = `1 / ${layout.aspect}`;
+		const pct = (value: number): string => `${(value * 100).toFixed(3)}%`;
+		for (const tile of layout.tiles) {
+			const cell = grid.createDiv({ cls: 'weread-wall-tile' });
+			cell.style.left = pct(tile.x);
+			cell.style.top = pct(tile.y);
+			cell.style.width = pct(tile.w);
+			cell.style.height = pct(tile.h);
+			cell.style.setProperty('--wall-heat', heatColor(tile.heat, 0.88));
+			const button = this.cover(cell, tile.book, 'is-tile');
+			const label = button.createSpan({ cls: 'weread-wall-tile-label' });
+			label.createEl('b', { text: tile.book.title });
+			label.createSpan({ text: formatReadingHours(tile.book.readingTime) });
+			if (tile.rank)
+				button.createSpan({ cls: 'weread-wall-rank', text: `TOP ${tile.rank}` });
 		}
 		const foot = poster.createDiv({ cls: 'weread-wall-poster-foot' });
 		const longest = top[0];
 		foot.createSpan({
 			text: [
+				'面积 = 阅读时长，越红读得越久',
 				longest
 					? `年度最久 · 《${longest.title}》 ${formatReadingHours(longest.readingTime)}`
 					: '',

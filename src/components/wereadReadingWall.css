@@ -275,42 +275,84 @@
 	font-size: 11px;
 	letter-spacing: 1px;
 }
-.weread-wall-poster-grid {
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 10px;
+/* Treemap: absolutely positioned tiles fill the whole rectangle, area = reading time. */
+.weread-wall-poster-map {
+	position: relative;
+	width: 100%;
 	margin-top: 24px;
 }
-.weread-wall .weread-wall-poster-grid .weread-wall-cover {
-	width: 100%;
-	aspect-ratio: 1 / 1.4;
-	border-radius: 6px;
-}
-.weread-wall .weread-wall-poster-grid .weread-wall-cover.is-big {
-	aspect-ratio: auto;
-	height: 100%;
-}
-.weread-wall-poster-grid .is-big .weread-wall-cover-title {
-	font-size: 22px;
-}
-.weread-wall-rank,
-.weread-wall-hours {
+.weread-wall-tile {
 	position: absolute;
-	bottom: 10px;
+	box-sizing: border-box;
+	padding: 3px;
+	container-type: size;
+}
+.weread-wall .weread-wall-cover.is-tile {
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	border-radius: 6px;
+	box-shadow: none;
+}
+.weread-wall .weread-wall-cover.is-tile:hover {
+	transform: none;
+	filter: brightness(1.08);
+}
+.weread-wall-cover.is-tile .weread-wall-cover-title {
+	display: none;
+}
+.weread-wall-tile-label {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 6px 8px 7px;
+	background: var(--wall-heat);
+	color: #fff;
+	text-align: left;
+}
+.weread-wall-tile-label b,
+.weread-wall-tile-label span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.weread-wall-tile-label b {
+	font-size: clamp(11px, 9cqmin, 18px);
+}
+.weread-wall-tile-label span {
+	font-size: clamp(10px, 7cqmin, 14px);
+	opacity: 0.85;
+}
+/* Small tiles keep only a heat strip so the cover stays readable. */
+@container (max-width: 84px), (max-height: 84px) {
+	.weread-wall-tile-label {
+		height: 5px;
+		padding: 0;
+	}
+	.weread-wall-tile-label > * {
+		display: none;
+	}
+	.weread-wall-tile .weread-wall-rank {
+		display: none;
+	}
+}
+.weread-wall-rank {
+	position: absolute;
+	top: 8px;
 	padding: 3px 8px;
 	border-radius: 999px;
 	font-size: 12px;
 	font-weight: 700;
 }
 .weread-wall-rank {
-	left: 10px;
+	z-index: 1;
+	left: 8px;
 	background: #f2c879;
 	color: #151515;
-}
-.weread-wall-hours {
-	right: 10px;
-	background: rgba(0, 0, 0, 0.55);
-	color: #f4efe6;
 }
 .weread-wall-poster-foot {
 	display: flex;
@@ -331,23 +373,8 @@
 	.weread-wall-poster-head h2 {
 		font-size: 44px;
 	}
-	.weread-wall-poster-grid {
-		gap: 6px;
-	}
-	/* Big cells are ~130px wide here: keep the rank, move hours to the top edge. */
-	.weread-wall-rank,
-	.weread-wall-hours {
-		padding: 2px 6px;
-		font-size: 10px;
-	}
-	.weread-wall-rank {
-		left: 6px;
-		bottom: 6px;
-	}
-	.weread-wall-hours {
-		top: 6px;
-		right: 6px;
-		bottom: auto;
+	.weread-wall-tile {
+		padding: 2px;
 	}
 }
 
