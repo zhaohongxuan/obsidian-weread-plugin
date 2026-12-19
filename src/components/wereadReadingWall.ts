@@ -489,6 +489,8 @@ export class WereadReadingWallPanel extends WereadPanel {
 			sheet.addClass('is-custom-palette');
 			sheet.style.background = `linear-gradient(${palette.bg[0]}, ${palette.bg[1]} 25%, ${palette.bg[1]})`;
 			sheet.style.setProperty('--wall-gold', palette.accent);
+			sheet.style.setProperty('--wall-rank-ink', palette.accentInk);
+			if (share.background === 'custom') sheet.addClass('is-solid-title');
 			sheet.style.setProperty('--wall-cream', palette.ink);
 			sheet.style.setProperty('--wall-muted', palette.muted);
 			sheet.style.setProperty('--wall-rule', palette.rule);

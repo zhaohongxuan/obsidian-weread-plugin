@@ -533,6 +533,39 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 	assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-export-preview')`), false);
 });
 
+test('云白 top10 uses the gold accent everywhere and gold rank triangles', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	await browser.evaluate(`(() => { window.wallSettings = { ...window.wallSettings, readingWallShare: { background: 'light' } }; document.querySelector('[data-template="top10"]').click(); })()`);
+	const colors = await browser.evaluate(`(() => {
+		const sheet = document.querySelector('.weread-wall-top10');
+		const css = (sel, prop) => getComputedStyle(sheet.querySelector(sel))[prop];
+		return { gold: getComputedStyle(sheet).getPropertyValue('--wall-gold').trim(), kicker: css('.weread-wall-top10-kicker', 'color'),
+			laurel: css('.weread-wall-laurel', 'fill'), small: css('.weread-wall-top10-item .weread-wall-top10-rank', 'backgroundImage'),
+			hero: css('.is-hero .weread-wall-top10-rank', 'backgroundImage'), title: css('h2', 'backgroundImage') };
+	})()`);
+	const gold = 'rgb(176, 138, 66)';
+	assert.equal(colors.gold, '#b08a42');
+	assert.equal(colors.kicker, gold);
+	assert.equal(colors.laurel, gold);
+	assert(colors.small.includes(gold) && colors.hero.includes(gold), 'both rank triangles use the gold accent');
+	assert(colors.title.includes('gradient'), 'title keeps the gold gradient');
+	const pixels = await browser.evaluate(`(async () => {
+		const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
+		const books = WallFixture.wall.readingWallBooks(source, 2026);
+		const layout = panel.measureLayout();
+		const canvas = WallFixture.renderReadingWallCanvas({ template: 'top10', year: 2026, books, summary: WallFixture.wall.readingWallSummary(books), layout, options: { ...WallFixture.wall.DEFAULT_READING_WALL_SHARE, background: 'light' } });
+		const ctx = canvas.getContext('2d'), k = canvas.width / layout.width;
+		const at = (x, y) => [...ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3);
+		let blue = 0; const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+		for (let i = 0; i < d.length; i += 4 * 53) if (d[i + 2] > 180 && d[i] < 90 && d[i + 1] > 80 && d[i + 1] < 140) blue++;
+		// Canvas top10 geometry (wide): padX 48 + hero 210 + gap 48; body starts at 28 + 8 + 92 + 44.
+		return { triangle: at(306 + 4, 172 + 18), blue, url: canvas.toDataURL() };
+	})()`);
+	assert.deepEqual(pixels.triangle, [176, 138, 66], 'exported small triangle is gold');
+	if (process.env.READING_WALL_SCREENSHOTS) { const { writeFile } = await import('node:fs/promises'); await writeFile(path.join(process.env.READING_WALL_SCREENSHOTS, 'export-top10-light.png'), Buffer.from(pixels.url.split(',')[1], 'base64')); }
+	assert.equal(pixels.blue, 0, 'no leftover blue accent in the 云白 export');
+});
+
 test('share options normalize unknown values to defaults', () => {
 	assert.deepEqual(wall.normalizeReadingWallShare(undefined), wall.DEFAULT_READING_WALL_SHARE);
 	assert.deepEqual(

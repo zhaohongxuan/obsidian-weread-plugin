@@ -315,6 +315,7 @@
 /* ---------- 年度十本 ---------- */
 .weread-wall-top10 {
 	--wall-gold: #e3b866;
+	--wall-rank-ink: #3a141a;
 	--wall-cream: #f4e9e4;
 	--wall-muted: #c6b2ad;
 	position: relative;
@@ -376,6 +377,10 @@
 	height: 1px;
 	background: var(--wall-gold);
 	opacity: 0.6;
+}
+.weread-wall-top10.is-solid-title h2 {
+	background: none;
+	color: var(--wall-gold);
 }
 .weread-wall-top10 h2 {
 	margin: 6px 0 0;
@@ -467,8 +472,8 @@
 	height: 28px;
 	padding: 1px 0 0 4px;
 	box-sizing: border-box;
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 50%, transparent 50%);
-	color: #2b2a27;
+	background: linear-gradient(135deg, var(--wall-gold) 50%, transparent 50%);
+	color: var(--wall-rank-ink);
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.2;
@@ -479,7 +484,7 @@
 	height: 40px;
 	padding: 2px 0 0 6px;
 	background: linear-gradient(135deg, var(--wall-gold) 50%, transparent 50%);
-	color: #3a141a;
+	color: var(--wall-rank-ink);
 	font-size: 16px;
 }
 .weread-wall-top10-score {

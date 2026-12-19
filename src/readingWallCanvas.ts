@@ -90,7 +90,8 @@ export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 		ink: '#2b2a27',
 		muted: '#8a867d',
 		faint: '#bdb8ad',
-		accent: '#2f6fd6',
+		// Deeper tone of the 墨绿 gold so it stays readable on the light background.
+		accent: '#b08a42',
 		accentInk: '#ffffff',
 		rule: 'rgba(0,0,0,0.08)',
 		dark: false
@@ -666,7 +667,7 @@ function drawRankChips(
 	ctx.lineTo(x + size, y);
 	ctx.lineTo(x, y + size);
 	ctx.closePath();
-	ctx.fillStyle = big ? palette.accent : 'rgba(255,255,255,0.78)';
+	ctx.fillStyle = palette.accent;
 	ctx.fill();
 	ctx.restore();
 	text(
@@ -675,7 +676,7 @@ function drawRankChips(
 		x + (big ? 6 : 4),
 		y + (big ? 3 : 2),
 		big ? 16 : 12,
-		big ? palette.accentInk : '#2b2a27',
+		palette.accentInk,
 		{
 			weight: 600
 		}
@@ -805,7 +806,8 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	font(ctx, titleSize, 900, true);
 	const tw = ctx.measureText(titleText).width;
 	const h2Y = wordsY + kickerSize * 1.4 + 6;
-	if (isWine) {
+	// Preset palettes share the gold title gradient (as in the panel); custom uses its text color.
+	if (optionsOf(input).background !== 'custom') {
 		const gradient = ctx.createLinearGradient(0, h2Y, 0, h2Y + titleSize * 1.2);
 		gradient.addColorStop(0, '#fbe7b5');
 		gradient.addColorStop(0.6, '#d7a656');
