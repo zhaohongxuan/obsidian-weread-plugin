@@ -7,6 +7,11 @@ import separatedTemplate from './themes/separatedTemplate.njk';
 import WereadPlugin from '../main';
 import type { SyncLogEntry, Theme } from './models';
 import type { QuoteShareTemplate } from './quoteShareCard';
+import {
+	DEFAULT_READING_WALL_SHARE,
+	normalizeReadingWallShare,
+	type ReadingWallShareOptions
+} from './readingWall';
 
 function normalizeQuoteShareTemplate(value: unknown): QuoteShareTemplate {
 	return value === 'cover' || value === 'night' || value === 'linen' ? value : 'paper';
@@ -32,7 +37,8 @@ export type SyncMode = 'blacklist' | 'whitelist';
 export type ReadingOpenMode = 'TAB' | 'WINDOW';
 export type BookOpenMode = 'web' | 'app';
 export type BookshelfSortMode = 'recent' | 'title';
-export type BookshelfViewMode = 'list' | 'cover';
+/** `shelf` shows covers standing on skeuomorphic floating shelves. The list view was removed. */
+export type BookshelfViewMode = 'cover' | 'shelf';
 export type SyncStatusFilter = 'all' | 'remoteOnly' | 'synced' | 'localOnly';
 
 type LegacyWereadPluginSettings = Partial<WereadPluginSettings> & {
@@ -124,6 +130,8 @@ export interface WereadPluginSettings {
 	journalIncludeArticles: boolean;
 	quoteShareTemplate: QuoteShareTemplate;
 	quoteShareUsername: string;
+	/** Reading wall export image contents; the signature text is `quoteShareUsername`. */
+	readingWallShare: ReadingWallShareOptions;
 	favoritesViewMode: 'cards' | 'list';
 	favoritesCanvasFolder: string;
 	favoritesCanvasLocationVersion: 0 | 1;
@@ -193,11 +201,12 @@ const DEFAULT_SETTINGS: WereadPluginSettings = {
 	journalIncludeArticles: true,
 	quoteShareTemplate: 'paper',
 	quoteShareUsername: '',
+	readingWallShare: { ...DEFAULT_READING_WALL_SHARE },
 	favoritesViewMode: 'cards',
 	favoritesCanvasFolder: '',
 	favoritesCanvasLocationVersion: 0,
 	bookshelfSortMode: 'recent',
-	bookshelfViewMode: 'list',
+	bookshelfViewMode: 'cover',
 	bookshelfShowCoverTitle: true,
 	bookshelfGroupByYear: true,
 	bookshelfDefaultSyncStatusFilter: 'all',
@@ -238,6 +247,9 @@ const createSettingsStore = () => {
 			...restData,
 			quoteShareTemplate: normalizeQuoteShareTemplate(data.quoteShareTemplate),
 			quoteShareUsername: normalizeQuoteShareUsername(data.quoteShareUsername),
+			readingWallShare: normalizeReadingWallShare(data.readingWallShare),
+			// The list view was removed; saved 'list' (or anything unknown) opens the cover view.
+			bookshelfViewMode: data.bookshelfViewMode === 'shelf' ? 'shelf' : 'cover',
 			journalExcludedBookIds: normalizeJournalExcludedBookIds(data.journalExcludedBookIds),
 			journalIncludeArticles:
 				typeof rawData.journalIncludeArticles === 'boolean'
@@ -876,6 +888,13 @@ const createSettingsStore = () => {
 		return lastSaveOperation;
 	};
 
+	const setReadingWallShare = (value: Partial<ReadingWallShareOptions>) => {
+		store.update((state) => ({
+			...state,
+			readingWallShare: normalizeReadingWallShare({ ...state.readingWallShare, ...value })
+		}));
+	};
+
 	const setFavoritesViewMode = (mode: 'cards' | 'list') => {
 		store.update((state) => ({ ...state, favoritesViewMode: mode === 'list' ? 'list' : 'cards' }));
 	};
@@ -892,6 +911,7 @@ const createSettingsStore = () => {
 			setJournalIncludeArticles,
 			setQuoteShareTemplate,
 			setQuoteShareUsername,
+			setReadingWallShare,
 			setLoginMethod,
 			setNoteLocationFolder,
 			setCookies,

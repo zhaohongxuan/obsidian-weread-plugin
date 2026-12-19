@@ -17,6 +17,7 @@ import { parseMetadata } from './parser/parseResponse';
 import { settingsStore } from './settings';
 import { isArticleSyncEnabled } from './syncFilter';
 import type { QuoteShareTemplate } from './quoteShareCard';
+import { READING_WALL_BACKGROUNDS, type ReadingWallBackground } from './readingWall';
 import { get } from 'svelte/store';
 import WereadLoginModel from './components/wereadLoginModel';
 import CookieCloudConfigModal from './components/cookieCloudConfigModel';
@@ -75,6 +76,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		this.notebookFolder();
 		this.bookshelfSettings();
+		this.shareSettings();
 		this.syncModeSettings();
 		this.scheduledSync();
 
@@ -96,6 +98,61 @@ export class WereadSettingsTab extends PluginSettingTab {
 		this.readingStatsSettings();
 		if (Platform.isDesktopApp) {
 			this.showDebugHelp();
+		}
+	}
+
+	/** Signature, quote-card template and reading-wall image contents in one group. */
+	private shareSettings(): void {
+		new Setting(this.containerEl)
+			.setName('分享设置')
+			.setDesc('划线分享卡片与书墙图片共用署名；阅读时长、署名和标识的显示可在书墙「导出图片」中调整。')
+			.setHeading();
+		new Setting(this.containerEl)
+			.setName('分享署名')
+			.setDesc('用于划线卡片和书墙图片，修改后自动保存；留空使用微信读书用户名，API Key 用户可自填昵称。')
+			.addText((text) => text
+				.setPlaceholder('微信读书用户名')
+				.setValue(get(settingsStore).quoteShareUsername)
+				.onChange(async (value) => {
+					try {
+						await settingsStore.actions.setQuoteShareUsername(value);
+					} catch {
+						new Notice('分享署名保存失败，请重试');
+					}
+				}));
+		new Setting(this.containerEl)
+			.setName('划线卡片默认模板')
+			.addDropdown((dropdown) => dropdown
+				.addOption('paper', '纸间')
+				.addOption('cover', '书封')
+				.addOption('night', '夜读')
+				.addOption('linen', '素纸')
+				.setValue(get(settingsStore).quoteShareTemplate)
+				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
+		const share = get(settingsStore).readingWallShare;
+		new Setting(this.containerEl)
+			.setName('书墙图片背景')
+			.setDesc('默认墨绿；「自定义」可分别设置背景色和文字色。')
+			.addDropdown((dropdown) => {
+				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
+				dropdown.setValue(share.background).onChange((value) => {
+					settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground });
+					// Show or hide the color pickers that belong to 自定义.
+					this.display();
+				});
+			});
+		if (share.background === 'custom') {
+			new Setting(this.containerEl)
+				.setName('自定义背景色')
+				.addColorPicker((picker) => picker
+					.setValue(share.customBackground)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ customBackground: value })));
+			new Setting(this.containerEl)
+				.setName('自定义文字色')
+				.setDesc('标题、书名、署名与强调色都使用这个颜色，次要文字自动变浅。')
+				.addColorPicker((picker) => picker
+					.setValue(share.customText)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ customText: value })));
 		}
 	}
 
@@ -329,28 +386,6 @@ export class WereadSettingsTab extends PluginSettingTab {
 				.setValue(get(settingsStore).journalIncludeArticles)
 				.onChange((value) => settingsStore.actions.setJournalIncludeArticles(value)));
 		new Setting(this.containerEl)
-			.setName('分享卡片默认模板')
-			.addDropdown((dropdown) => dropdown
-				.addOption('paper', '纸间')
-				.addOption('cover', '书封')
-				.addOption('night', '夜读')
-				.addOption('linen', '素纸')
-				.setValue(get(settingsStore).quoteShareTemplate)
-				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
-		new Setting(this.containerEl)
-			.setName('分享署名')
-			.setDesc('用于所有分享卡片，修改后自动保存，重新加载后仍保留；留空使用微信读书用户名，API Key 用户可自填昵称。')
-			.addText((text) => text
-				.setPlaceholder('微信读书用户名')
-				.setValue(get(settingsStore).quoteShareUsername)
-				.onChange(async (value) => {
-					try {
-						await settingsStore.actions.setQuoteShareUsername(value);
-					} catch {
-						new Notice('分享署名保存失败，请重试');
-					}
-				}));
-		new Setting(this.containerEl)
 			.setName('旧句重逢排除书籍')
 			.setDesc('选中的书籍将从「今日」与「回顾」的旧句重逢中排除，仅影响旧句推荐。')
 			.addButton((button) => {
@@ -379,36 +414,14 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		new Setting(this.containerEl)
 			.setName('书架默认视图')
-			.setDesc('选择书架默认的列表（封面与详情）或纯封面展示方式')
+			.setDesc('封面或拟物书架；也可点击书架工具栏右侧的视图图标切换')
 			.addDropdown((dropdown) => {
 				return dropdown
-					.addOption('list', '列表（封面+详情）')
-					.addOption('cover', '纯封面')
+					.addOption('cover', '封面')
+					.addOption('shelf', '拟物书架')
 					.setValue(get(settingsStore).bookshelfViewMode)
 					.onChange((value: string) => {
 						settingsStore.actions.setBookshelfViewMode(value as BookshelfViewMode);
-					});
-			});
-
-		new Setting(this.containerEl)
-			.setName('封面视图显示书名')
-			.setDesc('在纯封面视图下，是否在封面下方展示书名')
-			.addToggle((toggle) => {
-				return toggle
-					.setValue(get(settingsStore).bookshelfShowCoverTitle)
-					.onChange((value) => {
-						settingsStore.actions.setBookshelfShowCoverTitle(value);
-					});
-			});
-
-		new Setting(this.containerEl)
-			.setName('按年份分组')
-			.setDesc('在时间排序时，按照阅读年份对书架进行分组展示')
-			.addToggle((toggle) => {
-				return toggle
-					.setValue(get(settingsStore).bookshelfGroupByYear)
-					.onChange((value) => {
-						settingsStore.actions.setBookshelfGroupByYear(value);
 					});
 			});
 

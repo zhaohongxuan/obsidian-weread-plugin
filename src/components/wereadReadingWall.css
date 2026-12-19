@@ -1,0 +1,862 @@
+/* Reading wall tab. The calendar and top10 keep
+   fixed export colors so the panel matches the saved PNG. */
+.weread-wall {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 18px 24px 32px;
+	container-type: inline-size;
+}
+
+.weread-wall-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+.weread-wall-actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+.weread-wall-spacer {
+	flex: 1 1 0;
+}
+.weread-wall-seg {
+	display: inline-flex;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	overflow: hidden;
+}
+.weread-wall .weread-wall-seg button {
+	height: 30px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 0;
+	border-right: 1px solid var(--background-modifier-border);
+	box-shadow: none;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall .weread-wall-seg button:last-child {
+	border-right: 0;
+}
+.weread-wall .weread-wall-seg button:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.weread-wall .weread-wall-seg button.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.weread-wall .weread-wall-export:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.weread-wall-order[hidden] {
+	display: none;
+}
+.weread-wall-status.is-warning {
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: rgba(var(--color-orange-rgb, 233, 151, 63), 0.12);
+	color: var(--text-warning, #b5651d);
+}
+/* Template switcher: rounded pill, equal options, white thumb slides to the selection. */
+.weread-wall-pill {
+	position: relative;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	padding: 3px;
+	border-radius: 999px;
+	background: var(--background-modifier-hover, rgba(0, 0, 0, 0.06));
+}
+.weread-wall-pill-thumb {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	left: 3px;
+	width: calc((100% - 6px) / var(--wall-pill-count, 2));
+	border-radius: 999px;
+	background: var(--background-primary, #ffffff);
+	box-shadow:
+		0 1px 3px rgba(0, 0, 0, 0.12),
+		0 0 0 0.5px rgba(0, 0, 0, 0.04);
+	transform: translateX(calc(var(--wall-pill-index, 0) * 100%));
+	transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.weread-wall-pill-thumb {
+		transition: none;
+	}
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: color 0.15s ease;
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option:hover {
+	color: var(--text-normal);
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option.is-active {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.weread-wall-pill-icon {
+	display: inline-flex;
+}
+.weread-wall-pill-icon svg {
+	width: 14px;
+	height: 14px;
+}
+@container (max-width: 420px) {
+	.weread-wall .weread-wall-pill .weread-wall-pill-option {
+		padding: 0 10px;
+	}
+}
+.weread-wall-order,
+.weread-wall-export,
+.weread-wall-refresh {
+	width: 30px;
+	height: 30px;
+	padding: 6px;
+}
+.weread-wall-status {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 80px 16px;
+	color: var(--text-muted);
+	text-align: center;
+}
+.weread-wall-empty small {
+	color: var(--text-faint);
+}
+
+/* ---------- shared cover ---------- */
+.weread-wall .weread-wall-cover {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 74px;
+	height: auto;
+	aspect-ratio: 3 / 4.1;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	overflow: hidden;
+	background: var(--background-modifier-border);
+	box-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.18),
+		0 4px 10px rgba(0, 0, 0, 0.08);
+	cursor: pointer;
+	transition: transform 0.15s ease;
+}
+.weread-wall .weread-wall-cover:hover {
+	transform: translateY(-2px);
+}
+.weread-wall .weread-wall-cover:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+.weread-wall .weread-wall-cover.has-image {
+	background: transparent;
+}
+.weread-wall-cover img {
+	display: block;
+	border-radius: inherit;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.weread-wall-cover-title {
+	position: absolute;
+	inset: 12% 10% auto;
+	color: #fff;
+	font-family: var(--font-text-theme, serif);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- 书架墙：悬浮书架 ---------- */
+/* Light card with white floating shelves; books keep their own cover proportions and
+   stand on the shelf. Colors come from the share palette so the panel matches the PNG. */
+.weread-wall-calendar {
+	--shelf-cover-w: 84px;
+	--shelf-cover-h: 118px;
+	/* Board geometry: mirrors WALL_BOARD in readingWallCanvas.ts (set inline too). */
+	--shelf-depth: 14px;
+	--shelf-setback: 8px;
+	--shelf-lip: 12px;
+	--shelf-plank: 34px;
+	--shelf-row: calc(var(--shelf-cover-h) + var(--shelf-plank));
+	--shelf-card: #f5f5f7;
+	--shelf-board: #ffffff;
+	--shelf-ink: #1d1d1f;
+	--shelf-muted: #86868b;
+	--shelf-shadow: rgba(0, 0, 0, 0.12);
+	padding: 24px 26px 26px;
+	border-radius: 18px;
+	background: var(--shelf-card);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	color: var(--shelf-ink);
+}
+.weread-wall-cal-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px 20px;
+	margin: 0 0 22px;
+}
+.weread-wall-cal-title {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+.weread-wall-cal-year {
+	font-size: 28px;
+	font-weight: 600;
+	letter-spacing: -0.3px;
+	font-variant-numeric: tabular-nums;
+}
+.weread-wall-cal-sub,
+.weread-wall-cal-unit {
+	color: var(--shelf-muted);
+}
+.weread-wall-cal-sub {
+	font-size: 15px;
+}
+.weread-wall-cal-count {
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+}
+.weread-wall-cal-num {
+	font-size: 24px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.weread-wall-cal-unit {
+	font-size: 12px;
+}
+.weread-wall-cal-sep {
+	margin: 0 6px;
+	color: var(--shelf-muted);
+	font-size: 12px;
+}
+.weread-wall-cal-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 22px 26px;
+}
+.weread-wall-month {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+.weread-wall-month-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 0 4px;
+}
+.weread-wall-month-head b {
+	font-size: 13px;
+	font-weight: 600;
+}
+.weread-wall-month-head span {
+	color: var(--shelf-muted);
+	font-size: 11px;
+}
+.weread-wall-month.is-empty .weread-wall-month-head b {
+	color: var(--shelf-muted);
+}
+/* Covers wrap in rows; each row stands on a board element (see attachBoards) shaped like
+   the bookshelf's: trapezoid top face receding to the wall, rounded lip, soft shadow. */
+.weread-wall-month-covers {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: var(--shelf-plank) 12px;
+	box-sizing: border-box;
+	min-height: var(--shelf-row);
+	padding: 0 12px var(--shelf-plank);
+}
+.weread-wall-boards {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+}
+.weread-wall-board {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: calc(var(--shelf-depth) + var(--shelf-lip));
+	transform: translateY(calc(var(--shelf-depth) * -1));
+}
+.weread-wall-board::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: calc(var(--shelf-depth) + 1px);
+	background: linear-gradient(180deg, var(--shelf-top-back), var(--shelf-top-front));
+	clip-path: polygon(
+		calc(var(--shelf-depth) * 0.8) 0,
+		calc(100% - var(--shelf-depth) * 0.8) 0,
+		100% 100%,
+		0 100%
+	);
+}
+.weread-wall-board::after {
+	content: '';
+	position: absolute;
+	top: var(--shelf-depth);
+	left: 0;
+	right: 0;
+	height: var(--shelf-lip);
+	border-radius: 2px 2px 6px 6px;
+	background: linear-gradient(180deg, var(--shelf-front-a), var(--shelf-front-b));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.85),
+		inset 0 -1px 0 var(--shelf-edge),
+		0 8px 12px -6px var(--shelf-shadow),
+		0 18px 24px -12px rgba(0, 0, 0, 0.08);
+}
+.weread-wall .weread-wall-month-covers > .weread-wall-cover,
+.weread-wall-month-covers > .weread-wall-month-none {
+	position: relative;
+	z-index: 1;
+}
+/* Books stand on the top face, set back from the front edge (composes with hover). */
+.weread-wall .weread-wall-month-covers > .weread-wall-cover {
+	translate: 0 calc(var(--shelf-setback) * -1);
+}
+/* A fixed slot; the cover image keeps its own ratio and stands on the board. */
+.weread-wall .weread-wall-month-covers .weread-wall-cover {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	width: var(--shelf-cover-w);
+	height: var(--shelf-cover-h);
+	aspect-ratio: auto;
+	overflow: visible;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover img {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	border-radius: 2px;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.12),
+		0 6px 12px -4px rgba(0, 0, 0, 0.28);
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover img.is-tall {
+	height: 100%;
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover img.is-wide {
+	width: 100%;
+}
+/* Covers without an image fill the slot as a typographic book. */
+.weread-wall .weread-wall-month-covers .weread-wall-cover:not(.has-image) {
+	border-radius: 2px;
+	overflow: hidden;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.12),
+		0 6px 12px -4px rgba(0, 0, 0, 0.28);
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover:hover {
+	transform: translateY(-3px);
+}
+.weread-wall-cal-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+	padding: 4px 4px 0;
+	color: var(--text-muted);
+}
+.weread-wall-cal-foot b {
+	color: var(--text-normal);
+}
+.weread-wall-brand {
+	letter-spacing: 2px;
+	font-size: 11px;
+}
+@container (max-width: 760px) {
+	.weread-wall-cal-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@container (max-width: 460px) {
+	.weread-wall-calendar {
+		--shelf-cover-w: 64px;
+		--shelf-cover-h: 90px;
+		padding: 18px 14px 18px;
+	}
+	.weread-wall-cal-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+}
+/* All years: one full-width shelf per year. */
+.weread-wall-calendar.is-all-years .weread-wall-cal-grid {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- 年度十本 ---------- */
+.weread-wall-top10 {
+	--wall-gold: #e3b866;
+	--wall-rank-ink: #3a141a;
+	--wall-cream: #f4e9e4;
+	--wall-muted: #c6b2ad;
+	position: relative;
+	box-sizing: border-box;
+	max-width: 1180px;
+	padding: 28px 48px 24px;
+	overflow: hidden;
+	border-radius: 18px;
+	background:
+		radial-gradient(900px 480px at 85% 18%, rgba(120, 40, 52, 0.55), transparent 65%),
+		linear-gradient(#1a0b0e, #3a141a 25%, #34121a);
+	color: var(--wall-cream);
+}
+.weread-wall-top10-title {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	margin: 8px 0 44px;
+}
+.weread-wall-laurel {
+	flex: none;
+	width: 46px;
+	height: 92px;
+	fill: var(--wall-gold);
+}
+.weread-wall-laurel path {
+	fill: none;
+	stroke: var(--wall-gold);
+	stroke-width: 1.6;
+}
+.weread-wall-laurel.is-mirror {
+	transform: scaleX(-1);
+}
+.weread-wall-top10-words {
+	text-align: center;
+}
+.weread-wall-top10-kicker {
+	color: var(--wall-gold);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 18px;
+	letter-spacing: 10px;
+}
+.weread-wall-top10-byline {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	margin-top: 10px;
+	color: var(--wall-cream);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 16px;
+	letter-spacing: 1px;
+}
+.weread-wall-top10-byline::before,
+.weread-wall-top10-byline::after {
+	content: '';
+	width: 30px;
+	height: 1px;
+	background: var(--wall-gold);
+	opacity: 0.6;
+}
+.weread-wall-top10.is-solid-title h2 {
+	background: none;
+	color: var(--wall-gold);
+}
+.weread-wall-top10 h2 {
+	margin: 6px 0 0;
+	background: linear-gradient(#fbe7b5, #d7a656 60%, #b88437);
+	background-clip: text;
+	-webkit-background-clip: text;
+	color: transparent;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 42px;
+	font-weight: 900;
+	letter-spacing: 2px;
+	line-height: 1.2;
+}
+.weread-wall-top10-body {
+	display: flex;
+	gap: 48px;
+}
+.weread-wall-top10-first {
+	flex: 0 0 210px;
+	min-width: 0;
+}
+.weread-wall .weread-wall-cover.is-hero {
+	width: 100%;
+	aspect-ratio: 1 / 1.38;
+	border: 2px solid var(--wall-gold);
+	border-radius: 6px;
+}
+.weread-wall-cover.is-hero .weread-wall-cover-title {
+	font-size: 22px;
+}
+.weread-wall-top10-first h3 {
+	margin: 16px 0 6px;
+	color: var(--wall-cream);
+	font-size: 19px;
+	line-height: 1.35;
+}
+.weread-wall-top10-first p,
+.weread-wall-top10-text p {
+	/* Wrap at the ' / ' separators so dates like 2月10日 never split. */
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+	margin: 0;
+	color: var(--wall-muted);
+	font-size: 12.5px;
+	line-height: 1.55;
+}
+.weread-wall-top10-grid {
+	display: grid;
+	flex: 1 1 auto;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 26px 24px;
+	align-content: start;
+	min-width: 0;
+}
+.weread-wall-top10-item {
+	display: flex;
+	gap: 12px;
+	min-width: 0;
+}
+.weread-wall .weread-wall-top10-item .weread-wall-cover {
+	width: 84px;
+	aspect-ratio: 1 / 1.38;
+}
+.weread-wall-top10-text {
+	min-width: 0;
+}
+.weread-wall-top10-text h4 {
+	display: -webkit-box;
+	margin: 0 0 6px;
+	overflow: hidden;
+	color: var(--wall-cream);
+	font-size: 15px;
+	line-height: 1.35;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.weread-wall-top10-text p {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+.weread-wall-top10-rank {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	width: 28px;
+	height: 28px;
+	padding: 1px 0 0 4px;
+	box-sizing: border-box;
+	background: linear-gradient(135deg, var(--wall-gold) 50%, transparent 50%);
+	color: var(--wall-rank-ink);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-align: left;
+}
+.weread-wall-cover.is-hero .weread-wall-top10-rank {
+	width: 40px;
+	height: 40px;
+	padding: 2px 0 0 6px;
+	background: linear-gradient(135deg, var(--wall-gold) 50%, transparent 50%);
+	color: var(--wall-rank-ink);
+	font-size: 16px;
+}
+.weread-wall-top10-score {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	z-index: 1;
+	padding: 0 4px;
+	border-radius: 3px;
+	background: #f2a531;
+	color: #2b1a05;
+	font-size: 9px;
+	font-weight: 800;
+	line-height: 1.5;
+}
+.weread-wall-cover.is-hero .weread-wall-top10-score {
+	top: 6px;
+	right: 6px;
+	padding: 1px 5px;
+	font-size: 11px;
+}
+.weread-wall-top10 .weread-wall-cover-title {
+	top: 28%;
+}
+.weread-wall-top10 .weread-wall-cover.is-hero .weread-wall-cover-title {
+	top: 20%;
+}
+.weread-wall-top10-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 36px;
+	padding-top: 14px;
+	border-top: 1px solid rgba(232, 194, 122, 0.18);
+	color: #a8908a;
+	font-size: 11px;
+	letter-spacing: 1px;
+}
+@container (max-width: 900px) {
+	.weread-wall-top10-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@container (max-width: 640px) {
+	.weread-wall-top10 {
+		padding: 22px 18px 18px;
+	}
+	.weread-wall-top10-title {
+		gap: 8px;
+		margin: 22px 0 28px;
+	}
+	.weread-wall-laurel {
+		width: 26px;
+		height: 52px;
+	}
+	.weread-wall-top10-kicker {
+		font-size: 13px;
+		letter-spacing: 5px;
+	}
+	.weread-wall-top10 h2 {
+		font-size: 28px;
+	}
+	.weread-wall-top10-body {
+		flex-direction: column;
+		gap: 28px;
+	}
+	.weread-wall-top10-first {
+		flex: none;
+		width: 180px;
+		align-self: center;
+		text-align: center;
+	}
+	.weread-wall-top10-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+}
+
+/* ---------- export modal ---------- */
+/* Near full-window so the preview is readable; Obsidian's default modal cap is lifted. */
+.modal.weread-wall-export-shell {
+	width: min(1400px, 94vw);
+	max-width: 94vw;
+	height: min(960px, 90vh);
+	max-height: 90vh;
+}
+.weread-wall-export-modal {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+.weread-wall-export-layout {
+	display: grid;
+	flex: 1 1 auto;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 24px;
+	align-items: stretch;
+	min-height: 0;
+}
+.weread-wall-export-preview {
+	min-height: 0;
+	overflow: auto;
+	border-radius: 10px;
+	background: var(--background-secondary);
+}
+.weread-wall-export-preview img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.weread-wall-export-side {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+}
+.weread-wall-share-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.weread-wall-share-settings h3,
+.weread-wall-share-settings h4 {
+	margin: 0;
+}
+.weread-wall-share-settings h4 {
+	margin-top: 4px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+.weread-wall-share-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+.weread-wall-share-swatches {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 6px;
+}
+.weread-wall-export-modal .weread-wall-share-swatch {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	padding: 4px 2px 6px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+.weread-wall-export-modal .weread-wall-share-swatch.is-selected {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+.weread-wall-share-chip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 1.4;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	font-weight: 800;
+}
+.weread-wall-share-custom {
+	display: flex;
+	gap: 16px;
+}
+.weread-wall-share-custom[hidden] {
+	display: none;
+}
+.weread-wall-share-custom label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+.weread-wall-share-custom input[type='color'] {
+	width: 32px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+	background: none;
+}
+.weread-wall-export-status {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall-export-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+/* Primary save spans the row; copy and vault share the next one. */
+.weread-wall-export-actions .weread-wall-export-action.mod-cta {
+	grid-column: 1 / -1;
+}
+.weread-wall-export-modal .weread-wall-export-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	height: 34px;
+	padding: 0 10px;
+	white-space: nowrap;
+}
+.weread-wall-export-icon {
+	display: inline-flex;
+	flex: none;
+}
+.weread-wall-export-icon svg {
+	width: 16px;
+	height: 16px;
+}
+@media (max-width: 720px) {
+	.modal.weread-wall-export-shell {
+		height: auto;
+	}
+	.weread-wall-export-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.weread-wall-export-preview {
+		max-height: 55vh;
+	}
+}

@@ -17,6 +17,12 @@ function loadSettings() {
 			if (name === 'svelte/store') return stores;
 			if (name === 'obsidian') return { Platform: { isDesktopApp: false } };
 			if (name.endsWith('.njk')) return { default: 'synthetic template' };
+			if (name === './readingWall') {
+				// Pure share-option normalizer; settings depend on it for defaults.
+				const wall = { exports: {} };
+				new Function('module', 'exports', transformSync(readFileSync('src/readingWall.ts', 'utf8'), { loader: 'ts', format: 'cjs', target: 'es2020' }).code)(wall, wall.exports);
+				return wall.exports;
+			}
 			throw new Error(`Unexpected dependency: ${name}`);
 		},
 		module,

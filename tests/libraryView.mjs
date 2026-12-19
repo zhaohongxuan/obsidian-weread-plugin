@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { build, transformSync } from 'esbuild';
 
-const TABS = ['today', 'bookshelf', 'review', 'favorites', 'stats'];
+const TABS = ['today', 'bookshelf', 'review', 'favorites', 'stats', 'wall'];
 const chromeBin =
 	process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
@@ -67,7 +67,7 @@ test(
 						}));
 						builder.onResolve(
 							{
-								filter: /\/(?:journalHelpers|wereadJournal|wereadBookshelf|wereadReadingStats|wereadFavorites|wereadBookDetailPanel)$/
+								filter: /\/(?:journalHelpers|wereadJournal|wereadBookshelf|wereadReadingStats|wereadReadingWall|wereadFavorites|wereadBookDetailPanel)$/
 							},
 							({ path: filename }) => ({ path: filename, namespace: 'mock' })
 						);
@@ -86,7 +86,7 @@ test(
 											? 'export const journalId = value => String(value ?? "");'
 											: `
         class Panel { constructor(element) {this.contentEl = element;} async onOpen() {const inner = document.createElement('div'); inner.style.height = '1800px'; this.contentEl.append(inner);} async onClose() {this.contentEl.empty();} }
-        export {Panel as WereadJournalPanel, Panel as WereadBookshelfPanel, Panel as WereadReadingStatsPanel, Panel as WereadFavoritesPanel, Panel as WereadBookDetailPanel};
+        export {Panel as WereadJournalPanel, Panel as WereadBookshelfPanel, Panel as WereadReadingStatsPanel, Panel as WereadFavoritesPanel, Panel as WereadReadingWallPanel, Panel as WereadBookDetailPanel};
       `
 							})
 						);
@@ -336,6 +336,12 @@ function fixture({ initialTab = 'today', viewType, gates = {} } = {}) {
 			super(element, app, 'stats');
 		}
 	}
+	class WallPanel extends Panel {
+		constructor(element, app, bookshelf, openBook) {
+			super(element, app, 'wall');
+			this.openBook = openBook;
+		}
+	}
 	class FavoritesPanel extends Panel {
 		constructor(element, plugin) {
 			super(element, plugin.app, 'favorites');
@@ -377,6 +383,8 @@ function fixture({ initialTab = 'today', viewType, gates = {} } = {}) {
 		'./wereadBookshelf': { WereadBookshelfPanel: BookshelfPanel },
 		'./wereadReadingStats': { WereadReadingStatsPanel: StatsPanel },
 		'./wereadFavorites': { WereadFavoritesPanel: FavoritesPanel },
+		'./wereadReadingWall': { WereadReadingWallPanel: WallPanel },
+		'../readingWallCache': { ReadingWallProgressCache: class {} },
 		'./wereadBookDetailPanel': { WereadBookDetailPanel: DetailPanel },
 		'./wereadLibrary.css': {}
 	});
@@ -439,7 +447,7 @@ function fixture({ initialTab = 'today', viewType, gates = {} } = {}) {
 	};
 }
 
-test('all five tabs navigate within one leaf and lazily open each retained panel once', async () => {
+test('all six tabs navigate within one leaf and lazily open each retained panel once', async () => {
 	const f = fixture();
 	await f.view.onOpen();
 	assert.deepEqual([...f.created.keys()], ['today']);
@@ -459,6 +467,7 @@ test('all five tabs navigate within one leaf and lazily open each retained panel
 		'review',
 		'favorites',
 		'stats',
+		'wall',
 		'today',
 		'favorites',
 		'review',
@@ -546,10 +555,12 @@ test('keyboard arrows wrap and Home/End move selection and focus with roving tab
 	const f = fixture();
 	await f.view.onOpen();
 	for (const [from, key, to] of [
-		['today', 'ArrowLeft', 'stats'],
-		['stats', 'ArrowRight', 'today'],
-		['today', 'End', 'stats'],
-		['stats', 'Home', 'today'],
+		['today', 'ArrowLeft', 'wall'],
+		['wall', 'ArrowRight', 'today'],
+		['today', 'End', 'wall'],
+		['wall', 'Home', 'today'],
+		['favorites', 'ArrowRight', 'stats'],
+		['stats', 'ArrowRight', 'wall'],
 		['review', 'ArrowRight', 'favorites'],
 		['favorites', 'ArrowRight', 'stats'],
 		['today', 'ArrowRight', 'bookshelf']
@@ -574,12 +585,13 @@ test('closing unloads every visited child exactly once, including a pending pane
 	const pending = f.view.selectTab('review');
 	await f.view.selectTab('favorites');
 	await f.view.selectTab('stats');
+	await f.view.selectTab('wall');
 	await f.view.onClose();
 	await f.view.onClose();
 	gate.resolve();
 	await pending;
 	for (const tab of TABS) assert.equal(f.panel(tab).closes, 1);
-	assert.equal(f.calls.removeChild, 5);
+	assert.equal(f.calls.removeChild, 6);
 	assert.equal(f.view.children.length, 0);
 	assert.equal(f.contentEl.children.length, 0);
 	await f.view.selectTab('bookshelf');

@@ -35,7 +35,7 @@ export function quoteShareFilename(note: QuoteShareContent, template: QuoteShare
 	return `${QUOTE_SHARE_HEADING}-${title}-${Date.now()}-${template}.png`;
 }
 
-async function loadCover(url?: string): Promise<HTMLImageElement | undefined> {
+export async function loadCover(url?: string): Promise<HTMLImageElement | undefined> {
 	if (!url || !/^https?:\/\//i.test(url)) return;
 	let timeout: number | undefined;
 	let objectUrl: string | undefined;
@@ -65,7 +65,7 @@ async function loadCover(url?: string): Promise<HTMLImageElement | undefined> {
 	}
 }
 
-function pngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+export function pngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 	return new Promise((resolve, reject) => {
 		canvas.toBlob(
 			(blob) => (blob ? resolve(blob) : reject(new Error('无法生成 PNG 图片'))),

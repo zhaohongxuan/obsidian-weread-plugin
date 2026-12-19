@@ -42,7 +42,8 @@ const mocks = {
 	},
 	'./utils/dateUtil': {
 		formatTimestampToDate: (time) => new Date(time * 1000).toISOString().slice(0, 10)
-	}
+	},
+	'./wereadProtocol': { WereadAccessError: class WereadAccessError extends Error {} }
 };
 const { default: Service, getBookshelfCategory } = load('src/bookshelf.ts', mocks);
 const local = (id) => ({
@@ -306,7 +307,7 @@ function panelFixture(collection) {
 		searchKeyword: '',
 		sourceMode: 'bookshelf',
 		sortMode: 'title',
-		viewMode: 'list',
+		viewMode: 'cover',
 		getRecentValue: (book) => Date.parse(book.lastReadDate ?? '') || 0
 	});
 	return view;
@@ -330,9 +331,9 @@ test('folders and loose books share one grid while grouped books and hidden entr
 	assert.deepEqual(
 		grid.children.map((node) => node.options.cls),
 		[
-			'weread-bookshelf-card is-clickable',
+			'weread-bookshelf-cover-card',
 			'weread-bookshelf-folder-card',
-			'weread-bookshelf-card is-clickable'
+			'weread-bookshelf-cover-card'
 		]
 	);
 	assert.equal(

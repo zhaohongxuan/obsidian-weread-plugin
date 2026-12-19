@@ -1,4 +1,4 @@
-/** One Obsidian leaf owns five lazily mounted panels and a persistent tab bar. */
+/** One Obsidian leaf owns six lazily mounted panels and a persistent tab bar. */
 import {
 	ItemView,
 	Notice,
@@ -18,6 +18,8 @@ import { WereadBookshelfPanel } from './wereadBookshelf';
 import { WereadReadingStatsPanel } from './wereadReadingStats';
 import { WereadFavoritesPanel } from './wereadFavorites';
 import { WereadBookDetailPanel } from './wereadBookDetailPanel';
+import { WereadReadingWallPanel } from './wereadReadingWall';
+import { ReadingWallProgressCache } from '../readingWallCache';
 import type { WereadPanel, WereadTab } from './wereadPanel';
 import './wereadLibrary.css';
 
@@ -27,14 +29,16 @@ const TABS: readonly [WereadTab, string][] = [
 	['bookshelf', '书架'],
 	['review', '回顾'],
 	['favorites', '收藏'],
-	['stats', '统计']
+	['stats', '统计'],
+	['wall', '书墙']
 ];
 const TAB_ICONS: Readonly<Record<WereadTab, string>> = {
 	today: 'sun',
 	bookshelf: 'library',
 	review: 'history',
 	favorites: 'star',
-	stats: 'bar-chart-3'
+	stats: 'bar-chart-3',
+	wall: 'layout-grid'
 };
 const isTab = (value: unknown): value is WereadTab => TABS.some(([tab]) => tab === value);
 let instanceCount = 0;
@@ -234,13 +238,26 @@ export class WereadLibraryView extends ItemView {
 							)
 						: tab === 'stats'
 							? new WereadReadingStatsPanel(element, this.app, this.api, this.files)
-							: new WereadJournalPanel(
-									element,
-									this.plugin,
-									this.journal,
-									this.api,
-									tab
-								);
+							: tab === 'wall'
+								? new WereadReadingWallPanel(
+										element,
+										this.app,
+										this.bookshelf,
+										(selection) => this.openBookDetail(selection),
+										this.app.vault?.adapter
+											? new ReadingWallProgressCache(
+													this.app.vault.adapter,
+													this.plugin.manifest?.dir
+												)
+											: undefined
+									)
+								: new WereadJournalPanel(
+										element,
+										this.plugin,
+										this.journal,
+										this.api,
+										tab
+									);
 			this.addChild(panel);
 			// Publish before opening because subscriptions can synchronously navigate.
 			entry = { panel, element, opening: Promise.resolve() };
