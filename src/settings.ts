@@ -37,7 +37,8 @@ export type SyncMode = 'blacklist' | 'whitelist';
 export type ReadingOpenMode = 'TAB' | 'WINDOW';
 export type BookOpenMode = 'web' | 'app';
 export type BookshelfSortMode = 'recent' | 'title';
-export type BookshelfViewMode = 'list' | 'cover';
+/** `shelf` shows covers standing on skeuomorphic floating shelves. */
+export type BookshelfViewMode = 'list' | 'cover' | 'shelf';
 export type SyncStatusFilter = 'all' | 'remoteOnly' | 'synced' | 'localOnly';
 
 type LegacyWereadPluginSettings = Partial<WereadPluginSettings> & {

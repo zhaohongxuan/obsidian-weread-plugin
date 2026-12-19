@@ -23,7 +23,7 @@ export function moment(value){const d=new Date(value);return {isValid:()=>Number
 const settings = String.raw`
 const value={wereadApiKey:'synthetic-not-a-real-key',cookies:[],isCookieValid:false,bookshelfSourceMode:'bookshelf',bookshelfDefaultSyncStatusFilter:'all',bookshelfViewMode:'list',bookshelfSortMode:'title',bookshelfGroupByYear:false,bookshelfShowCoverTitle:true,saveArticleToggle:true,lastSyncTime:0,lastSyncBookCount:0};
 const listeners=new Set();
-export const settingsStore={subscribe(fn){listeners.add(fn);fn(value);return ()=>listeners.delete(fn);},listenerCount:()=>listeners.size,actions:{setBookshelfViewMode(mode){value.bookshelfViewMode=mode;}}};
+export const settingsStore={subscribe(fn){listeners.add(fn);fn(value);return ()=>listeners.delete(fn);},listenerCount:()=>listeners.size,current:()=>value,actions:{setBookshelfViewMode(mode){value.bookshelfViewMode=mode;}}};
 `;
 async function bundle() {
 	const output = await build({
@@ -131,9 +131,9 @@ const backFromFolder=()=>{const button=root.querySelector('.weread-bookshelf-fol
 window.bookshelfSmoke={assertions,errors,mount,
  header(){
   check(root.querySelector('.weread-bookshelf-toolbar')&&search().type==='search','Original toolbar and accessible search are retained');
-  check(actions().length===2,'Original toolbar retains exactly sync and sync-history icon actions');
-  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['refresh-ccw','history'],'Sync and history retain their original icon affordances');
-  check(actions().every(button=>button.textContent===''),'Sync and history retain icon-button presentation');
+  check(actions().length===3,'Toolbar has sync, sync-history and view-toggle icon actions');
+  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['refresh-ccw','history','list'],'Sync and history keep their icons; the view toggle shows the current list view');
+  check(actions().every(button=>button.textContent===''),'Toolbar actions keep icon-button presentation');
   check(syncAction().getAttribute('aria-label')?.includes('同步'),'Sync icon has an accessible action name');
   check(root.querySelectorAll('.weread-bookshelf-toolbar select').length===4,'One category dropdown is added alongside the original three');
   same([...control('genre').options].map(option=>option.textContent),['全部分类','小说','历史','哲学宗教','暂未获取分类'],'Category dropdown uses official primary categories and an honest unknown label');
@@ -159,6 +159,36 @@ window.bookshelfSmoke={assertions,errors,mount,
   check(!control('genre').multiple&&control('genre').getAttribute('aria-label')===labels.genre,'Category dropdown preserves native keyboard and accessible semantics at '+width);
  },
  resetScroll(){root.scrollTop=0;root.scrollLeft=0;},
+ async shelfView(width){
+  const toggle=()=>root.querySelector('.weread-bookshelf-view-toggle');
+  const icon=()=>toggle().querySelector('svg')?.getAttribute('data-icon');
+  const cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#3a6"/></svg>');
+  for(const entry of books)entry.cover=cover;
+  check(icon()==='list'&&toggle().getAttribute('aria-label')==='视图：列表（点击切换为纯封面）','View toggle names the current view and the next one');
+  toggle().click();check(icon()==='layout-grid'&&settingsStore.current().bookshelfViewMode==='cover','First click switches to 纯封面 and saves it');
+  toggle().click();check(icon()==='library'&&settingsStore.current().bookshelfViewMode==='shelf','Second click switches to 拟物书架 and saves it');
+  const grid=root.querySelector('.weread-bookshelf-grid');
+  check(grid.classList.contains('weread-bookshelf-shelf-mode'),'Shelf class is applied');
+  await new Promise(resolve=>setTimeout(resolve,100));
+  const measure=()=>{const shelf=root.querySelector('.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid, .weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid');
+   const css=getComputedStyle(grid);const slot=parseFloat(css.getPropertyValue('--shelf-slot'));const period=slot+parseFloat(css.getPropertyValue('--shelf-plank'));
+   const top=shelf.getBoundingClientRect().top;const items=[...shelf.children];
+   return {slot,period,shelf,items,top,off:items.filter(node=>{const r=node.getBoundingClientRect();const phase=(r.bottom-top)%period;return Math.abs(r.height-slot)>1||Math.abs(phase-slot)>1.5;}).length};};
+  let m=measure();
+  check(m.items.length>0&&m.off===0,'Every book and folder fills one slot and stands on a board at '+width);
+  check(m.items.some(node=>node.classList.contains('weread-bookshelf-folder-card'))&&m.items.some(node=>node.classList.contains('weread-bookshelf-cover-card')),'Folders and books share the shelf');
+  check(root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title').length===0||[...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title')].every(node=>getComputedStyle(node).display==='none'),'Shelf hides titles under covers so rows stay even');
+  const img=root.querySelector('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img');
+  check(img&&getComputedStyle(img).objectFit==='contain'&&Math.abs(img.getBoundingClientRect().height-m.slot)<1.5,'Covers keep their ratio inside the slot');
+  check(Math.abs((m.shelf.getBoundingClientRect().height)%m.period)<1.5||Math.abs((m.shelf.getBoundingClientRect().height%m.period)-m.period)<1.5,'Shelf ends on a whole board');
+  check(root.scrollWidth<=root.clientWidth+1,'Shelf view has no horizontal overflow at '+width);
+  openFolder('思考书单');m=measure();
+  check(m.items.length===3&&m.off===0,'Folder contents stay on shelves at '+width);
+  backFromFolder();
+  toggle().click();check(icon()==='list'&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&settingsStore.current().bookshelfViewMode==='list','Third click returns to the list view');
+  check(cards().length>0,'List view renders list cards again');
+  for(const entry of books)delete entry.cover;
+ },
  prepareKeyboard(){select('genre','all');control('genre').focus();check(document.activeElement===control('genre'),'Native category select accepts keyboard focus');},
  verifyTab(){check(document.activeElement instanceof HTMLSelectElement&&document.activeElement!==control('genre'),'Tab advances to another original native dropdown');},
  async close(){await panel.onClose();panel.unload();check(settingsStore.listenerCount()===0&&root.children.length===0,'Closing production panel unsubscribes and clears its DOM');},
@@ -267,6 +297,25 @@ test(
 		await finish(t, browser);
 	}
 );
+
+for (const width of [1100, 390]) {
+	test(
+		`skeuomorphic shelf view: icon toggle cycles views and books stand on shelves at ${width}px`,
+		{ skip: !chromeAvailable, timeout: 30000 },
+		async (t) => {
+			const browser = await setup(t, width);
+			await browser.evaluate(`bookshelfSmoke.shelfView(${width})`);
+			if (process.env.BOOKSHELF_FILTER_SCREENSHOTS) {
+				await mkdir(process.env.BOOKSHELF_FILTER_SCREENSHOTS, { recursive: true });
+				await browser.evaluate(`(() => { const t = document.querySelector('.weread-bookshelf-view-toggle'); t.click(); t.click(); })()`);
+				await browser.evaluate('new Promise((r) => setTimeout(r, 150))');
+				await browser.screenshot(path.join(process.env.BOOKSHELF_FILTER_SCREENSHOTS, `shelf-${width}.png`));
+			}
+			await browser.evaluate('bookshelfSmoke.close()');
+			await finish(t, browser);
+		}
+	);
+}
 
 test(
 	'production bookshelf category dropdown intersects original filters and retains unique folder members',

@@ -290,3 +290,141 @@
 .weread-bookshelf-more-btn:hover {
 	background: var(--background-modifier-hover);
 }
+
+/* ---------- 拟物书架视图 ----------
+   Reuses the cover cards. Every grid row is one fixed-height slot standing on a white
+   floating board; the background repeats every (slot + board) so boards stay under each
+   row however the grid wraps or how many batches have loaded. */
+.weread-bookshelf-shelf-mode {
+	--shelf-slot: 150px;
+	--shelf-plank: 18px;
+	--shelf-board: var(--background-primary, #ffffff);
+	--shelf-edge: color-mix(in srgb, var(--shelf-board) 86%, #000);
+	--shelf-shadow: rgba(0, 0, 0, 0.12);
+	padding: 20px 18px 4px;
+	border-radius: 18px;
+	background: color-mix(in srgb, var(--background-secondary, #f5f5f7) 70%, var(--background-primary, #fff));
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	grid-auto-rows: var(--shelf-slot);
+	column-gap: 18px;
+	row-gap: var(--shelf-plank);
+	align-items: end;
+	box-sizing: border-box;
+	padding: 0 12px var(--shelf-plank);
+	background: repeating-linear-gradient(
+		180deg,
+		transparent 0 var(--shelf-slot),
+		var(--shelf-board) var(--shelf-slot),
+		var(--shelf-board) calc(var(--shelf-slot) + 10px),
+		var(--shelf-edge) calc(var(--shelf-slot) + 10px),
+		var(--shelf-edge) calc(var(--shelf-slot) + 11px),
+		var(--shelf-shadow) calc(var(--shelf-slot) + 11px),
+		transparent calc(var(--shelf-slot) + var(--shelf-plank))
+	);
+}
+/* A book: fixed slot, the cover keeps its own ratio and stands on the board. */
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card,
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+	width: 100%;
+	height: var(--shelf-slot);
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	transition: transform 0.15s ease;
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card:hover,
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card:hover {
+	background: transparent;
+	transform: translateY(-3px);
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img,
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid .weread-bookshelf-cover-card-img {
+	width: 100%;
+	height: 100%;
+	aspect-ratio: auto;
+	object-fit: contain;
+	object-position: center bottom;
+	border-radius: 2px;
+	/* drop-shadow follows the painted cover, not the letterboxed box. */
+	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2));
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-card-cover-placeholder,
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid .weread-bookshelf-card-cover-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	height: 100%;
+	max-width: 100%;
+	aspect-ratio: 3 / 4;
+	border-radius: 2px;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.12),
+		0 6px 12px -4px rgba(0, 0, 0, 0.28);
+}
+/* Titles would make rows uneven; the card tooltip already names the book. */
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title {
+	display: none;
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-card-top-actions {
+	z-index: 2;
+}
+/* A folder is a box on the shelf: cover collage on top, name below, same slot height. */
+.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > button.weread-bookshelf-folder-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	width: 100%;
+	height: var(--shelf-slot);
+	min-width: 0;
+	padding: 6px 6px 5px;
+	border-radius: 6px 6px 2px 2px;
+	background: color-mix(in srgb, var(--shelf-board) 70%, var(--background-modifier-border, #ddd));
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.1),
+		0 6px 12px -4px rgba(0, 0, 0, 0.25);
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers {
+	flex: 1 1 auto;
+	min-height: 0;
+	aspect-ratio: auto;
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-folder-title {
+	-webkit-line-clamp: 1;
+	margin-top: 4px;
+	font-size: 12px;
+	text-align: center;
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-folder-caption {
+	display: none;
+}
+@container (max-width: 480px) {
+	.weread-bookshelf-shelf-mode {
+		--shelf-slot: 112px;
+		--shelf-plank: 14px;
+		padding: 14px 8px 2px;
+	}
+	.weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,
+	.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid {
+		grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+		column-gap: 10px;
+		padding: 0 6px var(--shelf-plank);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card {
+		transition: none;
+	}
+}

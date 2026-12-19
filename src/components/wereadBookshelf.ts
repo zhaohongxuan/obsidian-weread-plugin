@@ -55,7 +55,14 @@ type CategoryFilter = 'all' | 'book' | 'article';
 type SyncStatusFilter = 'all' | 'remoteOnly' | 'synced' | 'localOnly';
 type ReadingStatusFilter = 'all' | 'reading' | 'finished';
 type BookshelfSort = 'recent' | 'title';
-type BookshelfViewMode = 'list' | 'cover';
+type BookshelfViewMode = 'list' | 'cover' | 'shelf';
+
+/** View toggle order and presentation; the icon shows the current view. */
+const VIEW_MODES: readonly { mode: BookshelfViewMode; label: string; icon: string }[] = [
+	{ mode: 'list', label: '列表', icon: 'list' },
+	{ mode: 'cover', label: '纯封面', icon: 'layout-grid' },
+	{ mode: 'shelf', label: '拟物书架', icon: 'library' }
+];
 const UNKNOWN_YEAR_LABEL = '未知年份';
 const BOOKSHELF_PAGE_SIZE = 60;
 
@@ -148,6 +155,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private readingStatusFilter: ReadingStatusFilter = 'all';
 	private sortMode: BookshelfSort = 'recent';
 	private viewMode: BookshelfViewMode = get(settingsStore).bookshelfViewMode;
+	private updateViewButton?: () => void;
 	private groupByYear = true;
 	private loading = false;
 	private emptyStateEl: HTMLElement;
@@ -355,6 +363,32 @@ export class WereadBookshelfPanel extends WereadPanel {
 		});
 		setIcon(syncLogButton, 'history');
 
+		// One icon cycles 列表 → 纯封面 → 拟物书架; the choice is saved as the default view.
+		const viewButton = toolbarActions.createEl('button', {
+			cls: 'clickable-icon weread-bookshelf-icon-button weread-toolbar-icon-button weread-bookshelf-view-toggle'
+		});
+		const updateViewButton = () => {
+			const index = Math.max(
+				0,
+				VIEW_MODES.findIndex((entry) => entry.mode === this.viewMode)
+			);
+			const current = VIEW_MODES[index];
+			const next = VIEW_MODES[(index + 1) % VIEW_MODES.length];
+			setIcon(viewButton, current.icon);
+			viewButton.dataset.view = current.mode;
+			viewButton.setAttribute('aria-label', `视图：${current.label}（点击切换为${next.label}）`);
+			applyTooltip(viewButton, `视图：${current.label}（点击切换为${next.label}）`);
+		};
+		updateViewButton();
+		viewButton.onclick = () => {
+			const index = VIEW_MODES.findIndex((entry) => entry.mode === this.viewMode);
+			this.viewMode = VIEW_MODES[(index + 1) % VIEW_MODES.length].mode;
+			settingsStore.actions.setBookshelfViewMode(this.viewMode);
+			updateViewButton();
+			this.renderBooks();
+		};
+		this.updateViewButton = updateViewButton;
+
 		syncButton.onclick = async () => {
 			if (isSyncing) return;
 			const force = isAltPressed;
@@ -484,6 +518,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			this.shelfBooks = collection.books;
 			this.sortMode = settings.bookshelfSortMode;
 			this.viewMode = settings.bookshelfViewMode;
+			this.updateViewButton?.();
 			this.groupByYear = settings.bookshelfGroupByYear;
 			this.loading = false;
 			this.renderBooks();
@@ -614,6 +649,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 		const filteredBooks = this.getFilteredBooks();
 		this.gridEl.empty();
 		this.emptyStateEl.empty();
+		// Shelf mode reuses the cover cards; CSS stands them on floating shelves.
+		this.gridEl.classList.toggle('weread-bookshelf-shelf-mode', this.viewMode === 'shelf');
 
 		const settings = get(settingsStore);
 		this.renderSummaryCard(filteredBooks, settings);
@@ -628,7 +665,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			return;
 		}
 
-		if (this.viewMode === 'cover') {
+		if (this.viewMode !== 'list') {
 			const coverGrid = this.gridEl.createDiv({ cls: 'weread-bookshelf-cover-grid' });
 			this.renderBatched(filteredBooks, (book) => this.renderCoverCard(book, coverGrid), epoch);
 			return;
@@ -815,7 +852,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			items,
 			(item) => {
 				if (item.kind === 'book') {
-					if (this.viewMode === 'cover') this.renderCoverCard(item.book, folderGrid);
+					if (this.viewMode !== 'list') this.renderCoverCard(item.book, folderGrid);
 					else this.renderBookCard(item.book, folderGrid);
 					return;
 				}

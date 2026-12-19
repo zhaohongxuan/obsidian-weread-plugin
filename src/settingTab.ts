@@ -419,6 +419,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 				return dropdown
 					.addOption('list', '列表（封面+详情）')
 					.addOption('cover', '纯封面')
+					.addOption('shelf', '拟物书架')
 					.setValue(get(settingsStore).bookshelfViewMode)
 					.onChange((value: string) => {
 						settingsStore.actions.setBookshelfViewMode(value as BookshelfViewMode);
