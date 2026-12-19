@@ -132,7 +132,7 @@ export class Modal { constructor(app){this.app=app;this.modalEl=document.createE
   open(){document.body.append(this.modalEl);window.wallModal=this;this.onOpen();} close(){this.onClose();this.modalEl.remove();} }
 export class Notice { constructor(text){window.wallNotices.push(text);} }
 export const requestUrl = async () => { throw new Error('offline'); };
-export function setIcon(el){ el.textContent='↻'; }`;
+export function setIcon(el, name){ const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.dataset.icon = name; el.replaceChildren(svg); }`;
 const settingsMock = `export const settingsStore = { subscribe(fn){fn(window.wallSettings);return()=>{};},
   actions: { setReadingWallShare(p){ window.wallSettings = { ...window.wallSettings, readingWallShare: { ...(window.wallSettings.readingWallShare||{}), ...p } }; window.wallShareCalls.push(p); },
     async setQuoteShareUsername(v){ window.wallSettings = { ...window.wallSettings, quoteShareUsername: v }; } } };`;
@@ -528,15 +528,21 @@ test('share settings change exported image contents and persist', { skip: !chrom
 	assert.notEqual(await ready(), beforeColor, 'custom color re-renders the preview');
 	if (process.env.READING_WALL_SCREENSHOTS) await browser.screenshot(path.join(process.env.READING_WALL_SCREENSHOTS, 'export-modal.png'));
 	const state = await browser.evaluate(`({ calls: wallShareCalls, selected: document.querySelector('.weread-wall-share-swatch.is-selected')?.dataset.background,
-		nameDisabled: document.querySelector('.weread-wall-share-name input').disabled, name: document.querySelector('.weread-wall-share-name input').value })`);
+		nameInputs: document.querySelectorAll('.weread-wall-share-settings input[type="text"]').length,
+		username: document.querySelector('.weread-wall-share-settings').textContent.includes('小读者'),
+		actions: [...document.querySelectorAll('.weread-wall-export-action')].map((b) => {
+			const icon = b.querySelector('.weread-wall-export-icon'); const r = icon.getBoundingClientRect();
+			return { action: b.dataset.action, text: b.textContent.trim(), icon: r.width > 0 && icon.querySelector('svg')?.dataset.icon === b.dataset.action,
+				fits: b.scrollWidth <= b.clientWidth + 1 };
+		}) })`);
 	assert.deepEqual(state.calls, [{ showReadingTime: false }, { background: 'custom' }, { customBackground: '#203040' }]);
 	assert.equal(state.selected, 'custom');
-	assert.equal(state.name, '小读者', 'signature defaults to the shared share signature');
+	assert.equal(state.nameInputs, 0, 'share settings no longer show a signature input');
+	assert.equal(state.username, false, 'share settings do not display the username');
+	assert.deepEqual(state.actions.map((a) => [a.action, a.text]), [['download', '保存图片'], ['copy', '复制图片'], ['folder-down', '保存到笔记库']]);
+	assert(state.actions.every((a) => a.icon && a.fits), `every action shows an icon and fits: ${JSON.stringify(state.actions)}`);
 	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showSignature"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
-	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-share-name input').disabled`), true, 'signature input follows its toggle');
-	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showSignature"]'); box.checked = true; box.dispatchEvent(new Event('change')); const input = document.querySelector('.weread-wall-share-name input'); input.value = '新署名'; input.dispatchEvent(new Event('input')); })()`);
-	await browser.evaluate('new Promise((r) => setTimeout(r, 400))');
-	assert.equal(await browser.evaluate('wallSettings.quoteShareUsername'), '新署名', 'edited signature persists');
+	assert.deepEqual((await browser.evaluate('wallShareCalls')).at(-1), { showSignature: false }, 'signature toggle still works');
 	const geometry = await browser.evaluate(`(() => { const m = document.querySelector('.weread-wall-export-modal'); const mr = m.getBoundingClientRect(); const wide = [...m.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > mr.right + 1).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right) + '/' + Math.round(mr.right)).slice(0, 5); return { overflow: m.scrollWidth - m.clientWidth, wide }; })()`);
 	if (geometry.overflow > 1) console.log(JSON.stringify(geometry));
 	assert(geometry.overflow <= 1);

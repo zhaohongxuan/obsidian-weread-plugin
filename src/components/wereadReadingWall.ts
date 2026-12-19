@@ -572,10 +572,7 @@ export class WereadReadingWallExportModal extends Modal {
 	private coverImages?: Promise<Map<string, CanvasImageSource>>;
 	private options: ReadingWallShareOptions;
 	private signature: string;
-	private signatureTimer?: number;
-	private signatureDirty = false;
 	private swatches: HTMLButtonElement[] = [];
-	private signatureInput?: HTMLInputElement;
 	private customRow?: HTMLElement;
 	private customChip?: HTMLElement;
 	private colorTimer?: number;
@@ -608,15 +605,20 @@ export class WereadReadingWallExportModal extends Modal {
 			attr: { role: 'status' }
 		});
 		const actions = side.createDiv({ cls: 'weread-wall-export-actions' });
-		const add = (text: string, action: () => void, cls = ''): void => {
-			const button = actions.createEl('button', { text, cls, attr: { type: 'button' } });
+		const add = (text: string, icon: string, action: () => void, cls = ''): void => {
+			const button = actions.createEl('button', {
+				cls: `weread-wall-export-action ${cls}`.trim(),
+				attr: { type: 'button', 'data-action': icon }
+			});
+			setIcon(button.createSpan({ cls: 'weread-wall-export-icon', attr: { 'aria-hidden': 'true' } }), icon);
+			button.createSpan({ text });
 			button.disabled = true;
 			button.onclick = action;
 			this.buttons.push(button);
 		};
-		add('保存图片', () => this.saveLocal(), 'mod-cta');
-		add('复制图片', () => void this.copyImage());
-		add('保存到笔记库', () => void this.saveToVault());
+		add('保存图片', 'download', () => this.saveLocal(), 'mod-cta');
+		add('复制图片', 'copy', () => void this.copyImage());
+		add('保存到笔记库', 'folder-down', () => void this.saveToVault());
 		this.coverImages = this.loadCovers();
 		void this.build();
 	}
@@ -636,28 +638,6 @@ export class WereadReadingWallExportModal extends Modal {
 		};
 		toggle('showReadingTime', '显示阅读时长');
 		toggle('showSignature', '显示署名');
-		const name = root.createEl('label', { cls: 'weread-wall-share-name' });
-		this.signatureInput = name.createEl('input', {
-			attr: {
-				type: 'text',
-				placeholder: '填写署名',
-				'aria-label': '署名',
-				maxlength: '40'
-			}
-		});
-		this.signatureInput.value = this.signature;
-		this.signatureInput.disabled = !this.options.showSignature;
-		this.signatureInput.oninput = () => {
-			this.signature = this.signatureInput?.value ?? '';
-			this.signatureDirty = true;
-			window.clearTimeout(this.signatureTimer);
-			this.signatureTimer = window.setTimeout(() => {
-				this.signatureTimer = undefined;
-				void this.persistSignature();
-				void this.build();
-			}, 250);
-		};
-		name.createEl('small', { text: '与分享卡片共用；留空使用微信读书用户名' });
 		toggle('showBrand', '显示 OBSIDIAN WEREAD 标识');
 		root.createEl('h4', { text: '背景' });
 		const swatches = root.createDiv({
@@ -719,7 +699,6 @@ export class WereadReadingWallExportModal extends Modal {
 			button.classList.toggle('is-selected', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
-		if (this.signatureInput) this.signatureInput.disabled = !this.options.showSignature;
 		if (this.customRow) this.customRow.hidden = this.options.background !== 'custom';
 		this.paintCustomChip();
 	}
@@ -733,16 +712,6 @@ export class WereadReadingWallExportModal extends Modal {
 		}
 		this.syncSwatches();
 		void this.build();
-	}
-
-	private async persistSignature(): Promise<void> {
-		if (!this.signatureDirty) return;
-		this.signatureDirty = false;
-		try {
-			await settingsStore.actions.setQuoteShareUsername(this.signature);
-		} catch {
-			new Notice('分享署名保存失败，请重试');
-		}
 	}
 
 	private setButtons(): void {
@@ -883,9 +852,7 @@ export class WereadReadingWallExportModal extends Modal {
 	}
 
 	onClose(): void {
-		window.clearTimeout(this.signatureTimer);
 		window.clearTimeout(this.colorTimer);
-		void this.persistSignature();
 		this.closed = true;
 		this.generation += 1;
 		if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);

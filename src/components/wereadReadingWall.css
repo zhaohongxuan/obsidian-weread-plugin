@@ -594,20 +594,6 @@
 	gap: 8px;
 	cursor: pointer;
 }
-.weread-wall-share-name {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	padding-left: 24px;
-}
-.weread-wall-share-name input {
-	box-sizing: border-box;
-	width: 100%;
-}
-.weread-wall-share-name small {
-	color: var(--text-faint);
-	font-size: 11px;
-}
 .weread-wall-share-swatches {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -669,9 +655,31 @@
 	font-size: var(--font-ui-small);
 }
 .weread-wall-export-actions {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 8px;
+}
+/* Primary save spans the row; copy and vault share the next one. */
+.weread-wall-export-actions .weread-wall-export-action.mod-cta {
+	grid-column: 1 / -1;
+}
+.weread-wall-export-modal .weread-wall-export-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	height: 34px;
+	padding: 0 10px;
+	white-space: nowrap;
+}
+.weread-wall-export-icon {
+	display: inline-flex;
+	flex: none;
+}
+.weread-wall-export-icon svg {
+	width: 16px;
+	height: 16px;
 }
 @media (max-width: 720px) {
 	.weread-wall-export-layout {
