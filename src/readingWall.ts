@@ -14,10 +14,6 @@ export function resolveReadingWallTemplate(value: unknown): ReadingWallTemplate 
 		: DEFAULT_READING_WALL_TEMPLATE;
 }
 
-/** `finished`: only books finished in the year; `read`: also books last read in the year. */
-export type ReadingWallScope = 'finished' | 'read';
-export type ReadingWallStatus = 'finished' | 'reading' | 'revisited';
-
 export interface ReadingWallSource {
 	bookId: string;
 	title: string;
@@ -38,10 +34,9 @@ export interface ReadingWallBook {
 	author: string;
 	cover?: string;
 	category?: string;
-	status: ReadingWallStatus;
-	/** 0-11, local time. */
+	/** 0-11, local time of the finish. */
 	month: number;
-	/** Seconds of the event that places the book in the year (finish or last read). */
+	/** Finish time in seconds. */
 	time: number;
 	/** Total seconds spent on the book; 0 when unknown. */
 	readingTime: number;
@@ -49,7 +44,6 @@ export interface ReadingWallBook {
 
 export interface ReadingWallSummary {
 	count: number;
-	finished: number;
 	readingTime: number;
 	topCategory?: string;
 }
@@ -63,68 +57,59 @@ function eligible(book: ReadingWallSource): boolean {
 	return book.remoteExists && !book.isArticle;
 }
 
-/** Years that can contain wall entries, newest first; always includes the current year. */
+const finishOf = (book: ReadingWallSource): number =>
+	book.progress.state === 'loaded' ? positive(book.progress.finishedDate) : 0;
+
+/**
+ * Years offered in the selector, newest first; always includes the current year.
+ * Known finish years are exact. Before progress loads, a finished book's last read
+ * year is an upper bound of its finish year, so that year is offered too.
+ */
 export function readingWallYears(books: ReadingWallSource[], now = new Date()): number[] {
 	const years = new Set<number>([now.getFullYear()]);
 	for (const book of books) {
-		if (!eligible(book)) continue;
-		const last = positive(book.lastReadTime);
-		if (last) years.add(yearOf(last));
-		const finish = positive(book.progress.finishedDate);
+		if (!eligible(book) || book.finished === false) continue;
+		const finish = finishOf(book);
 		if (finish) years.add(yearOf(finish));
+		else if (book.progress.state !== 'loaded') {
+			const last = positive(book.lastReadTime);
+			if (last) years.add(yearOf(last));
+		}
 	}
 	return [...years].sort((a, b) => b - a);
 }
 
 /**
- * Books whose progress can decide membership in `year`. A book finished in the year
- * was last read in that year or later; unfinished books count only by last read time.
+ * Books whose progress must load to decide membership in `year`: possibly finished
+ * (shelf flag not false) and last read in that year or later, since a book cannot be
+ * finished after it was last read.
  */
 export function readingWallCandidates(books: ReadingWallSource[], year: number): string[] {
 	return books
 		.filter((book) => {
-			if (!eligible(book)) return false;
+			if (!eligible(book) || book.finished === false) return false;
 			const last = positive(book.lastReadTime);
-			if (!last) return false;
-			const lastYear = yearOf(last);
-			return lastYear === year || (book.finished !== false && lastYear > year);
+			return last > 0 && yearOf(last) >= year;
 		})
 		.map((book) => book.bookId);
 }
 
-export function readingWallBooks(
-	books: ReadingWallSource[],
-	year: number,
-	scope: ReadingWallScope
-): ReadingWallBook[] {
+/** Only books with a loaded finish timestamp in `year`, ordered by that finish time. */
+export function readingWallBooks(books: ReadingWallSource[], year: number): ReadingWallBook[] {
 	const result: ReadingWallBook[] = [];
 	for (const book of books) {
 		if (!eligible(book)) continue;
-		const loaded = book.progress.state === 'loaded';
-		const finish = loaded ? positive(book.progress.finishedDate) : 0;
-		const last = positive(book.lastReadTime);
-		let status: ReadingWallStatus;
-		let time: number;
-		if (finish && yearOf(finish) === year) {
-			status = 'finished';
-			time = finish;
-		} else if (last && yearOf(last) === year) {
-			time = last;
-			// Without a finish timestamp, the shelf flag is the best available evidence.
-			if (!finish && book.finished === true) status = 'finished';
-			else status = finish ? 'revisited' : 'reading';
-		} else continue;
-		if (scope === 'finished' && status !== 'finished') continue;
+		const finish = finishOf(book);
+		if (!finish || yearOf(finish) !== year) continue;
 		result.push({
 			bookId: book.bookId,
 			title: book.title,
 			author: book.author,
 			cover: book.cover,
 			category: book.category,
-			status,
-			month: monthOf(time),
-			time,
-			readingTime: loaded ? positive(book.progress.readingTime) : 0
+			month: monthOf(finish),
+			time: finish,
+			readingTime: positive(book.progress.readingTime)
 		});
 	}
 	return result.sort((a, b) => a.time - b.time || a.title.localeCompare(b.title, 'zh'));
@@ -133,10 +118,8 @@ export function readingWallBooks(
 export function readingWallSummary(books: ReadingWallBook[]): ReadingWallSummary {
 	const categories = new Map<string, number>();
 	let readingTime = 0;
-	let finished = 0;
 	for (const book of books) {
 		readingTime += book.readingTime;
-		if (book.status === 'finished') finished += 1;
 		if (book.category) categories.set(book.category, (categories.get(book.category) ?? 0) + 1);
 	}
 	let topCategory: string | undefined;
@@ -147,7 +130,7 @@ export function readingWallSummary(books: ReadingWallBook[]): ReadingWallSummary
 			topCategory = category;
 		}
 	}
-	return { count: books.length, finished, readingTime, topCategory };
+	return { count: books.length, readingTime, topCategory };
 }
 
 export function readingWallMonths(books: ReadingWallBook[]): ReadingWallBook[][] {
@@ -234,13 +217,21 @@ export function formatReadingHours(seconds: number): string {
 	return `${hours >= 100 ? Math.round(hours) : Math.round(hours * 10) / 10} 小时`;
 }
 
+/** Compact corner badge: “32h”, “2.5h”, “45分”. */
+export function formatBadgeHours(seconds: number): string {
+	if (seconds <= 0) return '—';
+	if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))}分`;
+	const hours = seconds / 3600;
+	return `${hours >= 10 ? Math.round(hours) : Math.round(hours * 10) / 10}h`;
+}
+
 export function formatTotalHours(seconds: number): string {
 	return String(Math.round(seconds / 3600));
 }
 
 export function statusLabel(book: ReadingWallBook): string {
-	if (book.status === 'finished') return `${book.month + 1}月读完`;
-	return book.status === 'revisited' ? `${book.month + 1}月重温` : '在读';
+	const date = new Date(book.time * 1000);
+	return `${date.getMonth() + 1}月${date.getDate()}日读完`;
 }
 
 /** Stable pastel-ish fallback colors for covers that fail to load. */

@@ -39,7 +39,7 @@ const loaded = (finish, readingTime = 3600) => ({
 	readingTime
 });
 
-test('year attribution uses finish time, then last read time with status', () => {
+test('only books with a finish time in the year appear, placed by finish time', () => {
 	const books = [
 		book('a', { progress: loaded(sec(2026, 3, 5)), lastReadTime: sec(2026, 9, 1) }),
 		book('b', { progress: loaded(sec(2025, 12, 30)), lastReadTime: sec(2026, 2, 1) }),
@@ -47,41 +47,39 @@ test('year attribution uses finish time, then last read time with status', () =>
 		book('d', { progress: loaded(sec(2026, 1, 9)), lastReadTime: sec(2027, 1, 3) }),
 		book('e', { isArticle: true, progress: loaded(sec(2026, 4, 1)) }),
 		book('f', { remoteExists: false, progress: loaded(sec(2026, 4, 1)) }),
-		book('g', { lastReadTime: sec(2026, 7, 7) })
+		book('g', { lastReadTime: sec(2026, 7, 7) }),
+		book('h', { progress: loaded(0), lastReadTime: sec(2026, 8, 8) })
 	];
-	const read = wall.readingWallBooks(books, 2026, 'read');
 	assert.deepEqual(
-		read.map((entry) => [entry.bookId, entry.status, entry.month]),
+		wall.readingWallBooks(books, 2026).map((entry) => [entry.bookId, entry.month]),
 		[
-			['d', 'finished', 0],
-			['b', 'revisited', 1],
-			['a', 'finished', 2],
-			['g', 'finished', 6],
-			['c', 'reading', 10]
-		]
+			['d', 0],
+			['a', 2]
+		],
+		'last read time never places a book; unloaded or missing finish times are excluded'
 	);
-	assert.deepEqual(
-		wall.readingWallBooks(books, 2026, 'finished').map((entry) => entry.bookId),
-		['d', 'a', 'g']
-	);
-	assert.deepEqual(
-		wall.readingWallBooks(books, 2025, 'finished').map((entry) => entry.bookId),
-		['b']
-	);
-	assert.equal(read.find((entry) => entry.bookId === 'g').readingTime, 0, 'unloaded time is unknown');
+	assert.deepEqual(wall.readingWallBooks(books, 2025).map((entry) => entry.bookId), ['b']);
+	assert.equal(wall.statusLabel(wall.readingWallBooks(books, 2026)[1]), '3月5日读完');
 });
 
-test('candidates limit progress requests to books that can belong to the year', () => {
+test('candidates and years follow possible finish times', () => {
 	const books = [
-		book('this-year', { finished: false, lastReadTime: sec(2026, 2, 1) }),
-		book('later-finished', { lastReadTime: sec(2027, 2, 1) }),
-		book('later-unfinished', { finished: false, lastReadTime: sec(2027, 2, 1) }),
+		book('this-year', { lastReadTime: sec(2026, 2, 1) }),
+		book('later', { lastReadTime: sec(2027, 2, 1) }),
+		book('unfinished', { finished: false, lastReadTime: sec(2026, 2, 1) }),
 		book('older', { lastReadTime: sec(2024, 2, 1) }),
 		book('article', { isArticle: true }),
 		book('no-time', { lastReadTime: undefined })
 	];
-	assert.deepEqual(wall.readingWallCandidates(books, 2026), ['this-year', 'later-finished']);
+	assert.deepEqual(wall.readingWallCandidates(books, 2026), ['this-year', 'later']);
 	assert.deepEqual(wall.readingWallYears(books, new Date(2026, 5, 1)), [2027, 2026, 2024]);
+	books[1].progress = loaded(sec(2023, 5, 1));
+	books[3].progress = loaded(0);
+	assert.deepEqual(
+		wall.readingWallYears(books, new Date(2026, 5, 1)),
+		[2026, 2023],
+		'loaded finish years replace last-read guesses'
+	);
 });
 
 test('ranking, summary, poster packing and labels', () => {
@@ -91,7 +89,7 @@ test('ranking, summary, poster packing and labels', () => {
 			progress: loaded(sec(2026, (i % 12) + 1, 2), (i + 1) * 3600)
 		})
 	);
-	const list = wall.readingWallBooks(books, 2026, 'finished');
+	const list = wall.readingWallBooks(books, 2026);
 	assert.deepEqual(
 		wall.rankReadingWall(list, 3).map((entry) => entry.bookId),
 		['13', '12', '11']
@@ -197,7 +195,7 @@ async function setup(t, width) {
 		const books = titles.map((title, i) => ({ bookId: 'b' + i, title, author: '作者' + i, category: cats[i % cats.length],
 			isArticle: false, remoteExists: true, finished: i % 7 !== 3, lastReadTime: sec(i % 11, 20),
 			progress: { state: 'idle' } }));
-		books.push({ bookId: 'old', title: '旧书', author: '旧作者', isArticle: false, remoteExists: true, finished: false,
+		books.push({ bookId: 'old', title: '旧书', author: '旧作者', isArticle: false, remoteExists: true, finished: true,
 			lastReadTime: new Date(2024, 4, 1).getTime() / 1000, progress: { state: 'idle' } });
 		const progress = new Map();
 		window.wallOpened = [];
@@ -244,11 +242,11 @@ for (const width of [1100, 420]) {
 			year: document.querySelector('.weread-wall-year').value
 		})`);
 		assert.deepEqual(state.calls, ['bookshelf']);
-		assert.equal(state.loaded, TITLES.length, 'progress is requested only for candidate books');
+		assert.equal(state.loaded, TITLES.filter((_, i) => i % 7 !== 3).length, 'progress is requested only for possibly finished books of the year');
 		assert.equal(state.status, true, 'loading status hides when done');
 		assert.equal(state.months, 12);
 		assert.equal(state.year, '2026');
-		const finishedCount = Number(state.finished);
+		assert.equal(Number(state.finished), TITLES.filter((_, i) => i % 7 !== 3).length);
 		for (const template of ['calendar', 'poster', 'top10']) {
 			await browser.evaluate(`document.querySelector('[data-template="${template}"]').click()`);
 			const g = await browser.evaluate(geometry);
@@ -260,16 +258,12 @@ for (const width of [1100, 420]) {
 			if (template === 'top10') assert.equal(g.covers, 10);
 			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
 		}
-		await browser.evaluate(`document.querySelector('[data-scope="read"]').click()`);
+		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-scope]').length`), 0, 'no 读完/读过 toggle');
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
-		const readCount = Number(await browser.evaluate(`document.querySelector('.weread-wall-cal-num').textContent`));
-		assert(readCount > finishedCount, '读过 includes unfinished books');
-		assert(await browser.evaluate(`!!document.querySelector('.weread-wall-cover-badge')`), 'unfinished books are badged');
+		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), Number(state.finished));
 		await browser.evaluate(`document.querySelector('.weread-wall-cover').click()`);
 		assert.equal((await browser.evaluate('wallOpened')).length, 1, 'cover opens in-library book detail');
 		await browser.evaluate(`(() => { const s = document.querySelector('.weread-wall-year'); s.value = [...s.options].at(-1).value; s.dispatchEvent(new Event('change')); })()`);
-		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), 1, '2024 shows its unfinished book under 读过');
-		await browser.evaluate(`document.querySelector('[data-scope="finished"]').click()`);
 		const empty = await browser.evaluate(`document.querySelector('.weread-wall-empty')?.textContent ?? ''`);
 		assert.match(empty, /2024 年还没有读完的书/);
 		assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-export').disabled`), true);
@@ -284,8 +278,8 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 	const sizes = await browser.evaluate(`(async () => {
 		const result = {};
 		for (const template of ['calendar', 'poster', 'top10']) {
-			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026, 'finished');
-			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, scope: 'finished', books, summary: WallFixture.wall.readingWallSummary(books) });
+			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026);
+			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books) });
 			const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
 			let ink = 0; for (let i = 0; i < data.length; i += 4 * 97) if (data[i] !== data[0] || data[i + 1] !== data[1]) ink++;
 			result[template] = { width: canvas.width, height: canvas.height, ink, url: ${shots ? 'canvas.toDataURL()' : "''"} };
@@ -293,7 +287,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 		return result;
 	})()`);
 	for (const [template, size] of Object.entries(sizes)) {
-		assert.equal(size.width, 1080, template);
+		assert.equal(size.width, template === 'top10' ? 1600 : 1080, template);
 		assert(size.height > 800 && size.height < 16000, `${template} height ${size.height}`);
 		assert(size.ink > 500, `${template} paints content`);
 		if (shots) {
@@ -309,7 +303,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 			disabled: [...document.querySelectorAll('.weread-wall-export-actions button')].map((b) => b.disabled) });
 		else setTimeout(tick, 50); }; tick(); })`);
 	assert.equal(modal.img, true);
-	assert.match(modal.status, /1080 × \d+ · PNG/);
+	assert.match(modal.status, /1600 × \d+ · PNG/);
 	assert.deepEqual(modal.disabled, [false, false, false]);
 	await browser.evaluate('wallModal.close()');
 	assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-export-preview')`), false);

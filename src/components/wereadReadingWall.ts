@@ -7,6 +7,7 @@ import {
 	MONTH_LABELS,
 	READING_WALL_TEMPLATES,
 	fallbackColors,
+	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
 	posterLayout,
@@ -19,11 +20,10 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
-	type ReadingWallScope,
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from '../readingWall';
-import { READING_WALL_BRAND, renderReadingWallCanvas } from '../readingWallCanvas';
+import { LAUREL_LEAVES, READING_WALL_BRAND, renderReadingWallCanvas } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import { loadCover, pngBlob } from './wereadQuoteShare';
 import type { WereadBookSelection } from './wereadLibrary';
@@ -34,14 +34,35 @@ type CoverCache = Map<string, Promise<HTMLImageElement | undefined>>;
 const COVER_CONCURRENCY = 6;
 const RENDER_DELAY = 200;
 
-const scopeWord = (scope: ReadingWallScope): string => (scope === 'finished' ? '读完' : '读过');
+/** Gold laurel branch drawn as SVG so the panel and the PNG share one motif. */
+function laurel(mirror: boolean): SVGSVGElement {
+	const ns = 'http://www.w3.org/2000/svg';
+	const svg = activeDocument.createElementNS(ns, 'svg');
+	svg.setAttribute('viewBox', '0 0 60 120');
+	svg.setAttribute('aria-hidden', 'true');
+	svg.classList.add('weread-wall-laurel');
+	if (mirror) svg.classList.add('is-mirror');
+	const stem = activeDocument.createElementNS(ns, 'path');
+	stem.setAttribute('d', 'M44 10 Q8 62 44 114');
+	svg.append(stem);
+	for (const leaf of LAUREL_LEAVES) {
+		const ellipse = activeDocument.createElementNS(ns, 'ellipse');
+		ellipse.setAttribute('cx', String(leaf.x));
+		ellipse.setAttribute('cy', String(leaf.y));
+		ellipse.setAttribute('rx', '3.4');
+		ellipse.setAttribute('ry', '8.5');
+		ellipse.setAttribute('transform', `rotate(${leaf.angle} ${leaf.x} ${leaf.y})`);
+		svg.append(ellipse);
+	}
+	return svg;
+}
+
 
 export class WereadReadingWallPanel extends WereadPanel {
 	private books: ShelfBook[] = [];
 	private years: number[] = [];
 	private year = new Date().getFullYear();
 	private template: ReadingWallTemplate = 'calendar';
-	private scope: ReadingWallScope = 'finished';
 	private generation = 0;
 	private loading = false;
 	private progress = { done: 0, total: 0 };
@@ -51,7 +72,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private covers: CoverCache = new Map();
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
-	private scopeButtons: HTMLButtonElement[] = [];
 	private exportButton!: HTMLButtonElement;
 	private statusEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
@@ -93,24 +113,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 			};
 			this.templateButtons.push(button);
 		}
-		const scopes = toolbar.createDiv({
-			cls: 'weread-wall-seg',
-			attr: { role: 'group', 'aria-label': '统计范围' }
-		});
-		for (const [scope, label, hint] of [
-			['finished', '读完', '只看这一年读完的书'],
-			['read', '读过', '包括这一年读过但没读完的书']
-		] as const) {
-			const button = scopes.createEl('button', {
-				text: label,
-				attr: { type: 'button', 'data-scope': scope, title: hint }
-			});
-			button.onclick = () => {
-				this.scope = scope;
-				this.render();
-			};
-			this.scopeButtons.push(button);
-		}
 		toolbar.createDiv({ cls: 'weread-wall-spacer' });
 		const refresh = toolbar.createEl('button', {
 			cls: 'clickable-icon weread-wall-refresh',
@@ -140,7 +142,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
 		this.templateButtons = [];
-		this.scopeButtons = [];
 		this.contentEl.empty();
 	}
 
@@ -206,6 +207,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 			console.error('[weread plugin] 书墙阅读进度加载失败', error);
 		}
 		if (this.closed || generation !== this.generation) return;
+		// Loaded finish times can reveal earlier years and drop guessed ones.
+		this.years = readingWallYears(this.books);
+		if (!this.years.includes(this.year)) this.years = [...this.years, this.year].sort((x, y) => y - x);
 		this.loading = false;
 		window.clearTimeout(this.renderTimer);
 		this.render();
@@ -220,7 +224,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	}
 
 	private current(): { books: ReadingWallBook[]; summary: ReadingWallSummary } {
-		const books = readingWallBooks(this.books, this.year, this.scope);
+		const books = readingWallBooks(this.books, this.year);
 		return { books, summary: readingWallSummary(books) };
 	}
 
@@ -234,11 +238,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.yearSelect.disabled = !this.years.length;
 		for (const button of this.templateButtons) {
 			const selected = button.dataset.template === this.template;
-			button.classList.toggle('is-active', selected);
-			button.setAttribute('aria-pressed', String(selected));
-		}
-		for (const button of this.scopeButtons) {
-			const selected = button.dataset.scope === this.scope;
 			button.classList.toggle('is-active', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
@@ -265,10 +264,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 			if (this.loading) return;
 			const state = this.bodyEl.createDiv({
 				cls: 'weread-wall-empty',
-				text: `${this.year} 年还没有${scopeWord(this.scope)}的书`
+				text: `${this.year} 年还没有读完的书`
 			});
-			if (this.scope === 'finished')
-				state.createEl('small', { text: '可以切换到「读过」，看看这一年读过但还没读完的书' });
+			state.createEl('small', { text: '书墙只收录有读完时间的书' });
 			return;
 		}
 		if (this.template === 'poster') this.renderPoster(books, summary);
@@ -300,11 +298,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 			};
 			image.src = book.cover;
 		} else fallback();
-		if (book.status !== 'finished')
-			button.createSpan({
-				cls: 'weread-wall-cover-badge',
-				text: book.status === 'revisited' ? '重温' : '在读'
-			});
 		button.onclick = () => {
 			if (this.onOpenBookDetail)
 				void this.onOpenBookDetail({
@@ -316,28 +309,39 @@ export class WereadReadingWallPanel extends WereadPanel {
 		return button;
 	}
 
+	/** One card, one row per month: label on the left, covers wrapping on the right. */
 	private renderCalendar(books: ReadingWallBook[], summary: ReadingWallSummary): void {
 		const card = this.bodyEl.createDiv({ cls: 'weread-wall-calendar' });
 		const head = card.createDiv({ cls: 'weread-wall-cal-head' });
 		const title = head.createDiv({ cls: 'weread-wall-cal-title' });
 		title.createSpan({ cls: 'weread-wall-cal-year', text: String(this.year) });
 		title.createSpan({ cls: 'weread-wall-cal-sub', text: '年度书墙' });
-		const count = head.createDiv({ cls: 'weread-wall-cal-count' });
-		count.createSpan({ cls: 'weread-wall-cal-num', text: String(summary.count) });
-		count.createSpan({
-			cls: 'weread-wall-cal-unit',
-			text: `本${scopeWord(this.scope)} · 阅读 ${formatTotalHours(summary.readingTime)} 小时`
+		const count = head.createDiv({
+			cls: 'weread-wall-cal-count',
+			attr: {
+				title: `读完 ${summary.count} 本 · 阅读 ${formatTotalHours(summary.readingTime)} 小时`
+			}
 		});
-		const grid = card.createDiv({ cls: 'weread-wall-cal-grid' });
+		count.createSpan({ cls: 'weread-wall-cal-num', text: String(summary.count) });
+		count.createSpan({ cls: 'weread-wall-cal-unit', text: '本' });
+		const download = head.createEl('button', {
+			cls: 'clickable-icon weread-wall-cal-export',
+			attr: { type: 'button', 'aria-label': '导出图片', title: '导出图片' }
+		});
+		setIcon(download, 'download');
+		download.onclick = () => this.openExport();
+		const rows = card.createDiv({ cls: 'weread-wall-cal-rows' });
 		readingWallMonths(books).forEach((list, month) => {
-			const cell = grid.createDiv({
+			const row = rows.createDiv({
 				cls: `weread-wall-month${list.length ? '' : ' is-empty'}`,
 				attr: { 'data-month': String(month + 1) }
 			});
-			const label = cell.createDiv({ cls: 'weread-wall-month-head' });
+			const label = row.createDiv({ cls: 'weread-wall-month-head' });
 			label.createEl('b', { text: MONTH_LABELS[month] });
-			label.createSpan({ text: list.length ? `${list.length} 本` : '无' });
-			const strip = cell.createDiv({ cls: 'weread-wall-month-covers' });
+			if (list.length) label.createSpan({ text: String(list.length) });
+			const strip = row.createDiv({ cls: 'weread-wall-month-covers' });
+			if (!list.length)
+				strip.createSpan({ cls: 'weread-wall-month-none', text: `${MONTH_LABELS[month]} · 无` });
 			for (const book of list) this.cover(strip, book);
 		});
 	}
@@ -354,7 +358,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			item.createEl('b', { text: value });
 			item.createSpan({ text: label });
 		};
-		kpi(String(summary.count), `本${scopeWord(this.scope)}`);
+		kpi(String(summary.count), '本读完');
 		kpi(formatTotalHours(summary.readingTime), '小时');
 		if (summary.topCategory) kpi(summary.topCategory, '最常读');
 		const layout = posterLayout(books);
@@ -393,54 +397,43 @@ export class WereadReadingWallPanel extends WereadPanel {
 		foot.createSpan({ text: READING_WALL_BRAND });
 	}
 
+	/** Award-list layout: the first book large on the left, 2-10 in a three-column grid. */
 	private renderTop10(books: ReadingWallBook[], summary: ReadingWallSummary): void {
 		const ranked = rankReadingWall(books, 10);
 		const sheet = this.bodyEl.createDiv({ cls: 'weread-wall-top10' });
-		const head = sheet.createDiv({ cls: 'weread-wall-top10-head' });
-		head.createSpan({ cls: 'weread-wall-top10-kicker', text: `READING · ${this.year}` });
-		head.createSpan({ cls: 'weread-wall-top10-seal', text: '读', attr: { 'aria-hidden': 'true' } });
-		const title = topTitle(ranked.length);
-		sheet.createEl('h2', { cls: 'weread-wall-top10-title', text: title });
-		sheet.createEl('p', {
-			cls: 'weread-wall-top10-sub',
-			text: `这一年，陪我最久的${title.slice(2)}书`
-		});
+		sheet.createDiv({ cls: 'weread-wall-top10-logo', text: '读', attr: { 'aria-hidden': 'true' } });
+		const title = sheet.createDiv({ cls: 'weread-wall-top10-title' });
+		title.append(laurel(false));
+		const words = title.createDiv({ cls: 'weread-wall-top10-words' });
+		words.createDiv({ cls: 'weread-wall-top10-kicker', text: `微信读书 ${this.year}` });
+		words.createEl('h2', { text: `我的${topTitle(ranked.length)}` });
+		title.append(laurel(true));
+		const body = sheet.createDiv({ cls: 'weread-wall-top10-body' });
+		const meta = (book: ReadingWallBook): string =>
+			[book.author, book.category, statusLabel(book)].filter(Boolean).join(' / ');
+		const decorate = (cover: HTMLElement, book: ReadingWallBook, rank: number): void => {
+			cover.createSpan({ cls: 'weread-wall-top10-rank', text: String(rank) });
+			cover.createSpan({
+				cls: 'weread-wall-top10-score',
+				text: formatBadgeHours(book.readingTime),
+				attr: { title: `阅读时长 ${formatReadingHours(book.readingTime)}` }
+			});
+		};
 		const first = ranked[0];
-		const hero = sheet.createDiv({ cls: 'weread-wall-top10-hero' });
-		this.cover(hero, first, 'is-hero');
-		const info = hero.createDiv({ cls: 'weread-wall-top10-info' });
-		info.createDiv({ cls: 'weread-wall-top10-numeral', text: '01' });
-		info.createEl('h3', { text: first.title });
-		info.createEl('p', { text: first.author });
-		info.createEl('p', {
-			text: [first.category, statusLabel(first)].filter(Boolean).join(' · ')
-		});
-		const stat = info.createDiv({ cls: 'weread-wall-top10-stat' });
-		stat.createSpan({ text: '阅读时长' });
-		stat.createEl('b', { text: formatReadingHours(first.readingTime) });
-		const longest = Math.max(1, first.readingTime);
-		const list = sheet.createEl('ol', { cls: 'weread-wall-top10-list' });
+		const hero = body.createDiv({ cls: 'weread-wall-top10-first' });
+		decorate(this.cover(hero, first, 'is-hero'), first, 1);
+		hero.createEl('h3', { text: first.title });
+		hero.createEl('p', { text: meta(first) });
+		const grid = body.createDiv({ cls: 'weread-wall-top10-grid' });
 		ranked.slice(1).forEach((book, index) => {
-			const row = list.createEl('li', { cls: index < 2 ? 'is-podium' : '' });
-			row.createSpan({
-				cls: 'weread-wall-top10-rank',
-				text: String(index + 2).padStart(2, '0')
-			});
-			this.cover(row, book);
-			const body = row.createDiv({ cls: 'weread-wall-top10-body' });
-			const line = body.createDiv({ cls: 'weread-wall-top10-line' });
-			line.createEl('b', { text: book.title });
-			line.createSpan({ text: formatReadingHours(book.readingTime) });
-			body.createEl('p', {
-				text: [book.author, book.category, statusLabel(book)].filter(Boolean).join(' · ')
-			});
-			const bar = body.createDiv({ cls: 'weread-wall-top10-bar' });
-			bar.createDiv().style.width = `${Math.max(2, (100 * book.readingTime) / longest)}%`;
+			const item = grid.createDiv({ cls: 'weread-wall-top10-item' });
+			decorate(this.cover(item, book), book, index + 2);
+			const text = item.createDiv({ cls: 'weread-wall-top10-text' });
+			text.createEl('h4', { text: book.title });
+			text.createEl('p', { text: meta(book) });
 		});
 		const foot = sheet.createDiv({ cls: 'weread-wall-top10-foot' });
-		foot.createSpan({
-			text: `共${scopeWord(this.scope)} ${summary.count} 本 · 按阅读时长排序`
-		});
+		foot.createSpan({ text: `共读完 ${summary.count} 本 · 按阅读时长排序` });
 		foot.createSpan({ text: READING_WALL_BRAND });
 	}
 
@@ -449,7 +442,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		if (!books.length || this.loading) return;
 		new WereadReadingWallExportModal(
 			this.app,
-			{ template: this.template, year: this.year, scope: this.scope, books, summary },
+			{ template: this.template, year: this.year, books, summary },
 			this.covers
 		).open();
 	}
@@ -463,7 +456,6 @@ export function readingWallFilename(year: number, template: ReadingWallTemplate)
 type ExportInput = {
 	template: ReadingWallTemplate;
 	year: number;
-	scope: ReadingWallScope;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 };

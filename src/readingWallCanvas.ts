@@ -2,6 +2,7 @@
 import {
 	MONTH_LABELS,
 	fallbackColors,
+	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
 	posterLayout,
@@ -10,7 +11,6 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
-	type ReadingWallScope,
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from './readingWall';
@@ -24,7 +24,6 @@ const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
 export interface ReadingWallCanvasInput {
 	template: ReadingWallTemplate;
 	year: number;
-	scope: ReadingWallScope;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 	covers?: Map<string, CanvasImageSource>;
@@ -99,7 +98,8 @@ function drawCover(
 	y: number,
 	w: number,
 	h: number,
-	r = 6
+	r = 6,
+	titleTop = 0.12
 ): void {
 	ctx.save();
 	roundRect(ctx, x, y, w, h, r);
@@ -130,16 +130,16 @@ function drawCover(
 		font(ctx, size, 700, true);
 		ctx.textBaseline = 'top';
 		wrapLines(ctx, book.title, w * 0.8, 3).forEach((line, i) =>
-			ctx.fillText(line, x + w * 0.1, y + h * 0.12 + i * size * 1.3)
+			ctx.fillText(line, x + w * 0.1, y + h * titleTop + i * size * 1.3)
 		);
 	}
 	ctx.restore();
 }
 
-function canvasFor(height: number): [HTMLCanvasElement, Ctx] {
+function canvasFor(height: number, width = WIDTH): [HTMLCanvasElement, Ctx] {
 	if (height > MAX_HEIGHT) throw new Error('这一年的书太多，超出图片的安全尺寸，请改用其他模板。');
 	const canvas = createEl('canvas');
-	canvas.width = WIDTH;
+	canvas.width = width;
 	canvas.height = Math.ceil(height);
 	const ctx = canvas.getContext('2d');
 	if (!ctx) throw new Error('无法创建图片，请稍后重试。');
@@ -166,64 +166,68 @@ function text(
 	return width;
 }
 
-function scopeWord(scope: ReadingWallScope): string {
-	return scope === 'finished' ? '读完' : '读过';
-}
+
 
 // ---------- 月历墙 ----------
 function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const pad = 56;
-	const gap = 20;
-	const colW = (WIDTH - pad * 2 - gap * 2) / 3;
-	const cardPad = 18;
-	const coverW = 82;
-	const coverH = 112;
-	const coverGap = 10;
-	const perRow = Math.max(1, Math.floor((colW - cardPad * 2 + coverGap) / (coverW + coverGap)));
+	const outer = 48;
+	const pad = 44;
+	const cardW = WIDTH - outer * 2;
+	const labelW = 76;
+	const coverW = 96;
+	const coverH = 128;
+	const gap = 12;
+	const rowGap = 26;
+	const stripW = cardW - pad * 2 - labelW;
+	const perRow = Math.max(1, Math.floor((stripW + gap) / (coverW + gap)));
 	const months = readingWallMonths(input.books);
-	const cardHeight = (list: ReadingWallBook[]): number => {
-		const rows = Math.ceil(list.length / perRow);
-		return cardPad * 2 + 40 + (rows ? rows * (coverH + coverGap) - coverGap : 28);
-	};
-	const rowHeights = [0, 1, 2, 3].map((r) =>
-		Math.max(...[0, 1, 2].map((c) => cardHeight(months[r * 3 + c])))
+	const rowH = months.map((list) =>
+		list.length ? Math.ceil(list.length / perRow) * (coverH + gap) - gap : 30
 	);
-	const headerH = 150;
-	const footerH = 96;
-	const height = pad + headerH + rowHeights.reduce((a, b) => a + b, 0) + gap * 3 + footerH;
-	const [canvas, ctx] = canvasFor(height);
-	ctx.fillStyle = '#f6f4ef';
-	ctx.fillRect(0, 0, WIDTH, canvas.height);
+	const headH = 110;
+	const cardH = pad + headH + rowH.reduce((x, y) => x + y, 0) + rowGap * 11 + pad;
+	const [canvas, ctx] = canvasFor(outer + cardH + 90);
 	const ink = '#2b2a27';
 	const muted = '#8a867d';
 	const accent = '#2f6fd6';
-	const yearWidth = text(ctx, String(input.year), pad, pad, 72, ink, { weight: 800 });
-	text(ctx, '年度书墙', pad + yearWidth + 16, pad + 36, 30, muted);
-	text(ctx, `${scopeWord(input.scope)} · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, WIDTH - pad, pad + 48, 22, muted, { align: 'right' });
-	text(ctx, `${input.summary.count} 本`, WIDTH - pad, pad, 44, accent, { weight: 800, align: 'right' });
-	let y = pad + headerH;
-	for (let r = 0; r < 4; r++) {
-		for (let c = 0; c < 3; c++) {
-			const month = r * 3 + c;
-			const list = months[month];
-			const x = pad + c * (colW + gap);
-			roundRect(ctx, x, y, colW, rowHeights[r], 14);
-			ctx.fillStyle = list.length ? '#ffffff' : '#efede8';
-			ctx.fill();
-			text(ctx, MONTH_LABELS[month], x + cardPad, y + cardPad, 24, list.length ? ink : muted, { weight: 700 });
-			if (list.length) text(ctx, `${list.length} 本`, x + colW - cardPad, y + cardPad + 4, 18, muted, { align: 'right' });
-			else text(ctx, '无', x + cardPad, y + cardPad + 40, 18, '#b9b4aa');
-			list.forEach((book, i) => {
-				const cx = x + cardPad + (i % perRow) * (coverW + coverGap);
-				const cy = y + cardPad + 40 + Math.floor(i / perRow) * (coverH + coverGap);
-				drawCover(ctx, book, input.covers, cx, cy, coverW, coverH, 5);
-			});
-		}
-		y += rowHeights[r] + gap;
-	}
-	text(ctx, `按${input.scope === 'finished' ? '读完' : '阅读'}时间排列`, pad, canvas.height - 64, 18, muted);
+	ctx.fillStyle = '#f3f1ec';
+	ctx.fillRect(0, 0, WIDTH, canvas.height);
+	ctx.save();
+	ctx.shadowColor = 'rgba(0,0,0,0.08)';
+	ctx.shadowBlur = 30;
+	ctx.shadowOffsetY = 8;
+	roundRect(ctx, outer, outer, cardW, cardH, 24);
+	ctx.fillStyle = '#ffffff';
+	ctx.fill();
+	ctx.restore();
+	const left = outer + pad;
+	const right = outer + cardW - pad;
+	const top = outer + pad;
+	const yearW = text(ctx, String(input.year), left, top, 56, ink, { weight: 700 });
+	text(ctx, '年度书墙', left + yearW + 14, top + 24, 28, muted);
+	font(ctx, 22, 400);
+	const unitW = ctx.measureText('本').width;
+	text(ctx, '本', right, top + 22, 22, muted, { align: 'right' });
+	text(ctx, String(input.summary.count), right - unitW - 6, top + 6, 46, accent, {
+		weight: 700,
+		align: 'right'
+	});
+	let y = top + headH;
+	months.forEach((list, month) => {
+		text(ctx, MONTH_LABELS[month], left, y + 2, 24, ink, { weight: 700 });
+		if (list.length) text(ctx, String(list.length), left, y + 36, 19, muted);
+		else text(ctx, `${MONTH_LABELS[month]} · 无`, left + labelW, y + 4, 20, '#bdb8ad');
+		list.forEach((book, i) => {
+			const cx = left + labelW + (i % perRow) * (coverW + gap);
+			const cy = y + Math.floor(i / perRow) * (coverH + gap);
+			drawCover(ctx, book, input.covers, cx, cy, coverW, coverH, 6);
+		});
+		y += rowH[month] + rowGap;
+	});
+	const footY = canvas.height - 62;
+	text(ctx, `读完 ${input.summary.count} 本 · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, outer + 4, footY, 18, muted);
 	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, WIDTH - pad, canvas.height - 64, 16, muted, { align: 'right' });
+	text(ctx, READING_WALL_BRAND, WIDTH - outer, footY, 16, muted, { align: 'right' });
 	spacing(ctx, '0px');
 	return canvas;
 }
@@ -249,7 +253,7 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	text(ctx, 'MY READING YEAR', pad, pad + 150, 20, muted);
 	spacing(ctx, '0px');
 	const kpis: [string, string][] = [
-		[String(input.summary.count), `本${scopeWord(input.scope)}`],
+		[String(input.summary.count), '本读完'],
 		[formatTotalHours(input.summary.readingTime), '小时']
 	];
 	if (input.summary.topCategory) kpis.push([input.summary.topCategory, '最常读']);
@@ -302,94 +306,182 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 }
 
 // ---------- 年度十本 ----------
-export const TOP10_COLORS = {
-	paper: '#f4eee3',
-	ink: '#2a2520',
-	muted: '#8b8172',
-	accent: '#b8432f',
-	rule: '#ddd3c2'
-};
+/** Leaf positions in a 60x120 box; shared by the panel SVG and the PNG. */
+export const LAUREL_LEAVES = Array.from({ length: 8 }, (_, i) => {
+	const angle = -80 + i * 20;
+	const radians = (angle * Math.PI) / 180;
+	const x = Math.round((44 - Math.cos(radians) * 30) * 10) / 10;
+	const y = Math.round((62 + Math.sin(radians) * 48) * 10) / 10;
+	return { x, y, angle: angle + 70 };
+});
+export const TOP10_WIDTH = 1600;
+const GOLD = '#e3b866';
 
-function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const { paper, ink, muted, accent, rule } = TOP10_COLORS;
-	const pad = 72;
-	const ranked = rankReadingWall(input.books, 10);
-	const heroTop = 400;
-	const heroH = 420;
-	const rowH = 140;
-	const listTop = heroTop + heroH + 64;
-	const rows = Math.max(0, ranked.length - 1);
-	const height = listTop + rows * rowH + 150;
-	const [canvas, ctx] = canvasFor(height);
-	ctx.fillStyle = paper;
-	ctx.fillRect(0, 0, WIDTH, canvas.height);
-	spacing(ctx, '6px');
-	text(ctx, `READING · ${input.year}`, pad, pad + 8, 20, muted);
-	spacing(ctx, '0px');
-	ctx.fillStyle = accent;
-	roundRect(ctx, WIDTH - pad - 76, pad - 8, 76, 76, 8);
-	ctx.fill();
-	text(ctx, '读', WIDTH - pad - 38, pad + 8, 44, '#fbf3e6', { serif: true, weight: 700, align: 'center' });
-	const title = topTitle(ranked.length);
-	text(ctx, title, pad - 4, 150, 104, ink, { serif: true, weight: 900 });
-	text(ctx, `这一年，陪我最久的${title.slice(2)}书`, pad, 284, 30, muted, { serif: true });
-	ctx.fillStyle = rule;
-	ctx.fillRect(pad, 350, WIDTH - pad * 2, 2);
-	const first = ranked[0];
-	if (first) {
+function drawLaurel(ctx: Ctx, x: number, y: number, scale: number, mirror: boolean): void {
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.scale(mirror ? -scale : scale, scale);
+	ctx.strokeStyle = GOLD;
+	ctx.fillStyle = GOLD;
+	ctx.lineWidth = 1.6;
+	ctx.beginPath();
+	ctx.moveTo(44, 10);
+	ctx.quadraticCurveTo(8, 62, 44, 114);
+	ctx.stroke();
+	for (const leaf of LAUREL_LEAVES) {
 		ctx.save();
-		ctx.shadowColor = 'rgba(60,40,20,0.28)';
-		ctx.shadowBlur = 30;
-		ctx.shadowOffsetY = 14;
-		ctx.fillStyle = paper;
-		roundRect(ctx, pad, heroTop, 300, heroH, 8);
+		ctx.translate(leaf.x, leaf.y);
+		ctx.rotate((leaf.angle * Math.PI) / 180);
+		ctx.beginPath();
+		ctx.ellipse(0, 0, 3.4, 8.5, 0, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.restore();
-		drawCover(ctx, first, input.covers, pad, heroTop, 300, heroH, 8);
-		const x = pad + 300 + 56;
-		const max = WIDTH - pad - x;
-		font(ctx, 150, 700, true);
-		ctx.strokeStyle = accent;
-		ctx.lineWidth = 2;
-		ctx.strokeText('01', x, heroTop - 18);
-		font(ctx, 52, 800, true);
-		ctx.fillStyle = ink;
-		const lines = wrapLines(ctx, first.title, max, 2);
-		lines.forEach((line, i) => ctx.fillText(line, x, heroTop + 150 + i * 66));
-		let y = heroTop + 150 + lines.length * 66 + 10;
-		text(ctx, first.author, x, y, 26, muted, { max });
-		y += 42;
-		text(ctx, [first.category, statusLabel(first)].filter(Boolean).join(' · '), x, y, 24, muted, { max });
-		text(ctx, '阅读时长', x, heroTop + heroH - 92, 20, muted);
-		text(ctx, formatReadingHours(first.readingTime), x, heroTop + heroH - 62, 48, accent, { weight: 800 });
 	}
-	const longest = Math.max(1, first?.readingTime ?? 1);
-	ranked.slice(1).forEach((book, index) => {
-		const y = listTop + index * rowH;
-		const rank = String(index + 2).padStart(2, '0');
-		text(ctx, rank, pad, y + 22, 52, index < 2 ? accent : muted, { serif: true, weight: 700 });
-		drawCover(ctx, book, input.covers, pad + 92, y, 80, 112, 5);
-		const x = pad + 200;
-		const hours = formatReadingHours(book.readingTime);
-		font(ctx, 28, 700);
-		const hw = ctx.measureText(hours).width;
-		text(ctx, book.title, x, y + 6, 32, ink, { weight: 700, max: WIDTH - pad - x - hw - 32 });
-		text(ctx, hours, WIDTH - pad, y + 10, 28, ink, { weight: 700, align: 'right' });
-		text(ctx, [book.author, book.category, statusLabel(book)].filter(Boolean).join(' · '), x, y + 52, 22, muted, { max: WIDTH - pad - x });
-		const barW = WIDTH - pad - x;
-		roundRect(ctx, x, y + 96, barW, 8, 4);
-		ctx.fillStyle = rule;
-		ctx.fill();
-		roundRect(ctx, x, y + 96, Math.max(8, (barW * book.readingTime) / longest), 8, 4);
-		ctx.fillStyle = index < 2 ? accent : '#c98f7e';
-		ctx.fill();
+	ctx.restore();
+}
+
+/** Dark triangle with the rank in the top-left corner, score chip in the top-right. */
+function drawRankChips(
+	ctx: Ctx,
+	book: ReadingWallBook,
+	rank: number,
+	x: number,
+	y: number,
+	w: number,
+	big: boolean
+): void {
+	const size = big ? 86 : 58;
+	ctx.save();
+	ctx.beginPath();
+	ctx.moveTo(x, y);
+	ctx.lineTo(x + size, y);
+	ctx.lineTo(x, y + size);
+	ctx.closePath();
+	ctx.fillStyle = big ? GOLD : 'rgba(20,10,12,0.82)';
+	ctx.fill();
+	ctx.restore();
+	text(ctx, String(rank), x + (big ? 10 : 6), y + 2, big ? 40 : 28, big ? '#3a141a' : '#ffffff', {
+		weight: 600
 	});
-	const footY = canvas.height - 100;
-	ctx.fillStyle = rule;
-	ctx.fillRect(pad, footY, WIDTH - pad * 2, 2);
-	text(ctx, `共${scopeWord(input.scope)} ${input.summary.count} 本 · 按阅读时长排序`, pad, footY + 32, 20, muted);
+	const chip = formatBadgeHours(book.readingTime);
+	const fs = big ? 26 : 19;
+	font(ctx, fs, 800);
+	const cw = ctx.measureText(chip).width + (big ? 18 : 12);
+	const ch = fs + (big ? 12 : 8);
+	roundRect(ctx, x + w - cw - (big ? 12 : 6), y + (big ? 12 : 6), cw, ch, 5);
+	ctx.fillStyle = '#f2a531';
+	ctx.fill();
+	text(ctx, chip, x + w - cw - (big ? 12 : 6) + (big ? 9 : 6), y + (big ? 12 : 6) + (big ? 6 : 4), fs, '#2b1a05', { weight: 800 });
+}
+
+function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
+	const W = TOP10_WIDTH;
+	const ranked = rankReadingWall(input.books, 10);
+	const pad = 110;
+	const heroW = 330;
+	const heroH = Math.round(heroW * 1.38);
+	const gridX = pad + heroW + 90;
+	const cols = 3;
+	const colGap = 44;
+	const colW = (W - pad - gridX - colGap * (cols - 1)) / cols;
+	const coverW = 118;
+	const coverH = Math.round(coverW * 1.38);
+	const rowGap = 46;
+	const bodyY = 470;
+	const gridRows = Math.ceil(Math.max(0, ranked.length - 1) / cols);
+	const gridH = gridRows ? gridRows * (coverH + rowGap) - rowGap : 0;
+	const bodyH = Math.max(heroH + 150, gridH);
+	const [canvas, ctx] = canvasFor(bodyY + bodyH + 150, W);
+	const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+	bg.addColorStop(0, '#1a0b0e');
+	bg.addColorStop(0.25, '#3a141a');
+	bg.addColorStop(1, '#34121a');
+	ctx.fillStyle = bg;
+	ctx.fillRect(0, 0, W, canvas.height);
+	const glow = ctx.createRadialGradient(W * 0.82, 260, 40, W * 0.82, 260, 760);
+	glow.addColorStop(0, 'rgba(120,40,52,0.55)');
+	glow.addColorStop(1, 'rgba(120,40,52,0)');
+	ctx.fillStyle = glow;
+	ctx.fillRect(0, 0, W, canvas.height);
+	ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+	ctx.lineWidth = 110;
+	for (const [cx, cy, rx, ry] of [
+		[W * 0.95, 620, 620, 300],
+		[W * 0.05, canvas.height + 60, 520, 260]
+	]) {
+		ctx.beginPath();
+		ctx.ellipse(cx, cy, rx, ry, -0.2, 0, Math.PI * 2);
+		ctx.stroke();
+	}
+	const logo = ctx.createLinearGradient(W / 2 - 30, 50, W / 2 + 30, 110);
+	logo.addColorStop(0, '#f6d9a0');
+	logo.addColorStop(1, '#b98a46');
+	roundRect(ctx, W / 2 - 30, 50, 60, 60, 8);
+	ctx.fillStyle = logo;
+	ctx.fill();
+	text(ctx, '读', W / 2, 58, 38, '#3a141a', { serif: true, weight: 900, align: 'center' });
+	spacing(ctx, '18px');
+	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 196, 34, GOLD, { serif: true, align: 'center' });
+	spacing(ctx, '4px');
+	const titleText = `我的${topTitle(ranked.length)}`;
+	font(ctx, 76, 900, true);
+	const tw = ctx.measureText(titleText).width;
+	const titleGrad = ctx.createLinearGradient(0, 250, 0, 340);
+	titleGrad.addColorStop(0, '#fbe7b5');
+	titleGrad.addColorStop(0.6, '#d7a656');
+	titleGrad.addColorStop(1, '#b88437');
+	ctx.fillStyle = titleGrad;
+	ctx.textAlign = 'center';
+	ctx.fillText(titleText, W / 2 + 2, 252);
+	ctx.textAlign = 'left';
+	spacing(ctx, '0px');
+	drawLaurel(ctx, W / 2 - tw / 2 - 150, 168, 1.6, false);
+	drawLaurel(ctx, W / 2 + tw / 2 + 150, 168, 1.6, true);
+	const cream = '#f4e9e4';
+	const muted = '#c6b2ad';
+	const meta = (book: ReadingWallBook): string =>
+		[book.author, book.category, statusLabel(book)].filter(Boolean).join(' / ');
+	const first = ranked[0];
+	if (first) {
+		drawCover(ctx, first, input.covers, pad, bodyY, heroW, heroH, 8, 0.3);
+		roundRect(ctx, pad, bodyY, heroW, heroH, 8);
+		ctx.strokeStyle = GOLD;
+		ctx.lineWidth = 3;
+		ctx.stroke();
+		drawRankChips(ctx, first, 1, pad, bodyY, heroW, true);
+		font(ctx, 36, 700);
+		ctx.fillStyle = cream;
+		const lines = wrapLines(ctx, first.title, heroW, 2);
+		lines.forEach((line, i) => ctx.fillText(line, pad, bodyY + heroH + 34 + i * 46));
+		font(ctx, 24, 400);
+		ctx.fillStyle = muted;
+		wrapLines(ctx, meta(first), heroW, 2).forEach((line, i) =>
+			ctx.fillText(line, pad, bodyY + heroH + 46 + lines.length * 46 + i * 34)
+		);
+	}
+	const textW = colW - coverW - 22;
+	ranked.slice(1).forEach((book, index) => {
+		const x = gridX + (index % cols) * (colW + colGap);
+		const y = bodyY + Math.floor(index / cols) * (coverH + rowGap);
+		drawCover(ctx, book, input.covers, x, y, coverW, coverH, 6, 0.36);
+		drawRankChips(ctx, book, index + 2, x, y, coverW, false);
+		const tx = x + coverW + 22;
+		font(ctx, 28, 700);
+		ctx.fillStyle = cream;
+		const titleLines = wrapLines(ctx, book.title, textW, 2);
+		titleLines.forEach((line, i) => ctx.fillText(line, tx, y + 2 + i * 38));
+		font(ctx, 21, 400);
+		ctx.fillStyle = muted;
+		wrapLines(ctx, meta(book), textW, 3).forEach((line, i) =>
+			ctx.fillText(line, tx, y + 14 + titleLines.length * 38 + i * 31)
+		);
+	});
+	const footY = canvas.height - 92;
+	ctx.fillStyle = 'rgba(232,194,122,0.18)';
+	ctx.fillRect(pad, footY, W - pad * 2, 1);
+	text(ctx, `共读完 ${input.summary.count} 本 · 角标为阅读时长 · 按阅读时长排序`, pad, footY + 28, 20, '#a8908a');
 	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, WIDTH - pad, footY + 34, 16, muted, { align: 'right' });
+	text(ctx, READING_WALL_BRAND, W - pad, footY + 30, 17, '#a8908a', { align: 'right' });
 	spacing(ctx, '0px');
 	return canvas;
 }
