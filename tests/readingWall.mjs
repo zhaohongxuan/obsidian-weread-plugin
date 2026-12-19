@@ -86,6 +86,12 @@ test('all years: candidates, books, sections and labels', () => {
 	assert.equal(wall.statusLabel(list[1], true), '2026年3月5日读完');
 });
 
+test('sync blacklist hides books in blacklist mode only', () => {
+	assert.deepEqual([...wall.readingWallExcludedIds({ syncMode: 'blacklist', notesBlacklist: 'a, b\nc，d' })], ['a', 'b', 'c', 'd']);
+	assert.equal(wall.readingWallExcludedIds({ syncMode: 'whitelist', notesBlacklist: 'a' }).size, 0, 'whitelist mode does not hide books');
+	assert.equal(wall.readingWallExcludedIds({ syncMode: 'blacklist', notesBlacklist: '' }).size, 0);
+});
+
 test('candidates and years follow possible finish times', () => {
 	const books = [
 		book('this-year', { lastReadTime: sec(2026, 2, 1) }),
@@ -523,6 +529,25 @@ test('the wall is served from cache until refresh or expiry; a rejected key show
 	assert.deepEqual(result.expired.requested, ['u1'], 'after expiry only books without a finish time are re-checked');
 	assert.match(result.expired.warning, /拒绝了当前 API Key.*已显示目前读取到的书/);
 	assert(result.refreshed.calls > 1 && result.refreshed.collections >= 1, 'manual refresh hits the network');
+});
+
+test('blacklisted books disappear from the wall, its counts and the export', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const state = () => browser.evaluate(`({ ids: [...document.querySelectorAll('.weread-wall-cover')].map((c) => c.getAttribute('aria-label')),
+		count: Number(document.querySelector('.weread-wall-cal-num')?.textContent ?? 0) })`);
+	const before = await state();
+	const hidden = ['b0', 'b1'];
+	const titles = await browser.evaluate(`${JSON.stringify(hidden)}.map((id) => panel.books.find((b) => b.bookId === id).title)`);
+	await browser.evaluate(`(() => { window.wallSettings = { ...window.wallSettings, syncMode: 'blacklist', notesBlacklist: '${hidden.join(',')}' };
+		document.querySelector('[data-template="top10"]').click(); document.querySelector('[data-template="calendar"]').click(); })()`);
+	const after = await state();
+	assert.equal(after.count, before.count - 2, 'count drops by the blacklisted books');
+	for (const title of titles) assert(!after.ids.some((label) => label.startsWith(title + ' ·')), `${title} is hidden`);
+	const exported = await browser.evaluate(`(() => { const { books } = panel.current(); return books.map((b) => b.bookId); })()`);
+	assert(!exported.some((id) => hidden.includes(id)), 'export input excludes blacklisted books');
+	await browser.evaluate(`(() => { window.wallSettings = { ...window.wallSettings, syncMode: 'whitelist' };
+		document.querySelector('[data-template="top10"]').click(); document.querySelector('[data-template="calendar"]').click(); })()`);
+	assert.equal((await state()).count, before.count, 'whitelist mode shows every book again');
 });
 
 test('calendar export follows the chosen time order', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {

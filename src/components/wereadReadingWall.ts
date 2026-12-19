@@ -15,6 +15,7 @@ import {
 	readingWallBooks,
 	readingWallCandidates,
 	readingWallSections,
+	readingWallExcludedIds,
 	ORDER_LABELS,
 	type ReadingWallOrder,
 	readingWallYearLabel,
@@ -121,7 +122,18 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.contentEl.empty();
 		// The panel shows exactly what will be exported, so share changes re-render it.
 		let shareKey = '';
+		let filterKey = '';
 		this.unsubscribeSettings = settingsStore.subscribe((settings) => {
+			// Blacklist edits apply at once; newly visible books may need their progress.
+			const nextFilter = JSON.stringify([settings.syncMode, settings.notesBlacklist]);
+			if (nextFilter !== filterKey) {
+				const firstFilter = filterKey === '';
+				filterKey = nextFilter;
+				if (!firstFilter && this.bodyEl && this.books.length) {
+					void this.loadYear();
+					return;
+				}
+			}
 			const key = JSON.stringify([
 				settings.readingWallShare,
 				settings.quoteShareUsername,
@@ -252,7 +264,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			return;
 		}
 		if (force) {
-			const ids = readingWallCandidates(this.books, this.year);
+			const ids = readingWallCandidates(this.visibleBooks(), this.year);
 			for (const id of ids) this.bookshelf.clearProgressCache(id);
 			await this.progressCache?.forget(account, ids);
 			await this.progressCache?.rememberShelf(account, this.books);
@@ -265,7 +277,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	/** Progress requests only cover books that can belong to the selected year. */
 	private async loadYear(generation = ++this.generation): Promise<void> {
 		if (this.closed || this.error) return;
-		this.years = readingWallYears(this.books);
+		this.years = readingWallYears(this.visibleBooks());
 		if (this.year !== ALL_YEARS && !this.years.includes(this.year)) this.year = this.years[0];
 		// Cached progress is reused: finished books until a manual refresh, unfinished ones
 		// within the TTL. Expired unfinished entries are dropped so they are fetched again.
@@ -280,7 +292,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			book.progress = this.bookshelf.getProgress(book.bookId, book.progress);
 		// Local note fallbacks are 'loaded' but carry no finish timestamp; only a remote
 		// progress entry in the service cache counts as known.
-		const candidates = readingWallCandidates(this.books, this.year);
+		const candidates = readingWallCandidates(this.visibleBooks(), this.year);
 		const ids = candidates.filter((id) => this.bookshelf.getProgress(id).state !== 'loaded');
 		// Persist every candidate known in memory, including ones loaded earlier.
 		const persist = (): void => {
@@ -312,7 +324,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		persist();
 		if (this.closed || generation !== this.generation) return;
 		// Loaded finish times can reveal earlier years and drop guessed ones.
-		this.years = readingWallYears(this.books);
+		this.years = readingWallYears(this.visibleBooks());
 		const selected = this.year;
 		if (selected !== ALL_YEARS && !this.years.includes(selected))
 			this.years = [...this.years, selected].sort((x, y) => y - x);
@@ -340,6 +352,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.refreshButton.setAttribute('title', label);
 	}
 
+	/** Shelf books minus the sync blacklist (blacklist mode). */
+	private visibleBooks(): ReadingWallSource[] {
+		const excluded = readingWallExcludedIds(get(settingsStore));
+		return excluded.size ? this.books.filter((book) => !excluded.has(book.bookId)) : this.books;
+	}
+
 	private account(): string {
 		return readingWallAccountId(get(settingsStore));
 	}
@@ -353,7 +371,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	}
 
 	private current(): { books: ReadingWallBook[]; summary: ReadingWallSummary } {
-		const books = readingWallBooks(this.books, this.year);
+		const books = readingWallBooks(this.visibleBooks(), this.year);
 		return { books, summary: readingWallSummary(books) };
 	}
 

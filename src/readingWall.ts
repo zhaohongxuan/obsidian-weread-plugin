@@ -126,6 +126,23 @@ export function readingWallYears(books: ReadingWallSource[], now = new Date()): 
 	return [...years].sort((a, b) => b - a);
 }
 
+/**
+ * Book ids hidden from the wall: the note-sync blacklist, applied in blacklist mode as
+ * the bookshelf does. Whitelist mode only limits syncing and does not hide books here.
+ */
+export function readingWallExcludedIds(settings: {
+	syncMode?: string;
+	notesBlacklist?: string;
+}): Set<string> {
+	if (settings.syncMode !== 'blacklist' || !settings.notesBlacklist) return new Set();
+	return new Set(
+		settings.notesBlacklist
+			.split(/[,\n，]/)
+			.map((item) => item.trim())
+			.filter(Boolean)
+	);
+}
+
 /** A single year, or every year at once. */
 export type ReadingWallYear = number | 'all';
 export const ALL_YEARS = 'all';
