@@ -5,8 +5,8 @@ import {
 	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
-	heatColor,
-	posterTreemap,
+	POSTER_COVER_RATIO,
+	posterRows,
 	rankReadingWall,
 	readingWallMonths,
 	statusLabel,
@@ -240,10 +240,13 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 // ---------- 海报 ----------
 function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const pad = 60;
-	const gap = 6;
-	const layout = posterTreemap(input.books);
+	const gap = 14;
+	const layout = posterRows(input.books);
 	const mapW = WIDTH - pad * 2;
-	const mapH = Math.round(mapW * layout.aspect);
+	const rowHeights = layout.rows.map(
+		(row) => ((mapW - gap * (row.length - 1)) / row.length) * POSTER_COVER_RATIO
+	);
+	const mapH = rowHeights.reduce((a, b) => a + b, 0) + gap * Math.max(0, layout.rows.length - 1);
 	const headerH = 230;
 	const footerH = 120;
 	const [canvas, ctx] = canvasFor(pad + headerH + mapH + footerH);
@@ -269,48 +272,32 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		text(ctx, label, right, pad + 128, 18, muted, { align: 'right' });
 		right -= width + 44;
 	}
-	const mapY = pad + headerH;
-	for (const tile of layout.tiles) {
-		const x = pad + tile.x * mapW + gap / 2;
-		const y = mapY + tile.y * mapH + gap / 2;
-		const w = tile.w * mapW - gap;
-		const h = tile.h * mapH - gap;
-		if (w <= 0 || h <= 0) continue;
-		// The heat label already names the book; skip the typographic fallback title.
-		drawCover(ctx, tile.book, input.covers, x, y, w, h, 6, -1);
-		ctx.save();
-		roundRect(ctx, x, y, w, h, 6);
-		ctx.clip();
-		const labelled = w >= 90 && h >= 90;
-		const size = Math.max(15, Math.min(30, Math.round(Math.min(w, h) / 9)));
-		const bandH = labelled ? size * 2 + 22 : 8;
-		ctx.fillStyle = heatColor(tile.heat, 0.9);
-		ctx.fillRect(x, y + h - bandH, w, bandH);
-		ctx.restore();
-		if (labelled) {
-			text(ctx, tile.book.title, x + 10, y + h - bandH + 8, size, '#ffffff', { weight: 700, max: w - 20 });
-			text(ctx, formatReadingHours(tile.book.readingTime), x + 10, y + h - bandH + 12 + size, Math.round(size * 0.78), 'rgba(255,255,255,0.85)', { max: w - 20 });
-		}
-		if (tile.rank && w >= 90) {
-			const rank = `TOP ${tile.rank}`;
-			font(ctx, 20, 800);
-			const rw = ctx.measureText(rank).width + 24;
-			roundRect(ctx, x + 12, y + 12, rw, 34, 17);
-			ctx.fillStyle = gold;
-			ctx.fill();
-			text(ctx, rank, x + 24, y + 19, 20, '#151515', { weight: 800 });
-		}
-	}
+	let y = pad + headerH;
+	let rank = 0;
+	layout.rows.forEach((row, r) => {
+		const w = (mapW - gap * (row.length - 1)) / row.length;
+		const h = rowHeights[r];
+		row.forEach((book, i) => {
+			rank += 1;
+			const x = pad + i * (w + gap);
+			drawCover(ctx, book, input.covers, x, y, w, h, 8);
+			if (rank <= 3 && book.readingTime > 0) {
+				const label = `TOP ${rank}`;
+				const size = Math.max(16, Math.round(w / 14));
+				font(ctx, size, 800);
+				const lw = ctx.measureText(label).width + size * 1.2;
+				roundRect(ctx, x + 12, y + 12, lw, size * 1.7, size * 0.85);
+				ctx.fillStyle = gold;
+				ctx.fill();
+				text(ctx, label, x + 12 + size * 0.6, y + 12 + size * 0.35, size, '#151515', { weight: 800 });
+			}
+		});
+		y += h + gap;
+	});
 	const footY = canvas.height - footerH + 36;
 	ctx.fillStyle = '#2c2c2c';
 	ctx.fillRect(pad, footY, WIDTH - pad * 2, 1);
-	const longest = layout.tiles.find((tile) => tile.rank === 1)?.book;
-	const note = [
-		'面积 = 阅读时长，越红读得越久',
-		longest ? `年度最久《${longest.title}》${formatReadingHours(longest.readingTime)}` : '',
-		layout.hidden ? `另有 ${layout.hidden} 本未展示` : ''
-	].filter(Boolean).join('　');
-	text(ctx, note, pad, footY + 28, 18, muted, { max: WIDTH - pad * 2 - 260 });
+	if (layout.hidden) text(ctx, `另有 ${layout.hidden} 本未展示`, pad, footY + 28, 18, muted);
 	spacing(ctx, '3px');
 	text(ctx, READING_WALL_BRAND, WIDTH - pad, footY + 30, 16, muted, { align: 'right' });
 	spacing(ctx, '0px');

@@ -275,81 +275,30 @@
 	font-size: 11px;
 	letter-spacing: 1px;
 }
-/* Treemap: absolutely positioned tiles fill the whole rectangle, area = reading time. */
-.weread-wall-poster-map {
-	position: relative;
-	width: 100%;
-	margin-top: 24px;
-}
-.weread-wall-tile {
-	position: absolute;
-	box-sizing: border-box;
-	padding: 3px;
-	container-type: size;
-}
-.weread-wall .weread-wall-cover.is-tile {
-	width: 100%;
-	height: 100%;
-	aspect-ratio: auto;
-	border-radius: 6px;
-	box-shadow: none;
-}
-.weread-wall .weread-wall-cover.is-tile:hover {
-	transform: none;
-	filter: brightness(1.08);
-}
-.weread-wall-cover.is-tile .weread-wall-cover-title {
-	display: none;
-}
-.weread-wall-tile-label {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	left: 0;
+/* Rows of full covers: few large ones on top, more smaller ones below, every row full. */
+.weread-wall-poster-rows {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	padding: 6px 8px 7px;
-	background: var(--wall-heat);
-	color: #fff;
-	text-align: left;
+	gap: 10px;
+	margin-top: 24px;
 }
-.weread-wall-tile-label b,
-.weread-wall-tile-label span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.weread-wall-poster-row {
+	display: grid;
+	gap: 10px;
 }
-.weread-wall-tile-label b {
-	font-size: clamp(11px, 9cqmin, 18px);
-}
-.weread-wall-tile-label span {
-	font-size: clamp(10px, 7cqmin, 14px);
-	opacity: 0.85;
-}
-/* Small tiles keep only a heat strip so the cover stays readable. */
-@container (max-width: 84px), (max-height: 84px) {
-	.weread-wall-tile-label {
-		height: 5px;
-		padding: 0;
-	}
-	.weread-wall-tile-label > * {
-		display: none;
-	}
-	.weread-wall-tile .weread-wall-rank {
-		display: none;
-	}
+.weread-wall .weread-wall-cover.is-poster {
+	width: 100%;
+	aspect-ratio: 1 / 1.45;
+	border-radius: 6px;
 }
 .weread-wall-rank {
 	position: absolute;
 	top: 8px;
+	z-index: 1;
 	padding: 3px 8px;
 	border-radius: 999px;
 	font-size: 12px;
 	font-weight: 700;
-}
-.weread-wall-rank {
-	z-index: 1;
 	left: 8px;
 	background: #f2c879;
 	color: #151515;
@@ -373,8 +322,15 @@
 	.weread-wall-poster-head h2 {
 		font-size: 44px;
 	}
-	.weread-wall-tile {
-		padding: 2px;
+	.weread-wall-poster-rows,
+	.weread-wall-poster-row {
+		gap: 6px;
+	}
+	.weread-wall-poster .weread-wall-rank {
+		top: 4px;
+		left: 4px;
+		padding: 1px 5px;
+		font-size: 10px;
 	}
 }
 

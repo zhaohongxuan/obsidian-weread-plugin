@@ -98,26 +98,17 @@ test('ranking, summary, poster packing and labels', () => {
 	assert.equal(summary.count, 14);
 	assert.equal(summary.readingTime, 105 * 3600);
 	assert.equal(summary.topCategory, '历史');
-	const layout = wall.posterTreemap(list);
-	assert.equal(layout.tiles.length, 14);
-	const area = layout.tiles.reduce((sum, t) => sum + t.w * t.h, 0);
-	assert(Math.abs(area - 1) < 1e-9, 'treemap fills the whole poster');
-	for (const [i, a] of layout.tiles.entries()) {
-		assert(a.x >= -1e-9 && a.y >= -1e-9 && a.x + a.w <= 1 + 1e-9 && a.y + a.h <= 1 + 1e-9);
-		for (const b of layout.tiles.slice(i + 1)) {
-			const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-			const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-			assert(!(ox > 1e-9 && oy > 1e-9), 'tiles never overlap');
-		}
+	for (let n = 1; n <= 80; n++) {
+		const counts = wall.posterRowCounts(n);
+		assert.equal(counts.reduce((x, y) => x + y, 0), n, `rows hold exactly ${n} books`);
+		for (let i = 1; i < counts.length; i++) assert(counts[i] >= counts[i - 1], 'rows never shrink');
+		assert(Math.max(...counts) <= wall.POSTER_MAX_COLUMNS);
+		if (n >= 5) assert(counts.length >= 2 && counts.at(-1) - counts[0] <= 3, 'no lone last card');
 	}
-	const byId = new Map(layout.tiles.map((t) => [t.book.bookId, t]));
-	const ratio = (id) => byId.get(id).w * byId.get(id).h * layout.aspect;
-	assert(Math.abs(ratio('13') / ratio('6') - 14 / 7) < 1e-6, 'area is proportional to reading time');
-	assert.deepEqual(layout.tiles.filter((t) => t.rank).map((t) => [t.book.bookId, t.rank]), [['13', 1], ['12', 2], ['11', 3]]);
-	assert.equal(byId.get('13').heat, 1);
-	assert.equal(wall.posterTreemap(list, 5).hidden, 9);
-	assert.match(wall.heatColor(1), /^hsla\(0,/);
-	assert.match(wall.heatColor(0), /^hsla\(140,/);
+	assert.deepEqual(wall.posterRowCounts(19), [3, 4, 4, 4, 4]);
+	const layout = wall.posterRows(list);
+	assert.deepEqual(layout.rows[0].map((b) => b.bookId), ['13', '12', '11'], 'longest reads get the largest covers');
+	assert.equal(wall.posterRows(list, 5).hidden, 9);
 	assert.equal(wall.topTitle(10), '年度十本');
 	assert.equal(wall.topTitle(3), '年度三本');
 	assert.equal(wall.formatReadingHours(0), '—');
@@ -228,18 +219,17 @@ const geometry = `(() => {
 	const host = document.getElementById('host');
 	const covers = [...host.querySelectorAll('.weread-wall-cover')];
 	const overflow = host.scrollWidth - host.clientWidth;
-	const tiny = covers.filter((c) => { const r = c.getBoundingClientRect(); return c.classList.contains('is-tile') ? r.width < 20 || r.height < 20 : r.width < 30 || r.height < 40; }).length;
+	const tiny = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.width < 30 || r.height < 40; }).length;
 	const outside = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.right > host.getBoundingClientRect().right + 1 || r.left < -1; }).length;
-	// Treemap tiles must tile the map exactly: no overlaps and no uncovered area.
+	// Poster rows must end on an even edge: every row as wide as the first.
 	let badges = 0;
-	const map = host.querySelector('.weread-wall-poster-map');
-	if (map) {
-		const m = map.getBoundingClientRect();
-		const rects = [...map.querySelectorAll('.weread-wall-tile')].map((t) => t.getBoundingClientRect());
-		const covered = rects.reduce((sum, r) => sum + r.width * r.height, 0);
-		if (Math.abs(covered - m.width * m.height) > m.width * 2) badges++;
-		for (const [i, a] of rects.entries()) for (const b of rects.slice(i + 1))
-			if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) badges++;
+	const rows = [...host.querySelectorAll('.weread-wall-poster-row')];
+	for (const row of rows) {
+		const covers = [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect());
+		const first = rows[0].getBoundingClientRect();
+		const right = Math.max(...covers.map((r) => r.right)), left = Math.min(...covers.map((r) => r.left));
+		if (Math.abs(right - first.right) > 1 || Math.abs(left - first.left) > 1) badges++;
+		for (const r of covers) if (Math.abs(r.height / r.width - 1.45) > 0.02) badges++;
 	}
 	// Image covers must not paint a light background behind antialiased rounded corners.
 	const fringe = covers.filter((c) => c.classList.contains('has-image') && getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length;
@@ -272,10 +262,14 @@ for (const width of [1100, 420]) {
 			assert(g.overflow <= 1, `${template} has no horizontal overflow (${g.overflow})`);
 			assert.equal(g.tiny, 0, `${template} covers stay readable`);
 			assert.equal(g.outside, 0, `${template} covers stay inside the pane`);
-			assert.equal(g.badges, 0, `${template} treemap tiles fill the map without overlap`);
+			assert.equal(g.badges, 0, `${template} poster rows are full and covers keep their ratio`);
 			assert.equal(g.fringe, 0, `${template} image covers have no background fringe`);
 			assert.equal(g.logo, 0, 'no 读 logo');
 			if (template === 'top10') assert.equal(g.covers, 10);
+			if (template === 'poster') {
+				const ranks = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((r) => r.getBoundingClientRect().width > 20).map((r) => r.textContent)`);
+				assert.deepEqual(ranks, ['TOP 1', 'TOP 2', 'TOP 3'], 'poster TOP badges are visible');
+			}
 			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
 		}
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-scope]').length`), 0, 'no 读完/读过 toggle');

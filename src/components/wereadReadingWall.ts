@@ -10,8 +10,7 @@ import {
 	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
-	heatColor,
-	posterTreemap,
+	posterRows,
 	rankReadingWall,
 	readingWallBooks,
 	readingWallCandidates,
@@ -365,42 +364,24 @@ export class WereadReadingWallPanel extends WereadPanel {
 		kpi(String(summary.count), '本读完');
 		kpi(formatTotalHours(summary.readingTime), '小时');
 		if (summary.topCategory) kpi(summary.topCategory, '最常读');
-		const layout = posterTreemap(books);
-		const top = layout.tiles.filter((tile) => tile.rank).map((tile) => tile.book);
-		const grid = poster.createDiv({ cls: 'weread-wall-poster-map' });
-		grid.style.aspectRatio = `1 / ${layout.aspect}`;
-		const pct = (value: number): string => `${(value * 100).toFixed(3)}%`;
-		for (const tile of layout.tiles) {
-			const cell = grid.createDiv({ cls: 'weread-wall-tile' });
-			cell.style.left = pct(tile.x);
-			cell.style.top = pct(tile.y);
-			cell.style.width = pct(tile.w);
-			cell.style.height = pct(tile.h);
-			cell.style.setProperty('--wall-heat', heatColor(tile.heat, 0.88));
-			const button = this.cover(cell, tile.book, 'is-tile');
-			const label = button.createSpan({ cls: 'weread-wall-tile-label' });
-			label.createEl('b', { text: tile.book.title });
-			label.createSpan({ text: formatReadingHours(tile.book.readingTime) });
-			if (tile.rank)
-				button.createSpan({ cls: 'weread-wall-rank', text: `TOP ${tile.rank}` });
+		const layout = posterRows(books);
+		const wall = poster.createDiv({ cls: 'weread-wall-poster-rows' });
+		let rank = 0;
+		for (const row of layout.rows) {
+			const line = wall.createDiv({ cls: 'weread-wall-poster-row' });
+			line.style.gridTemplateColumns = `repeat(${row.length}, minmax(0, 1fr))`;
+			for (const book of row) {
+				rank += 1;
+				const button = this.cover(line, book, 'is-poster');
+				if (rank <= 3 && book.readingTime > 0)
+					button.createSpan({ cls: 'weread-wall-rank', text: `TOP ${rank}` });
+			}
 		}
 		const foot = poster.createDiv({ cls: 'weread-wall-poster-foot' });
-		const longest = top[0];
-		foot.createSpan({
-			text: [
-				'面积 = 阅读时长，越红读得越久',
-				longest
-					? `年度最久 · 《${longest.title}》 ${formatReadingHours(longest.readingTime)}`
-					: '',
-				layout.hidden ? `另有 ${layout.hidden} 本未展示` : ''
-			]
-				.filter(Boolean)
-				.join('　')
-		});
+		foot.createSpan({ text: layout.hidden ? `另有 ${layout.hidden} 本未展示` : '' });
 		foot.createSpan({ text: READING_WALL_BRAND });
 	}
 
-	/** Award-list layout: the first book large on the left, 2-10 in a three-column grid. */
 	private renderTop10(books: ReadingWallBook[], summary: ReadingWallSummary): void {
 		const ranked = rankReadingWall(books, 10);
 		const sheet = this.bodyEl.createDiv({ cls: 'weread-wall-top10' });
