@@ -503,26 +503,33 @@
 .weread-bookshelf-folder-face {
 	display: none;
 }
-/* A folder on the shelf: a back panel with a tab, up to three covers peeking out of the
-   opening, and a front face with the name and count, like a macOS folder. */
+/* A folder on the shelf is a white magazine box: up to three covers stand inside and show
+   their upper part above the box, staggered so each stays visible; the name and count are
+   printed on the box front, so no separate label or badge is needed. */
 .weread-bookshelf-shelf-mode {
-	--folder-back: #7fb6f0;
-	--folder-face-a: #a9d0f7;
-	--folder-face-b: #8cc0f4;
+	--box-face-a: #ffffff;
+	--box-face-b: #ececf0;
+	--box-inner-a: #cfcfd5;
+	--box-inner-b: #e9e9ed;
+	--box-ink: #3a3a3c;
+	--box-muted: #8e8e93;
 }
 .theme-dark .weread-bookshelf-shelf-mode {
-	--folder-back: #3f73ad;
-	--folder-face-a: #5d93cf;
-	--folder-face-b: #4b82bf;
+	--box-face-a: #5e5e64;
+	--box-face-b: #4c4c52;
+	--box-inner-a: #2c2c30;
+	--box-inner-b: #3e3e43;
+	--box-ink: #f2f2f4;
+	--box-muted: #b8b8be;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > button.weread-bookshelf-folder-card {
 	position: relative;
 	display: block;
 	justify-self: center;
 	align-self: end;
-	width: min(118px, 100%);
+	width: min(112px, 100%);
 	max-width: none;
-	height: calc(var(--shelf-slot) * 0.93);
+	height: var(--shelf-slot);
 	min-width: 0;
 	padding: 0;
 	overflow: visible;
@@ -538,27 +545,17 @@
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > button.weread-bookshelf-folder-card:hover {
 	transform: translateY(-3px);
 }
+/* The box opening: a darker trapezoid just above the front, behind the covers. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-back {
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 0;
+	bottom: calc(52% - 2px);
 	z-index: 0;
 	display: block;
-	height: 84%;
-	border-radius: 6px;
-	background: var(--folder-back);
-}
-/* The tab on the back panel's top-left. */
-.weread-bookshelf-shelf-mode .weread-bookshelf-folder-back::before {
-	content: '';
-	position: absolute;
-	top: -10px;
-	left: 0;
-	width: 40%;
-	height: 14px;
-	border-radius: 5px 5px 0 0;
-	background: var(--folder-back);
+	height: 12px;
+	background: linear-gradient(180deg, var(--box-inner-a), var(--box-inner-b));
+	clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers {
 	position: absolute;
@@ -579,41 +576,42 @@
 	transform: none;
 	box-shadow: none;
 }
-/* Covers stand inside the folder; only their tops show above the front face. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-cell {
 	position: absolute;
-	bottom: 26%;
-	/* Small enough that the back panel and its tab stay visible above the covers. */
-	width: 44%;
+	bottom: 30%;
+	width: 62%;
 	aspect-ratio: 2 / 3;
 	border-radius: 2px;
 	background: #e5e5ea;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
 	transform-origin: 50% 100%;
-	transition: transform 0.2s ease;
+	transition: translate 0.2s ease;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-cell:nth-child(1) {
-	left: 14%;
-	transform: rotate(-5deg);
+	left: 4%;
+	transform: rotate(-4deg);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-cell:nth-child(2) {
-	left: 28%;
+	left: 19%;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-cell:nth-child(3) {
-	left: 42%;
-	transform: rotate(5deg);
+	left: 34%;
+	transform: rotate(4deg);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-cell:nth-child(n + 4) {
 	display: none;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers[data-count='1'] .weread-bookshelf-folder-cell {
-	left: 28%;
+	left: 19%;
+}
+.weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers[data-count='2'] .weread-bookshelf-folder-cell:nth-child(1) {
+	left: 10%;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers[data-count='2'] .weread-bookshelf-folder-cell:nth-child(2) {
-	left: 38%;
+	left: 28%;
 	transform: rotate(4deg);
 }
-/* Hover pulls the covers up a little, as if lifting them out of the folder. */
+/* Hover lifts the covers a little out of the box. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-card:hover .weread-bookshelf-folder-cell {
 	translate: 0 -6px;
 }
@@ -636,38 +634,43 @@
 	bottom: 0;
 	z-index: 2;
 	display: flex;
-	align-items: flex-end;
+	flex-direction: column;
+	align-items: center;
 	justify-content: center;
-	gap: 4px;
-	height: 61%;
-	padding: 0 8px 10px;
+	gap: 3px;
+	height: 52%;
+	padding: 0 8px;
 	box-sizing: border-box;
-	border-radius: 5px 5px 6px 6px;
-	background: linear-gradient(180deg, var(--folder-face-a), var(--folder-face-b));
+	border-radius: 4px 4px 3px 3px;
+	background: linear-gradient(180deg, var(--box-face-a), var(--box-face-b));
 	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.6),
-		0 1px 1px rgba(0, 0, 0, 0.12),
+		inset 0 1px 0 rgba(255, 255, 255, 0.9),
+		0 1px 1px rgba(0, 0, 0, 0.14),
 		6px 10px 16px -6px rgba(0, 0, 0, 0.3);
-	color: #ffffff;
-	font-size: 13px;
-	font-weight: 600;
+	color: var(--box-ink);
 	line-height: 1.3;
-	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
 	white-space: nowrap;
 }
 .weread-bookshelf-folder-face-name {
-	min-width: 0;
+	max-width: 100%;
 	overflow: hidden;
+	font-size: 13px;
+	font-weight: 600;
 	text-overflow: ellipsis;
 }
 .weread-bookshelf-folder-face-count {
-	flex: none;
-	opacity: 0.9;
+	color: var(--box-muted);
+	font-size: 11px;
 }
 @container (max-width: 480px) {
 	.weread-bookshelf-shelf-mode .weread-bookshelf-folder-face {
-		padding: 0 6px 7px;
+		padding: 0 6px;
+	}
+	.weread-bookshelf-folder-face-name {
 		font-size: 11px;
+	}
+	.weread-bookshelf-folder-face-count {
+		font-size: 10px;
 	}
 	.weread-bookshelf-shelf-mode {
 		--shelf-slot: 112px;

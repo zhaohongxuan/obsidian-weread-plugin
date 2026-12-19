@@ -880,7 +880,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 					}
 				});
 				const previews = item.books.filter((book) => book.cover).slice(0, 4);
-				// Shelf view draws the folder as a real folder: back panel with a tab, covers
+				// Shelf view draws the folder as a magazine box: the box opening behind, covers
 				// peeking out, and a front face carrying the name and count (hidden elsewhere).
 				button.createSpan({ cls: 'weread-bookshelf-folder-back', attr: { 'aria-hidden': 'true' } });
 				const collage = button.createDiv({
@@ -919,7 +919,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 					attr: { 'aria-hidden': 'true' }
 				});
 				face.createSpan({ cls: 'weread-bookshelf-folder-face-name', text: folder.name });
-				face.createSpan({ cls: 'weread-bookshelf-folder-face-count', text: `· ${availableCount}` });
+				face.createSpan({ cls: 'weread-bookshelf-folder-face-count', text: `${availableCount} 本` });
 				if (hasFilter) {
 					button.createSpan({
 						cls: 'weread-bookshelf-folder-caption',
