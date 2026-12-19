@@ -19,6 +19,7 @@ import { WereadReadingStatsPanel } from './wereadReadingStats';
 import { WereadFavoritesPanel } from './wereadFavorites';
 import { WereadBookDetailPanel } from './wereadBookDetailPanel';
 import { WereadReadingWallPanel } from './wereadReadingWall';
+import { ReadingWallProgressCache } from '../readingWallCache';
 import type { WereadPanel, WereadTab } from './wereadPanel';
 import './wereadLibrary.css';
 
@@ -242,7 +243,11 @@ export class WereadLibraryView extends ItemView {
 										element,
 										this.app,
 										this.bookshelf,
-										(selection) => this.openBookDetail(selection)
+										(selection) => this.openBookDetail(selection),
+										new ReadingWallProgressCache(
+											this.app.vault.adapter,
+											this.plugin.manifest.dir
+										)
 									)
 								: new WereadJournalPanel(
 										element,

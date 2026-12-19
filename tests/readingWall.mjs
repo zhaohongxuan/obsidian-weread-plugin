@@ -148,6 +148,8 @@ async function bundle() {
 			loader: 'ts',
 			contents: `
 import { WereadReadingWallPanel } from './src/components/wereadReadingWall';
+import { ReadingWallProgressCache } from './src/readingWallCache';
+import { WereadAccessError } from './src/wereadProtocol';
 import { renderReadingWallCanvas } from './src/readingWallCanvas';
 import * as wall from './src/readingWall';
 const proto = HTMLElement.prototype;
@@ -160,7 +162,7 @@ proto.setText = function(t) { this.textContent = t; };
 window.createEl = (tag) => document.createElement(tag);
 window.wallNotices = []; window.wallShareCalls = [];
 window.wallSettings = { wereadApiKey: 'synthetic', cookies: [], isCookieValid: false, quoteShareUsername: '小读者', user: '' };
-window.WallFixture = { WereadReadingWallPanel, renderReadingWallCanvas, wall };`
+window.WallFixture = { WereadReadingWallPanel, renderReadingWallCanvas, wall, ReadingWallProgressCache, WereadAccessError };`
 		},
 		bundle: true,
 		platform: 'browser',
@@ -288,15 +290,25 @@ for (const width of [1100, 420]) {
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-orientation]').length`), 0, 'no orientation toggle');
 		const sectionLabels = () => browser.evaluate(`[...document.querySelectorAll('.weread-wall-month')].map((m) => m.dataset.section)`);
 		assert.equal((await sectionLabels())[0], '1月', 'default order starts with January');
-		await browser.evaluate(`document.querySelector('[data-order="desc"]').click()`);
+		const orderBtn = () => browser.evaluate(`(() => { const b = document.querySelector('.weread-wall-order'); const r = b.getBoundingClientRect(), f = document.querySelector('.weread-wall-refresh').getBoundingClientRect();
+			return { order: b.dataset.order, label: b.getAttribute('aria-label'), icon: b.querySelector('svg')?.dataset.icon, besideRefresh: b.nextElementSibling?.classList.contains('weread-wall-refresh') && Math.abs(r.top - f.top) < 2 && r.right <= f.left + 1, hidden: b.hidden }; })()`);
+		const asc = await orderBtn();
+		assert.equal(asc.order, 'asc');
+		assert.equal(asc.icon, 'arrow-up-narrow-wide');
+		assert.match(asc.label, /正序.*点击切换为倒序/);
+		assert.equal(asc.besideRefresh, true, 'order icon sits right before the refresh icon');
+		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-order="desc"], .weread-wall-seg [data-order]').length`), 0, 'no 正序/倒序 text buttons');
+		await browser.evaluate(`document.querySelector('.weread-wall-order').click()`);
+		assert.deepEqual([(await orderBtn()).order, (await orderBtn()).icon], ['desc', 'arrow-down-wide-narrow']);
 		const desc = await sectionLabels();
 		assert.deepEqual([desc[0], desc.at(-1)], ['12月', '1月'], '倒序 starts with December');
 		assert.match(await browser.evaluate(`document.querySelector('.weread-wall-cal-foot').textContent`), /按读完时间倒序/);
 		await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
-		assert.equal(await browser.evaluate(`document.querySelector('[data-order]').parentElement.hidden`), true, 'order toggle only shows for the calendar');
+		assert.equal((await orderBtn()).hidden, true, 'order toggle only shows for the calendar');
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		assert.equal((await sectionLabels())[0], '12月', 'order survives template switches');
-		await browser.evaluate(`document.querySelector('[data-order="asc"]').click()`);
+		await browser.evaluate(`document.querySelector('.weread-wall-order').click()`);
+		assert.equal((await orderBtn()).order, 'asc');
 		const calendar = await browser.evaluate(`(() => {
 			const months = [...document.querySelectorAll('.weread-wall-cal-grid .weread-wall-month')];
 			return { months: months.length, columns: new Set(months.map((m) => Math.round(m.getBoundingClientRect().left))).size };
@@ -430,6 +442,39 @@ test('export keeps the panel layout: same columns and proportions at any pane wi
 		}
 		assert.equal(out.calendar.columns, width > 800 ? 3 : 2, `calendar columns follow the pane at ${width}px`);
 	}
+});
+
+test('reopening uses the persistent cache; a rejected key shows a clear warning', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const result = await browser.evaluate(`(async () => {
+		const files = new Map();
+		const adapter = { async exists(p) { return files.has(p); }, async read(p) { return files.get(p); }, async write(p, d) { files.set(p, d); }, async mkdir() {} };
+		const covers = () => document.querySelectorAll('.weread-wall-cover').length;
+		const settle = () => new Promise((r) => { const tick = () => document.querySelector('.weread-wall-status').hidden || document.querySelector('.weread-wall-status').classList.contains('is-warning') ? r() : setTimeout(tick, 20); tick(); });
+		const host = document.getElementById('host');
+		await panel.onClose();
+		const open = async (service) => { const p = new WallFixture.WereadReadingWallPanel(host, {}, service, async () => {}, new WallFixture.ReadingWallProgressCache(adapter, 'plugins/weread')); await p.onOpen(); await settle(); await new Promise((r) => setTimeout(r, 50)); return p; };
+		const first = await open(wallService);
+		const firstLoaded = wallService.loaded, firstCovers = covers();
+		await first.onClose();
+		// A fresh service (as after reloading Obsidian) whose network would fail.
+		const base = await wallService.getCollection('bookshelf');
+		const extra = { bookId: 'new1', title: '新书', author: '新作者', isArticle: false, remoteExists: true, finished: true, lastReadTime: new Date(2026, 11, 1).getTime() / 1000, progress: { state: 'idle' } };
+		const fresh = { ...wallService, calls: [], loaded: 0, cache: new Map(),
+			async getCollection() { return { ...base, books: [...base.books.map((b) => ({ ...b, progress: { state: 'idle' } })), extra] }; },
+			getProgress(id, fallback) { return this.cache.get(id) ?? fallback ?? { state: 'idle' }; },
+			seedProgress(id, p) { if (this.cache.get(id)?.state !== 'loaded') this.cache.set(id, p); },
+			clearProgressCache(id) { this.cache.delete(id); },
+			async loadProgressForBooks(ids, onUpdate) { this.loaded = ids.length; for (const id of ids) onUpdate(id, { state: 'error', error: 'x' }); throw new WallFixture.WereadAccessError('微信读书拒绝了当前 API Key（可能已失效或被停用），请在设置中重新获取 API Key 后重试。', 403); } };
+		const second = await open(fresh);
+		const out = { firstLoaded, firstCovers, secondRequested: fresh.loaded, secondCovers: covers(),
+			warning: document.querySelector('.weread-wall-status').classList.contains('is-warning') ? document.querySelector('.weread-wall-status').textContent : '' };
+		await second.onClose();
+		return out;
+	})()`);
+	assert.equal(result.secondCovers, result.firstCovers, 'cached finished books render without the network');
+	assert.equal(result.secondRequested, 1, 'only the uncached book is requested; cached finished books are not');
+	assert.match(result.warning, /拒绝了当前 API Key.*已显示目前读取到的书/);
 });
 
 test('calendar export follows the chosen time order', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {

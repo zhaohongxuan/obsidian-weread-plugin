@@ -6,6 +6,7 @@ import { parseMetadata } from './parser/parseResponse';
 import { settingsStore } from './settings';
 import { createSyncFilterContext, evaluateMetadataSyncFilter } from './syncFilter';
 import { formatTimestampToDate } from './utils/dateUtil';
+import { WereadAccessError } from './wereadProtocol';
 
 import type { BookshelfSourceMode, BookshelfCollection, ShelfBook } from './models';
 export type { BookshelfSourceMode, ShelfSyncResponse, BookshelfFolder, BookshelfAlbum, ShelfBook, BookshelfCollection } from './models';
@@ -182,8 +183,18 @@ export default class WereadBookshelfService {
 			);
 		});
 
+		let denied: WereadAccessError | undefined;
 		for (let index = 0; index < idsToLoad.length; index += PROGRESS_CONCURRENCY) {
 			if (credentialKey !== this.checkCredentials()) return;
+			// A rejected key or throttling fails every remaining request too; stop the batch.
+			if (denied) {
+				for (const bookId of idsToLoad.slice(index)) {
+					const errorState: BookshelfProgress = { state: 'error', error: denied.message };
+					this.progressCache.set(bookId, errorState);
+					onUpdate?.(bookId, errorState);
+				}
+				break;
+			}
 			const chunk = idsToLoad.slice(index, index + PROGRESS_CONCURRENCY);
 			await Promise.all(
 				chunk.map(async (bookId) => {
@@ -225,6 +236,7 @@ export default class WereadBookshelfService {
 						onUpdate?.(bookId, loadedState);
 					} catch (error: unknown) {
 						if (credentialKey !== this.checkCredentials()) return;
+						if (error instanceof WereadAccessError) denied = error;
 						const errorState: BookshelfProgress = {
 							state: 'error',
 							error: error instanceof Error ? error.message : '读取进度失败'
@@ -235,6 +247,14 @@ export default class WereadBookshelfService {
 				})
 			);
 		}
+		if (denied) throw denied;
+	}
+
+	/** Use a known progress (e.g. from the wall's persistent cache) unless one is already loaded. */
+	seedProgress(bookId: string, progress: BookshelfProgress): void {
+		this.checkCredentials();
+		if (this.progressCache.get(bookId)?.state === 'loaded') return;
+		this.progressCache.set(bookId, progress);
 	}
 
 	getProgress(bookId: string, fallback?: BookshelfProgress): BookshelfProgress {

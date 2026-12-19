@@ -45,6 +45,16 @@
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
+.weread-wall-order[hidden] {
+	display: none;
+}
+.weread-wall-status.is-warning {
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: rgba(var(--color-orange-rgb, 233, 151, 63), 0.12);
+	color: var(--text-warning, #b5651d);
+}
+.weread-wall-order,
 .weread-wall-refresh {
 	width: 30px;
 	height: 30px;
@@ -404,6 +414,9 @@
 }
 .weread-wall-top10-first p,
 .weread-wall-top10-text p {
+	/* Wrap at the ' / ' separators so dates like 2月10日 never split. */
+	word-break: keep-all;
+	overflow-wrap: anywhere;
 	margin: 0;
 	color: var(--wall-muted);
 	font-size: 12.5px;
@@ -450,49 +463,49 @@
 	top: 0;
 	left: 0;
 	z-index: 1;
-	width: 40px;
-	height: 40px;
-	padding: 1px 0 0 5px;
+	width: 28px;
+	height: 28px;
+	padding: 1px 0 0 4px;
 	box-sizing: border-box;
 	background: linear-gradient(135deg, rgba(20, 10, 12, 0.82) 50%, transparent 50%);
 	color: #fff;
-	font-size: 17px;
+	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.2;
 	text-align: left;
 }
 .weread-wall-cover.is-hero .weread-wall-top10-rank {
-	width: 58px;
-	height: 58px;
-	padding: 2px 0 0 7px;
+	width: 40px;
+	height: 40px;
+	padding: 2px 0 0 6px;
 	background: linear-gradient(135deg, var(--wall-gold) 50%, transparent 50%);
 	color: #3a141a;
-	font-size: 24px;
+	font-size: 16px;
 }
 .weread-wall-top10-score {
 	position: absolute;
 	top: 4px;
 	right: 4px;
 	z-index: 1;
-	padding: 1px 5px;
-	border-radius: 4px;
+	padding: 0 4px;
+	border-radius: 3px;
 	background: #f2a531;
 	color: #2b1a05;
-	font-size: 11px;
+	font-size: 9px;
 	font-weight: 800;
 	line-height: 1.5;
 }
 .weread-wall-cover.is-hero .weread-wall-top10-score {
-	top: 8px;
-	right: 8px;
-	padding: 2px 7px;
-	font-size: 14px;
+	top: 6px;
+	right: 6px;
+	padding: 1px 5px;
+	font-size: 11px;
 }
 .weread-wall-top10 .weread-wall-cover-title {
-	top: 36%;
+	top: 28%;
 }
 .weread-wall-top10 .weread-wall-cover.is-hero .weread-wall-cover-title {
-	top: 28%;
+	top: 20%;
 }
 .weread-wall-top10-foot {
 	display: flex;

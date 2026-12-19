@@ -664,7 +664,7 @@ function drawRankChips(
 	palette: WallPalette,
 	showTime: boolean
 ): void {
-	const size = big ? 58 : 40;
+	const size = big ? 40 : 28;
 	ctx.save();
 	roundRect(ctx, x, y, w, size, big ? 6 : 5);
 	ctx.clip();
@@ -679,9 +679,9 @@ function drawRankChips(
 	text(
 		ctx,
 		String(rank),
-		x + (big ? 7 : 5),
+		x + (big ? 6 : 4),
 		y + (big ? 3 : 2),
-		big ? 24 : 17,
+		big ? 16 : 12,
 		big ? palette.accentInk : '#ffffff',
 		{
 			weight: 600
@@ -689,13 +689,13 @@ function drawRankChips(
 	);
 	if (!showTime) return;
 	const chip = formatBadgeHours(book.readingTime);
-	const fs = big ? 14 : 11;
-	const padX = big ? 7 : 5;
-	const inset = big ? 8 : 4;
+	const fs = big ? 11 : 9;
+	const padX = big ? 5 : 4;
+	const inset = big ? 6 : 4;
 	font(ctx, fs, 800);
 	const cw = ctx.measureText(chip).width + padX * 2;
-	const ch = fs * 1.5 + (big ? 4 : 2);
-	roundRect(ctx, x + w - cw - inset, y + inset, cw, ch, 4);
+	const ch = fs * 1.5 + (big ? 2 : 0);
+	roundRect(ctx, x + w - cw - inset, y + inset, cw, ch, 3);
 	ctx.fillStyle = '#f2a531';
 	ctx.fill();
 	text(ctx, chip, x + w - cw - inset + padX, y + inset + (ch - fs) / 2, fs, '#2b1a05', {
@@ -865,7 +865,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const bodyY = titleY + titleBlockH + titleBottom;
 	if (first) {
 		const hx = stacked ? (W - heroW) / 2 : padX;
-		drawCover(ctx, first, input.covers, hx, bodyY, heroW, heroH, 6, 0.28);
+		drawCover(ctx, first, input.covers, hx, bodyY, heroW, heroH, 6, 0.2);
 		roundRect(ctx, hx, bodyY, heroW, heroH, 6);
 		ctx.strokeStyle = palette.accent;
 		ctx.lineWidth = 2;
@@ -891,7 +891,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		const row = Math.floor(i / columns);
 		if (col === 0 && row > 0) rowTop += rowHeights[row - 1] + rowGap;
 		const x = listX + col * (colW + colGap);
-		drawCover(ctx, item.book, input.covers, x, rowTop, coverW, coverH, 5, 0.36);
+		drawCover(ctx, item.book, input.covers, x, rowTop, coverW, coverH, 5, 0.28);
 		drawRankChips(ctx, item.book, i + 2, x, rowTop, coverW, false, palette, showTime);
 		const tx = x + coverW + 12;
 		let ty = rowTop;

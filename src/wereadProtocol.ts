@@ -13,6 +13,33 @@ export class WereadUpgradeRequiredError extends Error {
 	}
 }
 
+/**
+ * The gateway rejected the credentials or throttled them. Callers should stop issuing
+ * further requests in the same batch instead of repeating the failure for every book.
+ */
+export class WereadAccessError extends Error {
+	constructor(
+		message: string,
+		public readonly status: number
+	) {
+		super(message);
+		this.name = 'WereadAccessError';
+	}
+}
+
+/** Map an Obsidian requestUrl failure to a user-facing error; other errors pass through. */
+export function toWereadAccessError(error: unknown): unknown {
+	const status = (error as { status?: unknown } | null)?.status;
+	if (status === 401 || status === 403)
+		return new WereadAccessError(
+			'微信读书拒绝了当前 API Key（可能已失效或被停用），请在设置中重新获取 API Key 后重试。',
+			status
+		);
+	if (status === 429)
+		return new WereadAccessError('微信读书请求过于频繁，请稍等几分钟后再试。', status);
+	return error;
+}
+
 /** Never display raw upstream instructions as actionable plugin UI copy. */
 export function assertWereadProtocol(response: unknown): void {
 	if (!response || typeof response !== 'object') return;

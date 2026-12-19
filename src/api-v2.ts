@@ -1,7 +1,7 @@
 import { requestUrl, RequestUrlParam } from 'obsidian';
 import { settingsStore } from './settings';
 import { get } from 'svelte/store';
-import { WEREAD_SKILL_VERSION, assertWereadProtocol, WereadUpgradeRequiredError } from './wereadProtocol';
+import { WEREAD_SKILL_VERSION, assertWereadProtocol, WereadUpgradeRequiredError, WereadAccessError, toWereadAccessError } from './wereadProtocol';
 
 import type { ShelfSyncResponse } from './bookshelf';
 
@@ -42,8 +42,10 @@ class ApiV2Manager {
 				throw new Error(resp.json.errmsg || `微信读书接口错误 (${resp.json.errcode})`);
 			}
 			return resp.json as T;
-		} catch (e) {
-			if (strict || e instanceof WereadUpgradeRequiredError) throw e;
+		} catch (caught) {
+			const e = toWereadAccessError(caught);
+			if (strict || e instanceof WereadUpgradeRequiredError || e instanceof WereadAccessError)
+				throw e;
 			console.error(`Agent API 调用失败: ${apiName}`, e);
 			return undefined;
 		}

@@ -39,6 +39,13 @@ import {
 	shelfColors
 } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
+import {
+	ReadingWallProgressCache,
+	cachedToProgress,
+	readingWallAccountId
+} from '../readingWallCache';
+import type { BookshelfProgress } from '../models';
+import { WereadAccessError } from '../wereadProtocol';
 import { loadCover, pngBlob } from './wereadQuoteShare';
 import type { WereadBookSelection } from './wereadLibrary';
 import { WereadPanel } from './wereadPanel';
@@ -86,8 +93,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
 	private order: ReadingWallOrder = 'asc';
-	private orderGroup!: HTMLElement;
-	private orderButtons: HTMLButtonElement[] = [];
+	private orderButton!: HTMLButtonElement;
+	/** Shown above the wall when progress stopped early (rejected key, throttling). */
+	private warning?: string;
 	private unsubscribeSettings?: () => void;
 	private exportButton!: HTMLButtonElement;
 	private statusEl!: HTMLElement;
@@ -97,7 +105,8 @@ export class WereadReadingWallPanel extends WereadPanel {
 		contentEl: HTMLElement,
 		app: App,
 		private bookshelf: WereadBookshelfService,
-		private onOpenBookDetail?: (selection: WereadBookSelection) => Promise<void>
+		private onOpenBookDetail?: (selection: WereadBookSelection) => Promise<void>,
+		private progressCache?: ReadingWallProgressCache
 	) {
 		super(contentEl, app);
 	}
@@ -144,29 +153,21 @@ export class WereadReadingWallPanel extends WereadPanel {
 			};
 			this.templateButtons.push(button);
 		}
-		this.orderGroup = toolbar.createDiv({
-			cls: 'weread-wall-seg',
-			attr: { role: 'group', 'aria-label': '时间排序' }
-		});
-		for (const [order, hint] of [
-			['asc', '1 月在前，每月先读完的在前'],
-			['desc', '12 月在前，每月最近读完的在前']
-		] as const) {
-			const button = this.orderGroup.createEl('button', {
-				text: ORDER_LABELS[order],
-				attr: { type: 'button', 'data-order': order, title: hint }
-			});
-			button.onclick = () => {
-				this.order = order;
-				this.render();
-			};
-			this.orderButtons.push(button);
-		}
 		toolbar.createDiv({ cls: 'weread-wall-spacer' });
 		const refresh = toolbar.createEl('button', {
 			cls: 'clickable-icon weread-wall-refresh',
 			attr: { type: 'button', 'aria-label': '刷新书墙', title: '刷新' }
 		});
+		// Calendar time order as one icon toggle beside refresh.
+		this.orderButton = toolbar.createEl('button', {
+			cls: 'clickable-icon weread-wall-order',
+			attr: { type: 'button' }
+		});
+		this.orderButton.onclick = () => {
+			this.order = this.order === 'asc' ? 'desc' : 'asc';
+			this.render();
+		};
+		refresh.before(this.orderButton);
 		setIcon(refresh, 'refresh-cw');
 		refresh.onclick = () => {
 			void this.loadWall(true);
@@ -193,13 +194,13 @@ export class WereadReadingWallPanel extends WereadPanel {
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
 		this.templateButtons = [];
-		this.orderButtons = [];
 		this.contentEl.empty();
 	}
 
 	private async loadWall(force: boolean): Promise<void> {
 		const generation = ++this.generation;
 		this.error = undefined;
+		this.warning = undefined;
 		this.loading = true;
 		this.progress = { done: 0, total: 0 };
 		const settings = get(settingsStore);
@@ -226,8 +227,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 			return;
 		}
 		if (force) {
-			for (const id of readingWallCandidates(this.books, this.year))
-				this.bookshelf.clearProgressCache(id);
+			const ids = readingWallCandidates(this.books, this.year);
+			for (const id of ids) this.bookshelf.clearProgressCache(id);
+			await this.progressCache?.forget(this.account(), ids);
+			if (this.closed || generation !== this.generation) return;
 		}
 		await this.loadYear(generation);
 	}
@@ -237,17 +240,30 @@ export class WereadReadingWallPanel extends WereadPanel {
 		if (this.closed || this.error) return;
 		this.years = readingWallYears(this.books);
 		if (this.year !== ALL_YEARS && !this.years.includes(this.year)) this.year = this.years[0];
+		// Finished books seen before come from the persistent cache instead of the network.
+		const account = this.account();
+		const cached = (await this.progressCache?.load(account)) ?? new Map();
+		if (this.closed || generation !== this.generation) return;
+		for (const [bookId, entry] of cached) this.bookshelf.seedProgress(bookId, cachedToProgress(entry));
 		for (const book of this.books)
 			book.progress = this.bookshelf.getProgress(book.bookId, book.progress);
 		// Local note fallbacks are 'loaded' but carry no finish timestamp; only a remote
 		// progress entry in the service cache counts as known.
-		const ids = readingWallCandidates(this.books, this.year).filter(
-			(id) => this.bookshelf.getProgress(id).state !== 'loaded'
-		);
+		const candidates = readingWallCandidates(this.books, this.year);
+		const ids = candidates.filter((id) => this.bookshelf.getProgress(id).state !== 'loaded');
+		// Persist every finished candidate known in memory, including ones loaded earlier.
+		const persist = (): void => {
+			const known = new Map<string, BookshelfProgress>();
+			for (const id of candidates) known.set(id, this.bookshelf.getProgress(id));
+			void this.progressCache?.remember(account, known);
+		};
 		this.loading = ids.length > 0;
 		this.progress = { done: 0, total: ids.length };
 		this.render();
-		if (!ids.length) return;
+		if (!ids.length) {
+			persist();
+			return;
+		}
 		const byId = new Map(this.books.map((book) => [book.bookId, book]));
 		try {
 			await this.bookshelf.loadProgressForBooks(ids, (bookId, progress) => {
@@ -259,8 +275,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 				this.scheduleRender();
 			});
 		} catch (error) {
-			console.error('[weread plugin] 书墙阅读进度加载失败', error);
+			if (error instanceof WereadAccessError) this.warning = `${error.message} 已显示目前读取到的书。`;
+			else console.error('[weread plugin] 书墙阅读进度加载失败', error);
 		}
+		persist();
 		if (this.closed || generation !== this.generation) return;
 		// Loaded finish times can reveal earlier years and drop guessed ones.
 		this.years = readingWallYears(this.books);
@@ -270,6 +288,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.loading = false;
 		window.clearTimeout(this.renderTimer);
 		this.render();
+	}
+
+	private account(): string {
+		return readingWallAccountId(get(settingsStore));
 	}
 
 	private scheduleRender(): void {
@@ -297,12 +319,13 @@ export class WereadReadingWallPanel extends WereadPanel {
 		}
 		this.yearSelect.value = String(this.year);
 		this.yearSelect.disabled = !this.years.length;
-		this.orderGroup.hidden = this.template !== 'calendar';
-		for (const button of this.orderButtons) {
-			const selected = button.dataset.order === this.order;
-			button.classList.toggle('is-active', selected);
-			button.setAttribute('aria-pressed', String(selected));
-		}
+		this.orderButton.hidden = this.template !== 'calendar';
+		const next = this.order === 'asc' ? 'desc' : 'asc';
+		const orderLabel = `时间${ORDER_LABELS[this.order]}（${this.order === 'asc' ? '1 月在前' : '12 月在前'}），点击切换为${ORDER_LABELS[next]}`;
+		this.orderButton.dataset.order = this.order;
+		this.orderButton.setAttribute('aria-label', orderLabel);
+		this.orderButton.setAttribute('title', orderLabel);
+		setIcon(this.orderButton, this.order === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow');
 		for (const button of this.templateButtons) {
 			const selected = button.dataset.template === this.template;
 			button.classList.toggle('is-active', selected);
@@ -317,7 +340,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 					: '正在加载书架…'
 				: ''
 		);
-		this.statusEl.hidden = !this.loading;
+		if (!this.loading && this.warning) this.statusEl.setText(this.warning);
+		this.statusEl.classList.toggle('is-warning', !this.loading && Boolean(this.warning));
+		this.statusEl.hidden = !this.loading && !this.warning;
 		this.bodyEl.empty();
 		if (this.error) {
 			const state = this.bodyEl.createDiv({ cls: 'weread-wall-empty', text: this.error });
