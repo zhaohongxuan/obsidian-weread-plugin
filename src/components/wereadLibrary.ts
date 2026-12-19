@@ -244,10 +244,12 @@ export class WereadLibraryView extends ItemView {
 										this.app,
 										this.bookshelf,
 										(selection) => this.openBookDetail(selection),
-										new ReadingWallProgressCache(
-											this.app.vault.adapter,
-											this.plugin.manifest.dir
-										)
+										this.app.vault?.adapter
+											? new ReadingWallProgressCache(
+													this.app.vault.adapter,
+													this.plugin.manifest?.dir
+												)
+											: undefined
 									)
 								: new WereadJournalPanel(
 										element,

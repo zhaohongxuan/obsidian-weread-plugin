@@ -74,7 +74,7 @@ test('分享设置 is its own group with signature, quote template and wall imag
 	assert.equal(name.control.value, '小读者');
 	assert.equal(template.control.value, 'night');
 	assert.equal(background.control.value, 'wine');
-	assert.deepEqual(Object.values(background.control.options), ['模板默认', '云白', '墨绿', '酒红', '自定义']);
+	assert.deepEqual(Object.values(background.control.options), ['云白', '墨绿', '酒红', '自定义']);
 	await name.control.change('新名字');
 	template.control.change('paper');
 	background.control.change('custom');

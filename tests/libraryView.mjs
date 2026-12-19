@@ -384,6 +384,7 @@ function fixture({ initialTab = 'today', viewType, gates = {} } = {}) {
 		'./wereadReadingStats': { WereadReadingStatsPanel: StatsPanel },
 		'./wereadFavorites': { WereadFavoritesPanel: FavoritesPanel },
 		'./wereadReadingWall': { WereadReadingWallPanel: WallPanel },
+		'../readingWallCache': { ReadingWallProgressCache: class {} },
 		'./wereadBookDetailPanel': { WereadBookDetailPanel: DetailPanel },
 		'./wereadLibrary.css': {}
 	});

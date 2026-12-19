@@ -42,7 +42,8 @@ const mocks = {
 	},
 	'./utils/dateUtil': {
 		formatTimestampToDate: (time) => new Date(time * 1000).toISOString().slice(0, 10)
-	}
+	},
+	'./wereadProtocol': { WereadAccessError: class WereadAccessError extends Error {} }
 };
 const { default: Service, getBookshelfCategory } = load('src/bookshelf.ts', mocks);
 const local = (id) => ({

@@ -132,7 +132,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 		const share = get(settingsStore).readingWallShare;
 		new Setting(this.containerEl)
 			.setName('书墙图片背景')
-			.setDesc('「模板默认」使用各模板自己的配色；「自定义」可分别设置背景色和文字色。')
+			.setDesc('默认墨绿；「自定义」可分别设置背景色和文字色。')
 			.addDropdown((dropdown) => {
 				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
 				dropdown.setValue(share.background).onChange((value) => {

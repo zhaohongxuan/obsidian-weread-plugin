@@ -7,7 +7,6 @@ export const READING_WALL_TEMPLATES = [
 ] as const;
 export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];
 export const READING_WALL_BACKGROUNDS = [
-	{ id: 'default', name: '模板默认' },
 	{ id: 'light', name: '云白' },
 	{ id: 'forest', name: '墨绿' },
 	{ id: 'wine', name: '酒红' },
@@ -30,7 +29,7 @@ export const DEFAULT_READING_WALL_SHARE: ReadingWallShareOptions = {
 	showReadingTime: true,
 	showSignature: true,
 	showBrand: true,
-	background: 'default',
+	background: 'forest',
 	customBackground: '#f3f1ec',
 	customText: '#2b2a27'
 };
@@ -46,10 +45,10 @@ export function normalizeReadingWallShare(value: unknown): ReadingWallShareOptio
 		showReadingTime: flag('showReadingTime'),
 		showSignature: flag('showSignature'),
 		showBrand: flag('showBrand'),
-		// Retired choices (米白、雾蓝、墨黑) fall back to the template default.
+		// Retired choices (模板默认、米白、雾蓝、墨黑) fall back to 墨绿.
 		background: READING_WALL_BACKGROUNDS.some((entry) => entry.id === raw.background)
 			? (raw.background as ReadingWallBackground)
-			: 'default',
+			: DEFAULT_READING_WALL_SHARE.background,
 		customBackground: color('customBackground'),
 		customText: color('customText')
 	};

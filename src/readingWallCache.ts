@@ -40,9 +40,9 @@ export function parseReadingWallCache(raw: unknown): Map<string, CachedProgress>
 	if (file.version !== VERSION || !file.books || typeof file.books !== 'object') return result;
 	for (const [bookId, entry] of Object.entries(file.books)) {
 		if (!bookId || !entry || typeof entry !== 'object') continue;
-		const finishedDate = positive((entry as CachedProgress).finishedDate);
+		const finishedDate = positive(entry.finishedDate);
 		if (!finishedDate) continue;
-		result.set(bookId, { finishedDate, readingTime: positive((entry as CachedProgress).readingTime) });
+		result.set(bookId, { finishedDate, readingTime: positive(entry.readingTime) });
 		if (result.size >= MAX_ENTRIES) break;
 	}
 	return result;

@@ -537,9 +537,11 @@ test('share options normalize unknown values to defaults', () => {
 	assert.deepEqual(wall.normalizeReadingWallShare(undefined), wall.DEFAULT_READING_WALL_SHARE);
 	assert.deepEqual(
 		wall.normalizeReadingWallShare({ showReadingTime: false, showBrand: 'no', background: 'neon' }),
-		{ showReadingTime: false, showSignature: true, showBrand: true, background: 'default', customBackground: '#f3f1ec', customText: '#2b2a27' }
+		{ showReadingTime: false, showSignature: true, showBrand: true, background: 'forest', customBackground: '#f3f1ec', customText: '#2b2a27' }
 	);
-	assert.equal(wall.normalizeReadingWallShare({ background: 'mist' }).background, 'default', 'retired backgrounds fall back');
+	assert.equal(wall.normalizeReadingWallShare({ background: 'mist' }).background, 'forest', 'retired backgrounds fall back to 墨绿');
+	assert.equal(wall.normalizeReadingWallShare({ background: 'default' }).background, 'forest', 'the removed 模板默认 falls back to 墨绿');
+	assert.deepEqual(wall.READING_WALL_BACKGROUNDS.map((b) => b.name), ['云白', '墨绿', '酒红', '自定义']);
 	assert.deepEqual(
 		[wall.normalizeReadingWallShare({ customBackground: '#ABCDEF', customText: 'red' }).customBackground, wall.normalizeReadingWallShare({ customText: 'red' }).customText],
 		['#abcdef', '#2b2a27']

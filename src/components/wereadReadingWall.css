@@ -467,8 +467,8 @@
 	height: 28px;
 	padding: 1px 0 0 4px;
 	box-sizing: border-box;
-	background: linear-gradient(135deg, rgba(20, 10, 12, 0.82) 50%, transparent 50%);
-	color: #fff;
+	background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 50%, transparent 50%);
+	color: #2b2a27;
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.2;

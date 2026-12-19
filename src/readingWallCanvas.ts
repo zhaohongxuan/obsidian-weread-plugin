@@ -120,11 +120,6 @@ export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 		dark: true
 	}
 };
-const TEMPLATE_BACKGROUND: Record<ReadingWallTemplate, WallPaletteId> = {
-	calendar: 'light',
-	top10: 'wine'
-};
-
 const channels = (hex: string): [number, number, number] => [
 	parseInt(hex.slice(1, 3), 16),
 	parseInt(hex.slice(3, 5), 16),
@@ -203,9 +198,7 @@ export function resolveWallPalette(
 ): WallPalette {
 	if (options.background === 'custom')
 		return customPalette(options.customBackground, options.customText);
-	return WALL_PALETTES[
-		options.background === 'default' ? TEMPLATE_BACKGROUND[template] : options.background
-	];
+	return WALL_PALETTES[options.background];
 }
 
 function paintBackground(ctx: Ctx, palette: WallPalette, w: number, h: number): void {
@@ -673,7 +666,7 @@ function drawRankChips(
 	ctx.lineTo(x + size, y);
 	ctx.lineTo(x, y + size);
 	ctx.closePath();
-	ctx.fillStyle = big ? palette.accent : 'rgba(20,10,12,0.82)';
+	ctx.fillStyle = big ? palette.accent : 'rgba(255,255,255,0.78)';
 	ctx.fill();
 	ctx.restore();
 	text(
@@ -682,7 +675,7 @@ function drawRankChips(
 		x + (big ? 6 : 4),
 		y + (big ? 3 : 2),
 		big ? 16 : 12,
-		big ? palette.accentInk : '#ffffff',
+		big ? palette.accentInk : '#2b2a27',
 		{
 			weight: 600
 		}
