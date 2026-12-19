@@ -167,28 +167,57 @@ export function customPalette(background: string, textColor: string): WallPalett
 }
 
 /** Floating-shelf colors for the calendar, derived from the share palette. */
+/** Board geometry shared by the panel CSS and the PNG so both look the same. */
+export const WALL_BOARD = {
+	/** Top face depth, rising above the front edge toward the wall. */
+	depth: 14,
+	/** Books stand this far behind the front edge. */
+	setback: 8,
+	/** Front lip thickness. */
+	lip: 12,
+	/** Space below each row: setback + lip + cast shadow. */
+	plank: 34
+};
+
 export interface ShelfColors {
 	card: string;
 	board: string;
 	ink: string;
 	muted: string;
 	shadow: string;
+	topBack: string;
+	topFront: string;
+	frontA: string;
+	frontB: string;
+	edge: string;
 }
 export function shelfColors(palette: WallPalette): ShelfColors {
+	// Same board treatment as the bookshelf's skeuomorphic view.
 	if (palette === WALL_PALETTES.light)
 		return {
 			card: '#f5f5f7',
-			board: '#ffffff',
+			board: '#f1f1f5',
 			ink: '#1d1d1f',
 			muted: '#86868b',
-			shadow: 'rgba(0,0,0,0.12)'
+			shadow: 'rgba(0,0,0,0.15)',
+			topBack: '#d8d8de',
+			topFront: '#e9e9ee',
+			frontA: '#f1f1f5',
+			frontB: '#dedee4',
+			edge: 'rgba(0,0,0,0.14)'
 		};
+	const board = palette.dark ? mix(palette.card, '#ffffff', 0.14) : '#f1f1f5';
 	return {
 		card: palette.dark ? palette.card : mix(palette.bg[1], '#ffffff', 0.55),
-		board: palette.dark ? mix(palette.card, '#ffffff', 0.14) : '#ffffff',
+		board,
 		ink: palette.ink,
 		muted: palette.muted,
-		shadow: palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.12)'
+		shadow: palette.dark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.15)',
+		topBack: mix(board, '#000000', palette.dark ? 0.3 : 0.1),
+		topFront: mix(board, palette.dark ? '#ffffff' : '#000000', palette.dark ? 0.06 : 0.03),
+		frontA: board,
+		frontB: mix(board, '#000000', palette.dark ? 0.16 : 0.08),
+		edge: palette.dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.14)'
 	};
 }
 
@@ -418,15 +447,45 @@ function text(
 
 // ---------- 书架墙：悬浮书架 ----------
 /** A white floating board: top face, thin front edge and a soft shadow underneath. */
+/**
+ * One floating board whose front edge is at `y`: a top face receding toward the wall
+ * (trapezoid, so the ends show perspective), a lip with rounded lower corners, a hairline
+ * underside and a soft two-layer shadow on the wall. Matches the bookshelf boards.
+ */
 function drawShelfBoard(ctx: Ctx, x: number, y: number, w: number, colors: ShelfColors): void {
+	const { depth, lip } = WALL_BOARD;
+	const inset = depth * 0.8;
+	const top = ctx.createLinearGradient(0, y - depth, 0, y);
+	top.addColorStop(0, colors.topBack);
+	top.addColorStop(1, colors.topFront);
+	ctx.beginPath();
+	ctx.moveTo(x + inset, y - depth);
+	ctx.lineTo(x + w - inset, y - depth);
+	ctx.lineTo(x + w, y + 1);
+	ctx.lineTo(x, y + 1);
+	ctx.closePath();
+	ctx.fillStyle = top;
+	ctx.fill();
 	ctx.save();
-	shadow(ctx, colors.shadow, 8, 0, 3);
-	roundRect(ctx, x, y, w, 10, 2);
-	ctx.fillStyle = colors.board;
+	shadow(ctx, colors.shadow, 14, 0, 6);
+	ctx.beginPath();
+	ctx.moveTo(x, y);
+	ctx.lineTo(x + w, y);
+	ctx.lineTo(x + w, y + lip - 6);
+	ctx.quadraticCurveTo(x + w, y + lip, x + w - 6, y + lip);
+	ctx.lineTo(x + 6, y + lip);
+	ctx.quadraticCurveTo(x, y + lip, x, y + lip - 6);
+	ctx.closePath();
+	const front = ctx.createLinearGradient(0, y, 0, y + lip);
+	front.addColorStop(0, colors.frontA);
+	front.addColorStop(1, colors.frontB);
+	ctx.fillStyle = front;
 	ctx.fill();
 	ctx.restore();
-	ctx.fillStyle = mix(colors.board.startsWith('#') ? colors.board : '#ffffff', '#000000', 0.12);
-	ctx.fillRect(x + 1, y + 9, w - 2, 1);
+	ctx.fillStyle = 'rgba(255,255,255,0.85)';
+	ctx.fillRect(x + 1, y, w - 2, 1);
+	ctx.fillStyle = colors.edge;
+	ctx.fillRect(x + 6, y + lip - 1, w - 12, 1);
 }
 
 /**
@@ -491,7 +550,7 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	} as typeof CALENDAR_DEFAULT;
 	const margin = 24;
 	const footerH = 44;
-	const plank = 16;
+	const plank = WALL_BOARD.plank;
 	const coverGap = 12;
 	const inset = 12;
 	const labelH = 18;
@@ -593,7 +652,7 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 						book,
 						input.covers,
 						x + inset + i * (L.coverW + coverGap),
-						rowTop,
+						rowTop - WALL_BOARD.setback,
 						L.coverW,
 						L.coverH
 					);

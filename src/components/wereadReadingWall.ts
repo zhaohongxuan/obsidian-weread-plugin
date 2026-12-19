@@ -37,7 +37,8 @@ import {
 	type ReadingWallLayout,
 	renderReadingWallCanvas,
 	resolveWallPalette,
-	shelfColors
+	shelfColors,
+	WALL_BOARD
 } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import {
@@ -96,6 +97,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private covers: CoverCache = new Map();
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
+	private boardObservers: { disconnect(): void }[] = [];
 	private templatePill!: HTMLElement;
 	private order: ReadingWallOrder = 'asc';
 	private orderButton!: HTMLButtonElement;
@@ -221,6 +223,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.generation += 1;
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
+		this.disconnectBoards();
 		this.templateButtons = [];
 		this.contentEl.empty();
 	}
@@ -375,8 +378,42 @@ export class WereadReadingWallPanel extends WereadPanel {
 		return { books, summary: readingWallSummary(books) };
 	}
 
+	/**
+	 * One board element per wrapped row of covers, so each board can have the bookshelf's
+	 * shape (trapezoid top face, rounded lip). Rows are read from the covers' offsets and
+	 * re-read when the strip resizes.
+	 */
+	private attachBoards(strip: HTMLElement): void {
+		if (typeof getComputedStyle !== 'function') return;
+		const layer = strip.createDiv({ cls: 'weread-wall-boards', attr: { 'aria-hidden': 'true' } });
+		const sync = (): void => {
+			const slot = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--shelf-cover-h')) || 0;
+			const tops = new Set<number>();
+			for (const child of Array.from(strip.children) as HTMLElement[])
+				if (child !== layer && child.classList.contains('weread-wall-cover')) tops.add(child.offsetTop);
+			const rows = [...(tops.size ? tops : new Set([0]))].sort((a, b) => a - b);
+			while (layer.children.length > rows.length) layer.lastElementChild?.remove();
+			while (layer.children.length < rows.length) layer.createDiv({ cls: 'weread-wall-board' });
+			rows.forEach((top, i) => {
+				(layer.children[i] as HTMLElement).style.top = `${top + slot}px`;
+			});
+		};
+		sync();
+		if (typeof ResizeObserver !== 'undefined') {
+			const observer = new ResizeObserver(() => sync());
+			observer.observe(strip);
+			this.boardObservers.push(observer);
+		}
+	}
+
+	private disconnectBoards(): void {
+		for (const observer of this.boardObservers) observer.disconnect();
+		this.boardObservers = [];
+	}
+
 	private render(): void {
 		if (this.closed || !this.bodyEl) return;
+		this.disconnectBoards();
 		this.yearSelect.empty();
 		this.yearSelect.createEl('option', { text: '全部年份', attr: { value: ALL_YEARS } });
 		for (const year of this.years.length ? this.years : [new Date().getFullYear()]) {
@@ -498,6 +535,18 @@ export class WereadReadingWallPanel extends WereadPanel {
 		card.style.setProperty('--shelf-ink', colors.ink);
 		card.style.setProperty('--shelf-muted', colors.muted);
 		card.style.setProperty('--shelf-shadow', colors.shadow);
+		for (const [name, value] of [
+			['--shelf-top-back', colors.topBack],
+			['--shelf-top-front', colors.topFront],
+			['--shelf-front-a', colors.frontA],
+			['--shelf-front-b', colors.frontB],
+			['--shelf-edge', colors.edge],
+			['--shelf-depth', `${WALL_BOARD.depth}px`],
+			['--shelf-setback', `${WALL_BOARD.setback}px`],
+			['--shelf-lip', `${WALL_BOARD.lip}px`],
+			['--shelf-plank', `${WALL_BOARD.plank}px`]
+		])
+			card.style.setProperty(name, value);
 		const head = card.createDiv({ cls: 'weread-wall-cal-head' });
 		const title = head.createDiv({ cls: 'weread-wall-cal-title' });
 		title.createSpan({
@@ -529,6 +578,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			label.createSpan({ text: section.books.length ? `${section.books.length} 本` : '无' });
 			const strip = cell.createDiv({ cls: 'weread-wall-month-covers' });
 			for (const book of section.books) this.cover(strip, book);
+			this.attachBoards(strip);
 		});
 		this.renderFooter(
 			this.bodyEl,

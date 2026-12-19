@@ -354,27 +354,34 @@ for (const width of [1100, 420]) {
 		}, 100))`);
 		assert(fit.length > 0, 'fixture has image covers on shelves');
 		assert(fit.every((f) => f.fills && f.ratio && f.onShelf), `shelf images fill the slot, keep their ratio and stand on the board: ${JSON.stringify(fit)}`);
-		// Every book stands on a plank: its bottom edge lands where a plank stripe begins.
+		// One board per row; books stand on its top face, set back from the front edge.
 		const shelf = await browser.evaluate(`(() => {
-			const box = document.querySelector('.weread-wall-month-covers');
 			const style = getComputedStyle(document.querySelector('.weread-wall-calendar'));
-			const coverH = parseFloat(style.getPropertyValue('--shelf-cover-h'));
-			const period = coverH + parseFloat(style.getPropertyValue('--shelf-plank'));
-			let off = 0;
+			const n = (name) => parseFloat(style.getPropertyValue(name));
+			const coverH = n('--shelf-cover-h'), plank = n('--shelf-plank'), depth = n('--shelf-depth'), setback = n('--shelf-setback');
+			let off = 0, boards = 0, rows = 0, trapezoid = true, wider = true;
 			for (const strip of document.querySelectorAll('.weread-wall-month-covers')) {
-				const top = strip.getBoundingClientRect().top;
-				for (const c of strip.querySelectorAll('.weread-wall-cover')) {
-					const r = c.getBoundingClientRect();
-					const phase = (r.bottom - top) % period;
-					if (Math.abs(phase - coverH) > 1.5) off++;
+				const covers = [...strip.querySelectorAll('.weread-wall-cover')];
+				const bottoms = [...new Set(covers.map((c) => Math.round(c.getBoundingClientRect().bottom)))];
+				const stripRows = Math.max(1, bottoms.length);
+				const list = [...strip.querySelectorAll('.weread-wall-board')];
+				rows += stripRows; boards += list.length;
+				for (const board of list) {
+					const front = board.getBoundingClientRect().top + depth;
+					if (covers.length && !bottoms.some((bottom) => Math.abs(front - setback - bottom) < 1.5)) off++;
+					if (!getComputedStyle(board, '::before').clipPath.startsWith('polygon')) trapezoid = false;
+					if (covers.length && board.getBoundingClientRect().left > covers[0].getBoundingClientRect().left - 8) wider = false;
 				}
 				const h = strip.getBoundingClientRect().height;
-				if (Math.abs(h % period) > 1.5 && Math.abs((h % period) - period) > 1.5) off++;
+				if (Math.abs(h - stripRows * (coverH + plank)) > 1.5) off++;
 			}
-			return { off, bg: getComputedStyle(box).backgroundImage.includes('gradient') };
+			return { off, boards, rows, trapezoid, wider, plank, setback, depth };
 		})()`);
-		assert.equal(shelf.bg, true, 'compartments paint planks');
-		assert.equal(shelf.off, 0, 'every cover row ends on a plank and compartments end on whole shelves');
+		assert.equal(shelf.boards, shelf.rows, `one board per row (${shelf.boards} boards / ${shelf.rows} rows)`);
+		assert.equal(shelf.off, 0, 'books stand on the top face, set back from the front edge, and strips end on whole rows');
+		assert.equal(shelf.trapezoid, true, 'board top faces are perspective trapezoids');
+		assert.equal(shelf.wider, true, 'boards extend beyond the books');
+		assert.deepEqual([shelf.plank, shelf.setback, shelf.depth], [34, 8, 14], 'panel uses the shared board geometry');
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-scope]').length`), 0, 'no 读完/读过 toggle');
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), Number(state.finished));
