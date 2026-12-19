@@ -45,6 +45,10 @@
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
+.weread-wall .weread-wall-export:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
 .weread-wall-order[hidden] {
 	display: none;
 }
@@ -55,6 +59,7 @@
 	color: var(--text-warning, #b5651d);
 }
 .weread-wall-order,
+.weread-wall-export,
 .weread-wall-refresh {
 	width: 30px;
 	height: 30px;

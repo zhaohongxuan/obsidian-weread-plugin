@@ -173,10 +173,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 			void this.loadWall(true);
 		};
 		this.exportButton = toolbar.createEl('button', {
-			cls: 'mod-cta weread-wall-export',
-			text: '导出图片',
-			attr: { type: 'button' }
+			cls: 'clickable-icon weread-wall-export',
+			attr: { type: 'button', 'aria-label': '导出图片', title: '导出图片' }
 		});
+		setIcon(this.exportButton, 'image-down');
 		this.exportButton.onclick = () => this.openExport();
 		this.statusEl = this.contentEl.createEl('p', {
 			cls: 'weread-wall-status',
