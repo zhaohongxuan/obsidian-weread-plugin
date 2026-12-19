@@ -163,7 +163,8 @@ window.bookshelfSmoke={assertions,errors,mount,
   const toggle=()=>root.querySelector('.weread-bookshelf-view-toggle');
   const icon=()=>toggle().querySelector('svg')?.getAttribute('data-icon');
   const cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#3a6"/></svg>');
-  for(const entry of books)entry.cover=cover;
+  const palette=[['#d23b2a',60,90],['#f2f0e8',62,88],['#1d1d1f',58,90],['#e9c341',64,86],['#2456c8',60,92],['#ef5a24',60,90],['#7b8a92',66,84]];
+  books.forEach((entry,i)=>{const [fill,w,h]=palette[i%palette.length];entry.cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="'+fill+'"/><rect x="8" y="14" width="'+(w-16)+'" height="6" fill="#fff" opacity=".7"/></svg>');});
   check(icon()==='list'&&toggle().getAttribute('aria-label')==='视图：列表（点击切换为纯封面）','View toggle names the current view and the next one');
   toggle().click();check(icon()==='layout-grid'&&settingsStore.current().bookshelfViewMode==='cover','First click switches to 纯封面 and saves it');
   toggle().click();check(icon()==='library'&&settingsStore.current().bookshelfViewMode==='shelf','Second click switches to 拟物书架 and saves it');
@@ -173,13 +174,15 @@ window.bookshelfSmoke={assertions,errors,mount,
   const measure=()=>{const shelf=root.querySelector('.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid, .weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid');
    const css=getComputedStyle(grid);const slot=parseFloat(css.getPropertyValue('--shelf-slot'));const period=slot+parseFloat(css.getPropertyValue('--shelf-plank'));
    const top=shelf.getBoundingClientRect().top;const items=[...shelf.children];
-   return {slot,period,shelf,items,top,off:items.filter(node=>{const r=node.getBoundingClientRect();const phase=(r.bottom-top)%period;return Math.abs(r.height-slot)>1||Math.abs(phase-slot)>1.5;}).length};};
+   return {slot,period,shelf,items,top,off:items.filter(node=>{const r=node.getBoundingClientRect();const phase=(r.bottom-top)%period;return r.height>slot+1||r.height<slot*0.55||Math.abs(phase-slot)>1.5;}).length};};
   let m=measure();
-  check(m.items.length>0&&m.off===0,'Every book and folder fills one slot and stands on a board at '+width);
+  check(m.items.length>0&&m.off===0,'Every book and folder fits its slot and its bottom stands on a board at '+width);
+  check([...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-folder-card')].every(card=>{const t=card.querySelector('.weread-bookshelf-folder-title').getBoundingClientRect(),c=card.getBoundingClientRect();return t.height>8&&t.bottom<=c.bottom+0.5&&t.top>=c.top;}),'Folder names stay fully inside their box at '+width);
   check(m.items.some(node=>node.classList.contains('weread-bookshelf-folder-card'))&&m.items.some(node=>node.classList.contains('weread-bookshelf-cover-card')),'Folders and books share the shelf');
   check(root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title').length===0||[...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title')].every(node=>getComputedStyle(node).display==='none'),'Shelf hides titles under covers so rows stay even');
   const img=root.querySelector('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img');
-  check(img&&getComputedStyle(img).objectFit==='contain'&&Math.abs(img.getBoundingClientRect().height-m.slot)<1.5,'Covers keep their ratio inside the slot');
+  const imgs=[...root.querySelectorAll('.weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img')];
+  check(imgs.length>0&&imgs.every(i=>{const r=i.getBoundingClientRect(),c=i.parentElement.getBoundingClientRect();return Math.abs(r.height/r.width-i.naturalHeight/i.naturalWidth)<0.03&&Math.abs(r.width-c.width)<1&&Math.abs(r.height-c.height)<1&&(Math.abs(r.height-m.slot)<1.5||Math.abs(r.width-c.width)<1);}),'Covers keep their own ratio and the card wraps the cover exactly');
   check(Math.abs((m.shelf.getBoundingClientRect().height)%m.period)<1.5||Math.abs((m.shelf.getBoundingClientRect().height%m.period)-m.period)<1.5,'Shelf ends on a whole board');
   check(root.scrollWidth<=root.clientWidth+1,'Shelf view has no horizontal overflow at '+width);
   openFolder('思考书单');m=measure();
@@ -187,7 +190,6 @@ window.bookshelfSmoke={assertions,errors,mount,
   backFromFolder();
   toggle().click();check(icon()==='list'&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&settingsStore.current().bookshelfViewMode==='list','Third click returns to the list view');
   check(cards().length>0,'List view renders list cards again');
-  for(const entry of books)delete entry.cover;
  },
  prepareKeyboard(){select('genre','all');control('genre').focus();check(document.activeElement===control('genre'),'Native category select accepts keyboard focus');},
  verifyTab(){check(document.activeElement instanceof HTMLSelectElement&&document.activeElement!==control('genre'),'Tab advances to another original native dropdown');},

@@ -292,73 +292,129 @@
 }
 
 /* ---------- 拟物书架视图 ----------
-   Reuses the cover cards. Every grid row is one fixed-height slot standing on a white
-   floating board; the background repeats every (slot + board) so boards stay under each
-   row however the grid wraps or how many batches have loaded. */
+   Reuses the cover cards. Every grid row is one fixed-height slot; the row gap holds a
+   white board drawn by a background that repeats every (slot + gap), so boards stay under
+   each row however the grid wraps or how many batches have loaded. The board has a lit
+   top face, a white front lip, a crisp lower edge and a soft shadow, like a floating shelf. */
+.weread-bookshelf-cover-gloss {
+	display: none;
+}
 .weread-bookshelf-shelf-mode {
 	--shelf-slot: 150px;
-	--shelf-plank: 18px;
-	--shelf-board: var(--background-primary, #ffffff);
-	--shelf-edge: color-mix(in srgb, var(--shelf-board) 86%, #000);
-	--shelf-shadow: rgba(0, 0, 0, 0.12);
-	padding: 20px 18px 4px;
-	border-radius: 18px;
-	background: color-mix(in srgb, var(--background-secondary, #f5f5f7) 70%, var(--background-primary, #fff));
+	/* board top 7 + front 12 + edge 1 + shadow 10 + air 18 */
+	--shelf-plank: 48px;
+	--shelf-top-a: #e4e4e8;
+	--shelf-top-b: #f6f6f8;
+	--shelf-front-a: #ffffff;
+	--shelf-front-b: #f3f3f5;
+	--shelf-edge: #d9d9de;
+	--shelf-shadow: rgba(0, 0, 0, 0.13);
+	padding: 26px 0 6px;
+	border-radius: 20px;
+	background: #f5f5f7;
+}
+.theme-dark .weread-bookshelf-shelf-mode {
+	--shelf-top-a: #3a3a3e;
+	--shelf-top-b: #4a4a4f;
+	--shelf-front-a: #56565b;
+	--shelf-front-b: #47474c;
+	--shelf-edge: #2a2a2d;
+	--shelf-shadow: rgba(0, 0, 0, 0.45);
+	background: #2b2b2e;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid {
+	--s: var(--shelf-slot);
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	/* Wide enough that a typical 2:3 cover at full slot height is never squeezed. */
+	grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
 	grid-auto-rows: var(--shelf-slot);
-	column-gap: 18px;
+	column-gap: 22px;
 	row-gap: var(--shelf-plank);
 	align-items: end;
 	box-sizing: border-box;
-	padding: 0 12px var(--shelf-plank);
+	/* Boards run wider than the books, as on a real wall shelf. */
+	margin: 0 14px;
+	padding: 0 30px var(--shelf-plank);
 	background: repeating-linear-gradient(
 		180deg,
-		transparent 0 var(--shelf-slot),
-		var(--shelf-board) var(--shelf-slot),
-		var(--shelf-board) calc(var(--shelf-slot) + 10px),
-		var(--shelf-edge) calc(var(--shelf-slot) + 10px),
-		var(--shelf-edge) calc(var(--shelf-slot) + 11px),
-		var(--shelf-shadow) calc(var(--shelf-slot) + 11px),
-		transparent calc(var(--shelf-slot) + var(--shelf-plank))
+		transparent 0 var(--s),
+		var(--shelf-top-a) var(--s),
+		var(--shelf-top-b) calc(var(--s) + 7px),
+		var(--shelf-front-a) calc(var(--s) + 7px),
+		var(--shelf-front-b) calc(var(--s) + 19px),
+		var(--shelf-edge) calc(var(--s) + 19px),
+		var(--shelf-edge) calc(var(--s) + 20px),
+		var(--shelf-shadow) calc(var(--s) + 20px),
+		transparent calc(var(--s) + 30px),
+		transparent calc(var(--s) + var(--shelf-plank))
 	);
 }
-/* A book: fixed slot, the cover keeps its own ratio and stands on the board. */
+/* A book: the card shrinks to the cover's own ratio and stands on the board. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card {
 	position: relative;
-	display: flex;
-	flex-direction: column;
-	justify-content: flex-end;
-	align-items: center;
-	width: 100%;
-	height: var(--shelf-slot);
+	display: block;
+	justify-self: center;
+	align-self: end;
+	width: auto;
+	max-width: 100%;
+	height: auto;
 	min-width: 0;
 	padding: 0;
 	border: 0;
-	border-radius: 0;
+	border-radius: 2px 4px 4px 2px;
 	background: transparent;
-	box-shadow: none;
-	transition: transform 0.15s ease;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.18),
+		2px 3px 4px rgba(0, 0, 0, 0.12),
+		6px 10px 16px -6px rgba(0, 0, 0, 0.35);
+	transition:
+		transform 0.18s ease,
+		box-shadow 0.18s ease;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card:hover,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card:hover {
 	background: transparent;
-	transform: translateY(-3px);
+	transform: translateY(-4px);
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.18),
+		3px 6px 8px rgba(0, 0, 0, 0.12),
+		8px 18px 22px -8px rgba(0, 0, 0, 0.38);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-img,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid .weread-bookshelf-cover-card-img {
-	width: 100%;
-	height: 100%;
+	/* Tall covers fill the slot height; wide ones fill the column width. The card wraps
+	   the image exactly, so the shadow and spine shading follow the real cover edge. */
+	display: block;
+	width: auto;
+	height: var(--shelf-slot);
+	max-width: 100%;
 	aspect-ratio: auto;
 	object-fit: contain;
-	object-position: center bottom;
-	border-radius: 2px;
-	/* drop-shadow follows the painted cover, not the letterboxed box. */
-	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2));
+	border-radius: inherit;
+	filter: none;
+}
+/* Hardcover feel: dark hinge with a highlight on the spine edge, soft gloss from above. */
+.weread-bookshelf-shelf-mode .weread-bookshelf-cover-gloss {
+	position: absolute;
+	inset: 0;
+	display: block;
+	border-radius: inherit;
+	background:
+		linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.32) 0,
+			rgba(0, 0, 0, 0.12) 2px,
+			rgba(255, 255, 255, 0.28) 3.5px,
+			rgba(255, 255, 255, 0.06) 6px,
+			rgba(0, 0, 0, 0.1) 8px,
+			transparent 11px
+		),
+		linear-gradient(160deg, rgba(255, 255, 255, 0.16), transparent 35%),
+		linear-gradient(0deg, rgba(0, 0, 0, 0.12), transparent 18%);
+	box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+	pointer-events: none;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-card-cover-placeholder,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid .weread-bookshelf-card-cover-placeholder {
@@ -368,11 +424,8 @@
 	width: auto;
 	height: 100%;
 	max-width: 100%;
-	aspect-ratio: 3 / 4;
-	border-radius: 2px;
-	box-shadow:
-		0 1px 1px rgba(0, 0, 0, 0.12),
-		0 6px 12px -4px rgba(0, 0, 0, 0.28);
+	aspect-ratio: 3 / 4.2;
+	border-radius: inherit;
 }
 /* Titles would make rows uneven; the card tooltip already names the book. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card-title {
@@ -386,24 +439,34 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
+	justify-self: center;
 	width: 100%;
+	max-width: 112px;
 	height: var(--shelf-slot);
 	min-width: 0;
 	padding: 6px 6px 5px;
 	border-radius: 6px 6px 2px 2px;
-	background: color-mix(in srgb, var(--shelf-board) 70%, var(--background-modifier-border, #ddd));
+	background: linear-gradient(180deg, #ffffff, #eeeef1);
 	box-shadow:
-		0 1px 1px rgba(0, 0, 0, 0.1),
-		0 6px 12px -4px rgba(0, 0, 0, 0.25);
+		0 1px 1px rgba(0, 0, 0, 0.16),
+		inset 0 1px 0 rgba(255, 255, 255, 0.9),
+		6px 10px 16px -6px rgba(0, 0, 0, 0.3);
+}
+.theme-dark .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid > button.weread-bookshelf-folder-card {
+	background: linear-gradient(180deg, #4a4a4f, #3c3c40);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-covers {
 	flex: 1 1 auto;
 	min-height: 0;
+	height: auto;
 	aspect-ratio: auto;
+	overflow: hidden;
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-folder-title {
+	flex: none;
 	-webkit-line-clamp: 1;
 	margin-top: 4px;
+	line-height: 1.3;
 	font-size: 12px;
 	text-align: center;
 }
@@ -413,14 +476,15 @@
 @container (max-width: 480px) {
 	.weread-bookshelf-shelf-mode {
 		--shelf-slot: 112px;
-		--shelf-plank: 14px;
-		padding: 14px 8px 2px;
+		--shelf-plank: 40px;
+		padding: 18px 0 4px;
 	}
 	.weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,
 	.weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid {
-		grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-		column-gap: 10px;
-		padding: 0 6px var(--shelf-plank);
+		grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+		column-gap: 12px;
+		margin: 0 6px;
+		padding: 0 14px var(--shelf-plank);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

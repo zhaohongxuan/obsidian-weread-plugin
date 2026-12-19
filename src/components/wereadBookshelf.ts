@@ -1022,6 +1022,9 @@ export class WereadBookshelfPanel extends WereadPanel {
 			});
 		}
 
+		// Spine shading and gloss for the skeuomorphic shelf (hidden in other views).
+		card.createSpan({ cls: 'weread-bookshelf-cover-gloss', attr: { 'aria-hidden': 'true' } });
+
 		// 封面下方书名（由用户设置决定是否展示）
 		if (get(settingsStore).bookshelfShowCoverTitle) {
 			const title = card.createDiv({
