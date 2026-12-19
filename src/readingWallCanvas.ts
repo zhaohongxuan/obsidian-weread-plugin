@@ -114,7 +114,14 @@ const channels = (hex: string): [number, number, number] => [
 	parseInt(hex.slice(5, 7), 16)
 ];
 const toHex = (rgb: number[]): string =>
-	'#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+	'#' +
+	rgb
+		.map((v) =>
+			Math.round(Math.max(0, Math.min(255, v)))
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('');
 /** Linear mix: `amount` 0 keeps `a`, 1 gives `b`. */
 const mix = (a: string, b: string, amount: number): string => {
 	const x = channels(a);
@@ -353,74 +360,219 @@ function text(
 	return width;
 }
 
-// ---------- 月历墙 ----------
-/** Twelve month cards, three per row; each card row is as tall as its fullest month. */
-function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const outer = 40;
-	const pad = 44;
-	const gap = 20;
-	const cardW = WIDTH - outer * 2;
-	const colW = (cardW - pad * 2 - gap * 2) / 3;
-	const cellPad = 18;
-	const coverW = 82;
-	const coverH = 112;
-	const coverGap = 10;
-	const perRow = Math.max(1, Math.floor((colW - cellPad * 2 + coverGap) / (coverW + coverGap)));
-	const months = readingWallMonths(input.books);
-	const cellHeight = (list: ReadingWallBook[]): number => {
-		const rows = Math.ceil(list.length / perRow);
-		return cellPad * 2 + 40 + (rows ? rows * (coverH + coverGap) - coverGap : coverH);
-	};
-	const rowHeights = [0, 1, 2, 3].map((r) =>
-		Math.max(...[0, 1, 2].map((c) => cellHeight(months[r * 3 + c])))
-	);
-	const headerH = 130;
-	const cardH = pad + headerH + rowHeights.reduce((a, b) => a + b, 0) + gap * 3 + pad;
-	const [canvas, ctx] = canvasFor(outer + cardH + 90);
-	const palette = paletteOf(input);
-	const { ink, muted, accent } = palette;
-	paintBackground(ctx, palette, WIDTH, canvas.height);
+// ---------- 月历墙：拟物书柜 ----------
+const WOOD = {
+	frame: ['#8a5c3a', '#6e4529', '#5d3a22'],
+	back: ['#e9dac3', '#f3e8d6', '#efe2cc'],
+	plank: ['#c89463', '#a8744a', '#7f5232'],
+	title: '#fbf1e2',
+	titleMuted: 'rgba(251,241,226,0.72)',
+	gold: '#f2cf86',
+	brass: ['#f1d999', '#c9a24f'],
+	brassInk: '#4a3214',
+	inkMuted: '#8a6f52'
+};
+
+function drawWoodFrame(ctx: Ctx, x: number, y: number, w: number, h: number): void {
 	ctx.save();
-	ctx.shadowColor = palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.08)';
-	ctx.shadowBlur = 30;
-	ctx.shadowOffsetY = 8;
-	roundRect(ctx, outer, outer, cardW, cardH, 24);
-	ctx.fillStyle = palette.card;
+	ctx.shadowColor = 'rgba(60,35,15,0.3)';
+	ctx.shadowBlur = 36;
+	ctx.shadowOffsetY = 12;
+	roundRect(ctx, x, y, w, h, 22);
+	const wood = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+	wood.addColorStop(0, WOOD.frame[0]);
+	wood.addColorStop(0.55, WOOD.frame[1]);
+	wood.addColorStop(1, WOOD.frame[2]);
+	ctx.fillStyle = wood;
 	ctx.fill();
 	ctx.restore();
+	// Grain: faint near-vertical streaks, deterministic so exports are stable.
+	ctx.save();
+	roundRect(ctx, x, y, w, h, 22);
+	ctx.clip();
+	for (let i = 0, gx = x; gx < x + w; i++) {
+		const step = 6 + ((i * 7) % 11);
+		ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
+		ctx.fillRect(gx, y, 1 + (i % 2), h);
+		gx += step;
+	}
+	ctx.restore();
+}
+
+function drawCompartment(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+	ctx.save();
+	roundRect(ctx, x, y, w, h, 8);
+	ctx.clip();
+	const back = ctx.createLinearGradient(0, y, 0, y + h);
+	back.addColorStop(0, WOOD.back[0]);
+	back.addColorStop(0.4, WOOD.back[1]);
+	back.addColorStop(1, WOOD.back[2]);
+	ctx.fillStyle = back;
+	ctx.fillRect(x, y, w, h);
+	// Inner shadows on the top and sides make the compartment read as recessed.
+	const top = ctx.createLinearGradient(0, y, 0, y + 22);
+	top.addColorStop(0, 'rgba(60,35,15,0.4)');
+	top.addColorStop(1, 'rgba(60,35,15,0)');
+	ctx.fillStyle = top;
+	ctx.fillRect(x, y, w, 22);
+	for (const [sx, dir] of [
+		[x, 1],
+		[x + w, -1]
+	]) {
+		const side = ctx.createLinearGradient(sx, 0, sx + dir * 14, 0);
+		side.addColorStop(0, 'rgba(60,35,15,0.28)');
+		side.addColorStop(1, 'rgba(60,35,15,0)');
+		ctx.fillStyle = side;
+		ctx.fillRect(Math.min(sx, sx + dir * 14), y, 14, h);
+	}
+	ctx.restore();
+}
+
+function drawPlank(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+	const shade = ctx.createLinearGradient(0, y - 10, 0, y);
+	shade.addColorStop(0, 'rgba(60,35,15,0)');
+	shade.addColorStop(1, 'rgba(60,35,15,0.22)');
+	ctx.fillStyle = shade;
+	ctx.fillRect(x, y - 10, w, 10);
+	const plank = ctx.createLinearGradient(0, y, 0, y + h);
+	plank.addColorStop(0, WOOD.plank[0]);
+	plank.addColorStop(0.35, WOOD.plank[1]);
+	plank.addColorStop(1, WOOD.plank[2]);
+	ctx.fillStyle = plank;
+	ctx.fillRect(x, y, w, h);
+	ctx.fillStyle = 'rgba(255,235,205,0.35)';
+	ctx.fillRect(x, y, w, 1.5);
+}
+
+/** A standing book: cover, left spine shading and a contact shadow on the plank. */
+function drawShelfBook(
+	ctx: Ctx,
+	book: ReadingWallBook,
+	covers: Map<string, CanvasImageSource> | undefined,
+	x: number,
+	y: number,
+	w: number,
+	h: number
+): void {
+	ctx.save();
+	ctx.shadowColor = 'rgba(40,20,5,0.38)';
+	ctx.shadowBlur = 8;
+	ctx.shadowOffsetX = 4;
+	ctx.shadowOffsetY = 2;
+	ctx.fillStyle = '#d9c7ad';
+	roundRect(ctx, x, y, w, h, 3);
+	ctx.fill();
+	ctx.restore();
+	drawCover(ctx, book, covers, x, y, w, h, 3);
+	ctx.save();
+	roundRect(ctx, x, y, w, h, 3);
+	ctx.clip();
+	const spine = ctx.createLinearGradient(x, 0, x + w * 0.1, 0);
+	spine.addColorStop(0, 'rgba(0,0,0,0.3)');
+	spine.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+	spine.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = spine;
+	ctx.fillRect(x, y, w * 0.1, h);
+	const gloss = ctx.createLinearGradient(0, y, 0, y + h * 0.25);
+	gloss.addColorStop(0, 'rgba(255,255,255,0.12)');
+	gloss.addColorStop(1, 'rgba(255,255,255,0)');
+	ctx.fillStyle = gloss;
+	ctx.fillRect(x, y, w, h * 0.25);
+	ctx.restore();
+}
+
+/** Twelve shelf compartments, three per row; every row of books stands on a plank. */
+function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
+	const outer = 40;
+	const pad = 36;
+	const gap = 18;
+	const cabinetW = WIDTH - outer * 2;
+	const colW = (cabinetW - pad * 2 - gap * 2) / 3;
+	const side = 18;
+	const coverW = 84;
+	const coverH = 112;
+	const coverGap = 12;
+	const plank = 16;
+	const labelH = 50;
+	const perRow = Math.max(1, Math.floor((colW - side * 2 + coverGap) / (coverW + coverGap)));
+	const months = readingWallMonths(input.books);
+	const shelves = [0, 1, 2, 3].map((r) =>
+		Math.max(1, ...[0, 1, 2].map((c) => Math.ceil(months[r * 3 + c].length / perRow)))
+	);
+	const cellH = (rows: number): number => labelH + rows * (coverH + plank);
+	const headerH = 118;
+	const cabinetH =
+		pad + headerH + shelves.reduce((sum, rows) => sum + cellH(rows), 0) + gap * 3 + pad;
+	const [canvas, ctx] = canvasFor(outer + cabinetH + 90);
+	const palette = paletteOf(input);
+	paintBackground(ctx, palette, WIDTH, canvas.height);
+	drawWoodFrame(ctx, outer, outer, cabinetW, cabinetH);
 	const left = outer + pad;
-	const right = outer + cardW - pad;
+	const right = outer + cabinetW - pad;
 	const top = outer + pad;
-	const yearW = text(ctx, String(input.year), left, top, 64, ink, { weight: 800 });
-	text(ctx, '年度书墙', left + yearW + 16, top + 30, 28, muted);
+	ctx.save();
+	ctx.shadowColor = 'rgba(0,0,0,0.35)';
+	ctx.shadowOffsetY = 2;
+	const yearW = text(ctx, String(input.year), left, top, 64, WOOD.title, { weight: 800 });
+	ctx.restore();
+	text(ctx, '年度书墙', left + yearW + 16, top + 30, 28, WOOD.titleMuted);
 	const unit = optionsOf(input).showReadingTime
 		? `本读完 · ${formatTotalHours(input.summary.readingTime)} 小时`
 		: '本读完';
-	const unitW = text(ctx, unit, right, top + 30, 22, muted, { align: 'right' });
-	text(ctx, String(input.summary.count), right - unitW - 8, top + 8, 48, accent, {
+	const unitW = text(ctx, unit, right, top + 30, 22, WOOD.titleMuted, { align: 'right' });
+	text(ctx, String(input.summary.count), right - unitW - 8, top + 8, 48, WOOD.gold, {
 		weight: 800,
 		align: 'right'
 	});
 	let y = top + headerH;
 	for (let r = 0; r < 4; r++) {
+		const h = cellH(shelves[r]);
 		for (let c = 0; c < 3; c++) {
 			const month = r * 3 + c;
 			const list = months[month];
 			const x = left + c * (colW + gap);
-			roundRect(ctx, x, y, colW, rowHeights[r], 16);
-			ctx.fillStyle = palette.cell;
+			drawCompartment(ctx, x, y, colW, h);
+			// Brass month plate.
+			font(ctx, 20, 700);
+			const label = MONTH_LABELS[month];
+			const plateW = ctx.measureText(label).width + 26;
+			roundRect(ctx, x + side, y + 14, plateW, 30, 4);
+			const brass = ctx.createLinearGradient(0, y + 14, 0, y + 44);
+			brass.addColorStop(0, WOOD.brass[0]);
+			brass.addColorStop(1, WOOD.brass[1]);
+			ctx.fillStyle = brass;
+			ctx.globalAlpha = list.length ? 1 : 0.6;
 			ctx.fill();
-			text(ctx, MONTH_LABELS[month], x + cellPad, y + cellPad, 24, list.length ? ink : muted, {
-				weight: 700
-			});
-			text(ctx, list.length ? `${list.length} 本` : '无', x + colW - cellPad, y + cellPad + 4, 18, list.length ? muted : palette.faint, { align: 'right' });
-			list.forEach((book, i) => {
-				const cx = x + cellPad + (i % perRow) * (coverW + coverGap);
-				const cy = y + cellPad + 40 + Math.floor(i / perRow) * (coverH + coverGap);
-				drawCover(ctx, book, input.covers, cx, cy, coverW, coverH, 5);
-			});
+			text(ctx, label, x + side + 13, y + 18, 20, WOOD.brassInk, { weight: 700 });
+			ctx.globalAlpha = 1;
+			text(
+				ctx,
+				list.length ? `${list.length} 本` : '无',
+				x + colW - side,
+				y + 20,
+				18,
+				WOOD.inkMuted,
+				{
+					align: 'right'
+				}
+			);
+			for (let shelf = 0; shelf < shelves[r]; shelf++) {
+				const rowTop = y + labelH + shelf * (coverH + plank);
+				list.slice(shelf * perRow, (shelf + 1) * perRow).forEach((book, i) => {
+					drawShelfBook(
+						ctx,
+						book,
+						input.covers,
+						x + side + i * (coverW + coverGap),
+						rowTop,
+						coverW,
+						coverH
+					);
+				});
+				drawPlank(ctx, x, rowTop + coverH, colW, plank);
+			}
 		}
-		y += rowHeights[r] + gap;
+		y += h + gap;
 	}
 	drawFooter(ctx, input, palette, {
 		left: outer + 4,
@@ -684,7 +836,11 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		ctx.fillRect(W / 2 - sw / 2 - 72, bylineY + 15, 48, 1.5);
 		ctx.fillRect(W / 2 + sw / 2 + 24, bylineY + 15, 48, 1.5);
 		ctx.globalAlpha = 1;
-		text(ctx, shown, W / 2, bylineY, 26, palette.ink, { serif: true, weight: 500, align: 'center' });
+		text(ctx, shown, W / 2, bylineY, 26, palette.ink, {
+			serif: true,
+			weight: 500,
+			align: 'center'
+		});
 	}
 	const cream = palette.ink;
 	const muted = palette.muted;

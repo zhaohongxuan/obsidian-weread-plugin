@@ -117,13 +117,29 @@
 	overflow-wrap: anywhere;
 }
 
-/* ---------- 月历墙 ---------- */
+/* ---------- 月历墙：拟物书柜 ---------- */
+/* Fixed wood colors (like the poster's fixed palette) so the cabinet reads the same in any theme. */
 .weread-wall-calendar {
-	padding: 22px 24px 24px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 16px;
-	background: var(--background-primary);
-	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
+	--shelf-cover-w: 84px;
+	--shelf-cover-h: 112px;
+	--shelf-plank: 14px;
+	--shelf-row: calc(var(--shelf-cover-h) + var(--shelf-plank));
+	padding: 22px 22px 24px;
+	border-radius: 14px;
+	background:
+		repeating-linear-gradient(
+			92deg,
+			rgba(255, 255, 255, 0.035) 0 2px,
+			transparent 2px 9px,
+			rgba(0, 0, 0, 0.04) 9px 10px,
+			transparent 10px 17px
+		),
+		linear-gradient(160deg, #8a5c3a, #6e4529 55%, #5d3a22);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 230, 200, 0.25),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+		0 10px 28px rgba(60, 35, 15, 0.28);
+	color: #fbf1e2;
 }
 .weread-wall-cal-head {
 	display: flex;
@@ -131,7 +147,7 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 8px 20px;
-	margin-bottom: 18px;
+	margin: 0 4px 18px;
 }
 .weread-wall-cal-title {
 	display: flex;
@@ -142,10 +158,11 @@
 	font-size: 30px;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 .weread-wall-cal-sub,
 .weread-wall-cal-unit {
-	color: var(--text-muted);
+	color: rgba(251, 241, 226, 0.72);
 }
 .weread-wall-cal-sub {
 	font-size: 15px;
@@ -156,10 +173,11 @@
 	gap: 4px;
 }
 .weread-wall-cal-num {
-	color: var(--interactive-accent);
+	color: #f2cf86;
 	font-size: 26px;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 .weread-wall-cal-unit {
 	font-size: 12px;
@@ -169,31 +187,90 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 14px;
 }
+/* Each month is a recessed compartment with a light wood back panel. */
 .weread-wall-month {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	min-height: 150px;
-	padding: 12px 14px 14px;
-	border-radius: 12px;
-	background: var(--background-secondary);
-}
-.weread-wall-month.is-empty {
-	opacity: 0.6;
+	min-width: 0;
+	padding: 10px 12px 0;
+	border-radius: 6px;
+	background: linear-gradient(180deg, #e9dac3, #f3e8d6 40%, #efe2cc);
+	box-shadow:
+		inset 0 8px 12px -6px rgba(60, 35, 15, 0.45),
+		inset 6px 0 10px -8px rgba(60, 35, 15, 0.35),
+		inset -6px 0 10px -8px rgba(60, 35, 15, 0.35),
+		0 1px 0 rgba(255, 230, 200, 0.18);
+	color: #3b2a1c;
 }
 .weread-wall-month-head {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 }
+/* Brass label plate for the month. */
+.weread-wall-month-head b {
+	padding: 1px 9px;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f1d999, #c9a24f);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.55),
+		0 1px 2px rgba(60, 35, 15, 0.35);
+	color: #4a3214;
+	font-size: 12px;
+	letter-spacing: 1px;
+}
 .weread-wall-month-head span {
-	color: var(--text-muted);
+	color: #8a6f52;
 	font-size: 11px;
 }
+.weread-wall-month.is-empty .weread-wall-month-head b {
+	filter: saturate(0.4);
+	opacity: 0.75;
+}
+/* Covers stand on planks: every wrapped row ends on one, and the stripe period
+   (cover + plank) keeps planks aligned under each row at any width. */
 .weread-wall-month-covers {
+	flex: 1 1 auto;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	align-content: flex-start;
+	gap: var(--shelf-plank) 10px;
+	box-sizing: border-box;
+	min-height: var(--shelf-row);
+	margin: 0 -12px;
+	padding: 0 14px var(--shelf-plank);
+	background: repeating-linear-gradient(
+		180deg,
+		transparent 0 calc(var(--shelf-cover-h) - 6px),
+		rgba(60, 35, 15, 0.18) calc(var(--shelf-cover-h) - 6px) var(--shelf-cover-h),
+		#c89463 var(--shelf-cover-h),
+		#a8744a calc(var(--shelf-cover-h) + 5px),
+		#7f5232 var(--shelf-row)
+	);
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover {
+	width: var(--shelf-cover-w);
+	height: var(--shelf-cover-h);
+	aspect-ratio: auto;
+	border-radius: 2px 4px 4px 2px;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.25),
+		3px 2px 6px rgba(40, 20, 5, 0.35);
+}
+/* Spine shading on the left edge and a soft page highlight on top. */
+.weread-wall-month-covers .weread-wall-cover::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background:
+		linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.12) 5%, transparent 9%),
+		linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 25%);
+	pointer-events: none;
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover:hover {
+	transform: translateY(-4px);
 }
 @container (max-width: 760px) {
 	.weread-wall-cal-grid {
@@ -201,11 +278,14 @@
 	}
 }
 @container (max-width: 460px) {
+	.weread-wall-calendar {
+		--shelf-cover-w: 64px;
+		--shelf-cover-h: 86px;
+		padding: 16px 12px 16px;
+	}
 	.weread-wall-cal-grid {
 		grid-template-columns: minmax(0, 1fr);
-	}
-	.weread-wall-month {
-		min-height: 0;
+		gap: 10px;
 	}
 }
 

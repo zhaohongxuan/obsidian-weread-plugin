@@ -296,6 +296,27 @@ for (const width of [1100, 420]) {
 		})()`);
 		assert.equal(calendar.months, 12);
 		assert.equal(calendar.columns, width > 700 ? 3 : 1, 'month cards form a 3-column grid, 1 column when narrow');
+		// Every book stands on a plank: its bottom edge lands where a plank stripe begins.
+		const shelf = await browser.evaluate(`(() => {
+			const box = document.querySelector('.weread-wall-month-covers');
+			const style = getComputedStyle(document.querySelector('.weread-wall-calendar'));
+			const coverH = parseFloat(style.getPropertyValue('--shelf-cover-h'));
+			const period = coverH + parseFloat(style.getPropertyValue('--shelf-plank'));
+			let off = 0;
+			for (const strip of document.querySelectorAll('.weread-wall-month-covers')) {
+				const top = strip.getBoundingClientRect().top;
+				for (const c of strip.querySelectorAll('.weread-wall-cover')) {
+					const r = c.getBoundingClientRect();
+					const phase = (r.bottom - top) % period;
+					if (Math.abs(phase - coverH) > 1.5) off++;
+				}
+				const h = strip.getBoundingClientRect().height;
+				if (Math.abs(h % period) > 1.5 && Math.abs((h % period) - period) > 1.5) off++;
+			}
+			return { off, bg: getComputedStyle(box).backgroundImage.includes('gradient') };
+		})()`);
+		assert.equal(shelf.bg, true, 'compartments paint planks');
+		assert.equal(shelf.off, 0, 'every cover row ends on a plank and compartments end on whole shelves');
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-scope]').length`), 0, 'no 读完/读过 toggle');
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), Number(state.finished));
