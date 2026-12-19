@@ -612,9 +612,10 @@ export class WereadReadingWallExportModal extends Modal {
 			this.swatches.push(button);
 			if (entry.id === 'custom') this.customChip = chip;
 		}
-		this.customRow = root.createDiv({ cls: 'weread-wall-share-custom' });
+		const customRow = root.createDiv({ cls: 'weread-wall-share-custom' });
+		this.customRow = customRow;
 		const picker = (key: 'customBackground' | 'customText', label: string): void => {
-			const field = this.customRow!.createEl('label');
+			const field = customRow.createEl('label');
 			const input = field.createEl('input', {
 				attr: { type: 'color', 'data-color': key, 'aria-label': label }
 			});
