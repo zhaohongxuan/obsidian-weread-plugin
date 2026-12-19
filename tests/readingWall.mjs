@@ -288,6 +288,15 @@ for (const width of [1100, 420]) {
 		})()`);
 		assert.equal(calendar.months, 12);
 		assert.equal(calendar.columns, width > 700 ? 3 : 1, 'month cards form a 3-column grid, 1 column when narrow');
+		const fit = await browser.evaluate(`new Promise((resolve) => setTimeout(() => {
+			const imgs = [...document.querySelectorAll('.weread-wall-month-covers .weread-wall-cover img')];
+			resolve(imgs.map((img) => { const slot = img.parentElement.getBoundingClientRect(), r = img.getBoundingClientRect();
+				return { fills: Math.abs(r.height - slot.height) < 1.5 || Math.abs(r.width - slot.width) < 1.5,
+					ratio: Math.abs(r.height / r.width - img.naturalHeight / img.naturalWidth) < 0.03,
+					onShelf: Math.abs(r.bottom - slot.bottom) < 1.5 }; }));
+		}, 100))`);
+		assert(fit.length > 0, 'fixture has image covers on shelves');
+		assert(fit.every((f) => f.fills && f.ratio && f.onShelf), `shelf images fill the slot, keep their ratio and stand on the board: ${JSON.stringify(fit)}`);
 		// Every book stands on a plank: its bottom edge lands where a plank stripe begins.
 		const shelf = await browser.evaluate(`(() => {
 			const box = document.querySelector('.weread-wall-month-covers');
@@ -380,6 +389,34 @@ test('all years: selector, year shelves and top10 cover every finished book', { 
 	}
 });
 
+test('export keeps the panel layout: same columns and proportions at any pane width', { skip: !chromeAvailable, timeout: 90000 }, async (t) => {
+	for (const width of [700, 1100, 1600]) {
+		const browser = await setup(t, width);
+		const out = await browser.evaluate(`(async () => {
+			const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
+			const books = WallFixture.wall.readingWallBooks(source, 2026);
+			const res = {};
+			for (const template of ['calendar', 'top10']) {
+				document.querySelector('[data-template="' + template + '"]').click();
+				const el = document.querySelector(template === 'calendar' ? '.weread-wall-calendar' : '.weread-wall-top10');
+				const r = el.getBoundingClientRect();
+				const layout = panel.measureLayout();
+				const c = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books), layout });
+				// The calendar PNG adds a 24px page margin and a 44px footer around the card.
+				const panelRatio = template === 'calendar' ? (r.height + 24 + 44) / (r.width + 48) : r.height / r.width;
+				res[template] = { panelRatio, pngRatio: c.height / c.width, columns: layout.columns, width: c.width };
+			}
+			return res;
+		})()`);
+		for (const [template, m] of Object.entries(out)) {
+			const drift = Math.abs(m.pngRatio - m.panelRatio) / m.panelRatio;
+			assert(drift < 0.08, `${template} at ${width}px: panel ${m.panelRatio.toFixed(3)} vs PNG ${m.pngRatio.toFixed(3)}`);
+			assert(m.width >= 1080, `${template} at ${width}px exports at least 1080px wide`);
+		}
+		assert.equal(out.calendar.columns, width > 800 ? 3 : 2, `calendar columns follow the pane at ${width}px`);
+	}
+});
+
 test('PNG export renders every template with text fallbacks and opens the modal', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
 	const browser = await setup(t, 1100);
 	const shots = process.env.READING_WALL_SCREENSHOTS;
@@ -395,7 +432,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 		return result;
 	})()`);
 	for (const [template, size] of Object.entries(sizes)) {
-		assert.equal(size.width, template === 'top10' ? 1600 : 1080, template);
+		assert(size.width >= 1080, `${template} export is at least 1080px wide (${size.width})`);
 		assert(size.height > 800 && size.height < 16000, `${template} height ${size.height}`);
 		assert(size.ink > 500, `${template} paints content`);
 		if (shots) {
@@ -411,7 +448,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 			disabled: [...document.querySelectorAll('.weread-wall-export-actions button')].map((b) => b.disabled) });
 		else setTimeout(tick, 50); }; tick(); })`);
 	assert.equal(modal.img, true);
-	assert.match(modal.status, /1600 × \d+ · PNG/);
+	assert.match(modal.status, /\d{4} × \d+ · PNG/);
 	assert.deepEqual(modal.disabled, [false, false, false]);
 	await browser.evaluate('wallModal.close()');
 	assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-export-preview')`), false);

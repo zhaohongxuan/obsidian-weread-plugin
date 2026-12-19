@@ -30,8 +30,11 @@ import {
 import {
 	LAUREL_LEAVES,
 	READING_WALL_BRAND,
+	WALL_PALETTES,
+	type ReadingWallLayout,
 	renderReadingWallCanvas,
-	resolveWallPalette
+	resolveWallPalette,
+	shelfColors
 } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import { loadCover, pngBlob } from './wereadQuoteShare';
@@ -80,6 +83,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private covers: CoverCache = new Map();
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
+	private unsubscribeSettings?: () => void;
 	private exportButton!: HTMLButtonElement;
 	private statusEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
@@ -96,6 +100,19 @@ export class WereadReadingWallPanel extends WereadPanel {
 	async onOpen(): Promise<void> {
 		this.closed = false;
 		this.contentEl.empty();
+		// The panel shows exactly what will be exported, so share changes re-render it.
+		let shareKey = '';
+		this.unsubscribeSettings = settingsStore.subscribe((settings) => {
+			const key = JSON.stringify([
+				settings.readingWallShare,
+				settings.quoteShareUsername,
+				settings.user
+			]);
+			if (key === shareKey) return;
+			const first = shareKey === '';
+			shareKey = key;
+			if (!first && this.bodyEl) this.render();
+		});
 		this.contentEl.addClass('weread-wall');
 		const toolbar = this.contentEl.createDiv({ cls: 'weread-wall-toolbar' });
 		this.yearSelect = toolbar.createEl('select', {
@@ -147,6 +164,8 @@ export class WereadReadingWallPanel extends WereadPanel {
 
 	async onClose(): Promise<void> {
 		this.closed = true;
+		this.unsubscribeSettings?.();
+		this.unsubscribeSettings = undefined;
 		this.generation += 1;
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
@@ -311,6 +330,14 @@ export class WereadReadingWallPanel extends WereadPanel {
 			const image = button.createEl('img', { attr: { alt: '' } });
 			image.loading = 'lazy';
 			image.decoding = 'async';
+			// Shelf slots fit the cover by its own ratio: tall covers fill the height, wide ones the width.
+			image.onload = () => {
+				const slot = button.getBoundingClientRect();
+				const ratio = image.naturalHeight / Math.max(1, image.naturalWidth);
+				const slotRatio = slot.height / Math.max(1, slot.width);
+				image.classList.toggle('is-tall', ratio >= slotRatio);
+				image.classList.toggle('is-wide', ratio < slotRatio);
+			};
 			image.onerror = () => {
 				image.remove();
 				button.removeClass('has-image');
@@ -338,6 +365,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 		const card = this.bodyEl.createDiv({
 			cls: `weread-wall-calendar${all ? ' is-all-years' : ''}`
 		});
+		const colors = shelfColors(resolveWallPalette('calendar', this.share()));
+		card.style.setProperty('--shelf-card', colors.card);
+		card.style.setProperty('--shelf-board', colors.board);
+		card.style.setProperty('--shelf-ink', colors.ink);
+		card.style.setProperty('--shelf-muted', colors.muted);
+		card.style.setProperty('--shelf-shadow', colors.shadow);
 		const head = card.createDiv({ cls: 'weread-wall-cal-head' });
 		const title = head.createDiv({ cls: 'weread-wall-cal-title' });
 		title.createSpan({
@@ -347,9 +380,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 		title.createSpan({ cls: 'weread-wall-cal-sub', text: all ? '历年书墙' : '年度书墙' });
 		const count = head.createDiv({ cls: 'weread-wall-cal-count' });
 		count.createSpan({ cls: 'weread-wall-cal-num', text: String(summary.count) });
+		const share = this.share();
 		count.createSpan({
 			cls: 'weread-wall-cal-unit',
-			text: `本读完 · ${formatTotalHours(summary.readingTime)} 小时`
+			text: share.showReadingTime
+				? `本读完 · ${formatTotalHours(summary.readingTime)} 小时`
+				: '本读完'
 		});
 		const grid = card.createDiv({ cls: 'weread-wall-cal-grid' });
 		readingWallSections(books, this.year).forEach((section, index) => {
@@ -363,11 +399,45 @@ export class WereadReadingWallPanel extends WereadPanel {
 			const strip = cell.createDiv({ cls: 'weread-wall-month-covers' });
 			for (const book of section.books) this.cover(strip, book);
 		});
+		this.renderFooter(
+			this.bodyEl,
+			'weread-wall-cal-foot',
+			['按读完时间排列'],
+			this.signature()
+		);
+	}
+
+	/** Footer line shared by the panel templates; mirrors the exported image footer. */
+	private renderFooter(
+		parent: HTMLElement,
+		cls: string,
+		stats: string[],
+		signature: string
+	): void {
+		const share = this.share();
+		const foot = parent.createDiv({ cls });
+		const left = foot.createSpan();
+		if (signature) left.createEl('b', { text: signature });
+		if (signature && stats.length) left.createSpan({ text: '　·　' });
+		if (stats.length) left.createSpan({ text: stats.join(' · ') });
+		if (share.showBrand)
+			foot.createSpan({ cls: 'weread-wall-brand', text: READING_WALL_BRAND });
 	}
 
 	private renderTop10(books: ReadingWallBook[], summary: ReadingWallSummary): void {
 		const ranked = rankReadingWall(books, 10);
 		const sheet = this.bodyEl.createDiv({ cls: 'weread-wall-top10' });
+		const share = this.share();
+		const palette = resolveWallPalette('top10', share);
+		if (palette !== WALL_PALETTES.wine) {
+			// Same colors as the export; the wine default keeps its gradient styling in CSS.
+			sheet.addClass('is-custom-palette');
+			sheet.style.background = `linear-gradient(${palette.bg[0]}, ${palette.bg[1]} 25%, ${palette.bg[1]})`;
+			sheet.style.setProperty('--wall-gold', palette.accent);
+			sheet.style.setProperty('--wall-cream', palette.ink);
+			sheet.style.setProperty('--wall-muted', palette.muted);
+			sheet.style.setProperty('--wall-rule', palette.rule);
+		}
 		const title = sheet.createDiv({ cls: 'weread-wall-top10-title' });
 		title.append(laurel(false));
 		const words = title.createDiv({ cls: 'weread-wall-top10-words' });
@@ -385,6 +455,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			[book.author, book.category, statusLabel(book, all)].filter(Boolean).join(' / ');
 		const decorate = (cover: HTMLElement, book: ReadingWallBook, rank: number): void => {
 			cover.createSpan({ cls: 'weread-wall-top10-rank', text: String(rank) });
+			if (!share.showReadingTime) return;
 			cover.createSpan({
 				cls: 'weread-wall-top10-score',
 				text: formatBadgeHours(book.readingTime),
@@ -404,9 +475,16 @@ export class WereadReadingWallPanel extends WereadPanel {
 			text.createEl('h4', { text: book.title });
 			text.createEl('p', { text: meta(book) });
 		});
-		const foot = sheet.createDiv({ cls: 'weread-wall-top10-foot' });
-		foot.createSpan({ text: `共读完 ${summary.count} 本 · 按阅读时长排序` });
-		foot.createSpan({ text: READING_WALL_BRAND });
+		this.renderFooter(
+			sheet,
+			'weread-wall-top10-foot',
+			[`共读完 ${summary.count} 本`, '按阅读时长排序'],
+			''
+		);
+	}
+
+	private share(): ReadingWallShareOptions {
+		return normalizeReadingWallShare(get(settingsStore).readingWallShare);
 	}
 
 	/** Signature shown on the panel and exports; follows the share setting. */
@@ -414,6 +492,41 @@ export class WereadReadingWallPanel extends WereadPanel {
 		const settings = get(settingsStore);
 		if (!normalizeReadingWallShare(settings.readingWallShare).showSignature) return '';
 		return settings.quoteShareUsername?.trim() || settings.user?.trim() || '';
+	}
+
+	/** Geometry of the rendered panel (CSS px) that the export reproduces. */
+	measureLayout(): ReadingWallLayout | undefined {
+		const px = (value: string): number => Number.parseFloat(value) || 0;
+		const columnsOf = (el: Element | null): number =>
+			el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+		if (this.template === 'top10') {
+			const sheet = this.bodyEl.querySelector('.weread-wall-top10');
+			if (!sheet) return undefined;
+			const width = sheet.getBoundingClientRect().width;
+			if (width <= 0) return undefined;
+			const body = sheet.querySelector('.weread-wall-top10-body');
+			return {
+				width,
+				columns: columnsOf(sheet.querySelector('.weread-wall-top10-grid')) || 3,
+				stacked: body ? getComputedStyle(body).flexDirection === 'column' : false
+			};
+		}
+		const card = this.bodyEl.querySelector('.weread-wall-calendar');
+		if (!card) return undefined;
+		const width = card.getBoundingClientRect().width;
+		if (width <= 0) return undefined;
+		const style = getComputedStyle(card);
+		const grid = card.querySelector('.weread-wall-cal-grid');
+		return {
+			width,
+			columns: columnsOf(grid) || 3,
+			coverW: px(style.getPropertyValue('--shelf-cover-w')),
+			coverH: px(style.getPropertyValue('--shelf-cover-h')),
+			padTop: px(style.paddingTop),
+			padX: px(style.paddingLeft),
+			padBottom: px(style.paddingBottom),
+			gap: grid ? px(getComputedStyle(grid).columnGap) : undefined
+		};
 	}
 
 	private openExport(): void {
@@ -425,7 +538,8 @@ export class WereadReadingWallPanel extends WereadPanel {
 				template: this.template,
 				year: this.year,
 				books,
-				summary
+				summary,
+				layout: this.measureLayout()
 			},
 			this.covers
 		).open();
@@ -440,6 +554,7 @@ export function readingWallFilename(year: ReadingWallYear, template: ReadingWall
 type ExportInput = {
 	template: ReadingWallTemplate;
 	year: ReadingWallYear;
+	layout?: ReadingWallLayout;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 };

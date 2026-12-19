@@ -117,29 +117,24 @@
 	overflow-wrap: anywhere;
 }
 
-/* ---------- 月历墙：拟物书柜 ---------- */
-/* Fixed wood colors so the cabinet reads the same in any theme. */
+/* ---------- 月历墙：悬浮书架 ---------- */
+/* Light card with white floating shelves; books keep their own cover proportions and
+   stand on the shelf. Colors come from the share palette so the panel matches the PNG. */
 .weread-wall-calendar {
 	--shelf-cover-w: 84px;
-	--shelf-cover-h: 112px;
-	--shelf-plank: 14px;
+	--shelf-cover-h: 118px;
+	--shelf-plank: 16px;
 	--shelf-row: calc(var(--shelf-cover-h) + var(--shelf-plank));
-	padding: 22px 22px 24px;
-	border-radius: 14px;
-	background:
-		repeating-linear-gradient(
-			92deg,
-			rgba(255, 255, 255, 0.035) 0 2px,
-			transparent 2px 9px,
-			rgba(0, 0, 0, 0.04) 9px 10px,
-			transparent 10px 17px
-		),
-		linear-gradient(160deg, #8a5c3a, #6e4529 55%, #5d3a22);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 230, 200, 0.25),
-		inset 0 -2px 0 rgba(0, 0, 0, 0.25),
-		0 10px 28px rgba(60, 35, 15, 0.28);
-	color: #fbf1e2;
+	--shelf-card: #f5f5f7;
+	--shelf-board: #ffffff;
+	--shelf-ink: #1d1d1f;
+	--shelf-muted: #86868b;
+	--shelf-shadow: rgba(0, 0, 0, 0.12);
+	padding: 24px 26px 26px;
+	border-radius: 18px;
+	background: var(--shelf-card);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	color: var(--shelf-ink);
 }
 .weread-wall-cal-head {
 	display: flex;
@@ -147,7 +142,7 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 8px 20px;
-	margin: 0 4px 18px;
+	margin: 0 0 22px;
 }
 .weread-wall-cal-title {
 	display: flex;
@@ -155,14 +150,14 @@
 	gap: 8px;
 }
 .weread-wall-cal-year {
-	font-size: 30px;
-	font-weight: 800;
+	font-size: 28px;
+	font-weight: 600;
+	letter-spacing: -0.3px;
 	font-variant-numeric: tabular-nums;
-	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 .weread-wall-cal-sub,
 .weread-wall-cal-unit {
-	color: rgba(251, 241, 226, 0.72);
+	color: var(--shelf-muted);
 }
 .weread-wall-cal-sub {
 	font-size: 15px;
@@ -173,11 +168,9 @@
 	gap: 4px;
 }
 .weread-wall-cal-num {
-	color: #f2cf86;
-	font-size: 26px;
-	font-weight: 800;
+	font-size: 24px;
+	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 .weread-wall-cal-unit {
 	font-size: 12px;
@@ -185,96 +178,108 @@
 .weread-wall-cal-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 14px;
+	gap: 22px 26px;
 }
-/* Each month is a recessed compartment with a light wood back panel. */
 .weread-wall-month {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
 	min-width: 0;
-	padding: 10px 12px 0;
-	border-radius: 6px;
-	background: linear-gradient(180deg, #e9dac3, #f3e8d6 40%, #efe2cc);
-	box-shadow:
-		inset 0 8px 12px -6px rgba(60, 35, 15, 0.45),
-		inset 6px 0 10px -8px rgba(60, 35, 15, 0.35),
-		inset -6px 0 10px -8px rgba(60, 35, 15, 0.35),
-		0 1px 0 rgba(255, 230, 200, 0.18);
-	color: #3b2a1c;
 }
 .weread-wall-month-head {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	justify-content: space-between;
+	padding: 0 4px;
 }
-/* Brass label plate for the month. */
 .weread-wall-month-head b {
-	padding: 1px 9px;
-	border-radius: 3px;
-	background: linear-gradient(180deg, #f1d999, #c9a24f);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.55),
-		0 1px 2px rgba(60, 35, 15, 0.35);
-	color: #4a3214;
-	font-size: 12px;
-	letter-spacing: 1px;
+	font-size: 13px;
+	font-weight: 600;
 }
 .weread-wall-month-head span {
-	color: #8a6f52;
+	color: var(--shelf-muted);
 	font-size: 11px;
 }
 .weread-wall-month.is-empty .weread-wall-month-head b {
-	filter: saturate(0.4);
-	opacity: 0.75;
+	color: var(--shelf-muted);
 }
-/* Covers stand on planks: every wrapped row ends on one, and the stripe period
-   (cover + plank) keeps planks aligned under each row at any width. */
+/* Each wrapped row of books ends on a white board with a soft drop shadow; the stripe
+   period (slot + board) keeps boards under every row at any width. */
 .weread-wall-month-covers {
-	flex: 1 1 auto;
 	display: flex;
 	flex-wrap: wrap;
 	align-content: flex-start;
-	gap: var(--shelf-plank) 10px;
+	gap: var(--shelf-plank) 12px;
 	box-sizing: border-box;
 	min-height: var(--shelf-row);
-	margin: 0 -12px;
-	padding: 0 14px var(--shelf-plank);
+	padding: 0 12px var(--shelf-plank);
 	background: repeating-linear-gradient(
 		180deg,
-		transparent 0 calc(var(--shelf-cover-h) - 6px),
-		rgba(60, 35, 15, 0.18) calc(var(--shelf-cover-h) - 6px) var(--shelf-cover-h),
-		#c89463 var(--shelf-cover-h),
-		#a8744a calc(var(--shelf-cover-h) + 5px),
-		#7f5232 var(--shelf-row)
+		transparent 0 var(--shelf-cover-h),
+		var(--shelf-board) var(--shelf-cover-h),
+		var(--shelf-board) calc(var(--shelf-cover-h) + 9px),
+		color-mix(in srgb, var(--shelf-board) 88%, #000) calc(var(--shelf-cover-h) + 9px),
+		color-mix(in srgb, var(--shelf-board) 88%, #000) calc(var(--shelf-cover-h) + 10px),
+		var(--shelf-shadow) calc(var(--shelf-cover-h) + 10px),
+		transparent var(--shelf-row)
 	);
 }
+/* A fixed slot; the cover image keeps its own ratio and stands on the board. */
 .weread-wall .weread-wall-month-covers .weread-wall-cover {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
 	width: var(--shelf-cover-w);
 	height: var(--shelf-cover-h);
 	aspect-ratio: auto;
-	border-radius: 2px 4px 4px 2px;
-	box-shadow:
-		0 1px 1px rgba(0, 0, 0, 0.25),
-		3px 2px 6px rgba(40, 20, 5, 0.35);
+	overflow: visible;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
 }
-/* Spine shading on the left edge and a soft page highlight on top. */
-.weread-wall-month-covers .weread-wall-cover::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	background:
-		linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.12) 5%, transparent 9%),
-		linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 25%);
-	pointer-events: none;
+.weread-wall .weread-wall-month-covers .weread-wall-cover img {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	border-radius: 2px;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.12),
+		0 6px 12px -4px rgba(0, 0, 0, 0.28);
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover img.is-tall {
+	height: 100%;
+}
+.weread-wall .weread-wall-month-covers .weread-wall-cover img.is-wide {
+	width: 100%;
+}
+/* Covers without an image fill the slot as a typographic book. */
+.weread-wall .weread-wall-month-covers .weread-wall-cover:not(.has-image) {
+	border-radius: 2px;
+	overflow: hidden;
+	box-shadow:
+		0 1px 1px rgba(0, 0, 0, 0.12),
+		0 6px 12px -4px rgba(0, 0, 0, 0.28);
 }
 .weread-wall .weread-wall-month-covers .weread-wall-cover:hover {
-	transform: translateY(-4px);
+	transform: translateY(-3px);
 }
-/* All years: one full-width shelf per year. */
-.weread-wall-calendar.is-all-years .weread-wall-cal-grid {
-	grid-template-columns: minmax(0, 1fr);
+.weread-wall-cal-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+	padding: 4px 4px 0;
+	color: var(--text-muted);
+}
+.weread-wall-cal-foot b {
+	color: var(--text-normal);
+}
+.weread-wall-brand {
+	letter-spacing: 2px;
+	font-size: 11px;
 }
 @container (max-width: 760px) {
 	.weread-wall-cal-grid {
@@ -284,13 +289,17 @@
 @container (max-width: 460px) {
 	.weread-wall-calendar {
 		--shelf-cover-w: 64px;
-		--shelf-cover-h: 86px;
-		padding: 16px 12px 16px;
+		--shelf-cover-h: 90px;
+		padding: 18px 14px 18px;
 	}
 	.weread-wall-cal-grid {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 10px;
+		gap: 18px;
 	}
+}
+/* All years: one full-width shelf per year. */
+.weread-wall-calendar.is-all-years .weread-wall-cal-grid {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 /* ---------- 年度十本 ---------- */

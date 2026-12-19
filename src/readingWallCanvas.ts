@@ -18,7 +18,6 @@ import {
 } from './readingWall';
 
 export const READING_WALL_BRAND = 'OBSIDIAN WEREAD';
-const WIDTH = 1080;
 const MAX_HEIGHT = 16000;
 const SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", serif';
 const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
@@ -33,6 +32,34 @@ export interface ReadingWallCanvasInput {
 	options?: ReadingWallShareOptions;
 	/** Already resolved signature text; empty hides it. */
 	signature?: string;
+	/** Geometry measured from the panel so the PNG matches what is on screen. */
+	layout?: ReadingWallLayout;
+}
+
+/**
+ * The panel's rendered geometry in CSS pixels. Renderers lay out in these units and
+ * scale the canvas, so the export keeps the panel's columns and proportions.
+ */
+export interface ReadingWallLayout {
+	/** Card (calendar) or sheet (top10) width. */
+	width: number;
+	/** Grid columns: month/year compartments, or top10 list columns. */
+	columns: number;
+	coverW?: number;
+	coverH?: number;
+	/** Card padding and grid gap, read from computed styles. */
+	padTop?: number;
+	padX?: number;
+	padBottom?: number;
+	gap?: number;
+	/** Top10 narrow layout: hero above a single-column list. */
+	stacked?: boolean;
+}
+
+/** Device pixels per CSS pixel for the export; at least 2x and at least 1080px wide. */
+export function exportScale(cssWidth: number, cssHeight: number): number {
+	const scale = Math.max(2, 1080 / Math.max(1, cssWidth));
+	return Math.max(1, Math.min(scale, MAX_HEIGHT / Math.max(1, cssHeight)));
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -139,6 +166,32 @@ export function customPalette(background: string, textColor: string): WallPalett
 	};
 }
 
+/** Floating-shelf colors for the calendar, derived from the share palette. */
+export interface ShelfColors {
+	card: string;
+	board: string;
+	ink: string;
+	muted: string;
+	shadow: string;
+}
+export function shelfColors(palette: WallPalette): ShelfColors {
+	if (palette === WALL_PALETTES.light)
+		return {
+			card: '#f5f5f7',
+			board: '#ffffff',
+			ink: '#1d1d1f',
+			muted: '#86868b',
+			shadow: 'rgba(0,0,0,0.12)'
+		};
+	return {
+		card: palette.dark ? palette.card : mix(palette.bg[1], '#ffffff', 0.55),
+		board: palette.dark ? mix(palette.card, '#ffffff', 0.14) : '#ffffff',
+		ink: palette.ink,
+		muted: palette.muted,
+		shadow: palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.12)'
+	};
+}
+
 /** The palette an export uses for its template and share options. */
 export function resolveWallPalette(
 	template: ReadingWallTemplate,
@@ -168,7 +221,12 @@ function drawFooter(
 	parts: { left: number; right: number; y: number; size: number; stats: string[] }
 ): void {
 	const options = input.options ?? DEFAULT_READING_WALL_SHARE;
-	const brandWidth = options.showBrand ? 260 : 0;
+	font(ctx, parts.size - 1, 400);
+	spacing(ctx, '2px');
+	const brandWidth = options.showBrand
+		? ctx.measureText(READING_WALL_BRAND).width + parts.size * 2
+		: 0;
+	spacing(ctx, '0px');
 	let x = parts.left;
 	const max = parts.right - parts.left - brandWidth;
 	const signature = options.showSignature ? (input.signature ?? '').trim() : '';
@@ -184,8 +242,8 @@ function drawFooter(
 			max: Math.max(40, parts.left + max - x)
 		});
 	if (options.showBrand) {
-		spacing(ctx, '3px');
-		text(ctx, READING_WALL_BRAND, parts.right, parts.y + 2, parts.size - 2, palette.muted, {
+		spacing(ctx, '2px');
+		text(ctx, READING_WALL_BRAND, parts.right, parts.y + 1, parts.size - 1, palette.muted, {
 			align: 'right'
 		});
 		spacing(ctx, '0px');
@@ -318,16 +376,27 @@ function drawCover(
 	ctx.restore();
 }
 
-function canvasFor(height: number, width = WIDTH): [HTMLCanvasElement, Ctx] {
-	if (height > MAX_HEIGHT)
-		throw new Error('这一年的书太多，超出图片的安全尺寸，请改用其他模板。');
+/** A canvas sized in CSS pixels; drawing uses CSS units and the context scales them. */
+function canvasFor(cssHeight: number, cssWidth: number): [HTMLCanvasElement, Ctx] {
+	const scale = exportScale(cssWidth, cssHeight);
+	if (cssHeight * scale > MAX_HEIGHT + 1) throw new Error('这一年的书太多，超出图片的安全尺寸。');
 	const canvas = createEl('canvas');
-	canvas.width = width;
-	canvas.height = Math.ceil(height);
+	canvas.width = Math.round(cssWidth * scale);
+	canvas.height = Math.ceil(cssHeight * scale);
 	const ctx = canvas.getContext('2d');
 	if (!ctx) throw new Error('无法创建图片，请稍后重试。');
+	ctx.scale(scale, scale);
 	ctx.textBaseline = 'top';
 	return [canvas, ctx];
+}
+
+/** Shadow blur and offsets ignore the transform, so scale them by hand. */
+function shadow(ctx: Ctx, color: string, blur: number, dx: number, dy: number): void {
+	const k = ctx.getTransform().a;
+	ctx.shadowColor = color;
+	ctx.shadowBlur = blur * k;
+	ctx.shadowOffsetX = dx * k;
+	ctx.shadowOffsetY = dy * k;
 }
 
 function text(
@@ -349,145 +418,91 @@ function text(
 	return width;
 }
 
-// ---------- 月历墙：拟物书柜 ----------
-const WOOD = {
-	frame: ['#8a5c3a', '#6e4529', '#5d3a22'],
-	back: ['#e9dac3', '#f3e8d6', '#efe2cc'],
-	plank: ['#c89463', '#a8744a', '#7f5232'],
-	title: '#fbf1e2',
-	titleMuted: 'rgba(251,241,226,0.72)',
-	gold: '#f2cf86',
-	brass: ['#f1d999', '#c9a24f'],
-	brassInk: '#4a3214',
-	inkMuted: '#8a6f52'
-};
-
-function drawWoodFrame(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+// ---------- 月历墙：悬浮书架 ----------
+/** A white floating board: top face, thin front edge and a soft shadow underneath. */
+function drawShelfBoard(ctx: Ctx, x: number, y: number, w: number, colors: ShelfColors): void {
 	ctx.save();
-	ctx.shadowColor = 'rgba(60,35,15,0.3)';
-	ctx.shadowBlur = 36;
-	ctx.shadowOffsetY = 12;
-	roundRect(ctx, x, y, w, h, 22);
-	const wood = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
-	wood.addColorStop(0, WOOD.frame[0]);
-	wood.addColorStop(0.55, WOOD.frame[1]);
-	wood.addColorStop(1, WOOD.frame[2]);
-	ctx.fillStyle = wood;
+	shadow(ctx, colors.shadow, 8, 0, 3);
+	roundRect(ctx, x, y, w, 10, 2);
+	ctx.fillStyle = colors.board;
 	ctx.fill();
 	ctx.restore();
-	// Grain: faint near-vertical streaks, deterministic so exports are stable.
-	ctx.save();
-	roundRect(ctx, x, y, w, h, 22);
-	ctx.clip();
-	for (let i = 0, gx = x; gx < x + w; i++) {
-		const step = 6 + ((i * 7) % 11);
-		ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
-		ctx.fillRect(gx, y, 1 + (i % 2), h);
-		gx += step;
-	}
-	ctx.restore();
+	ctx.fillStyle = mix(colors.board.startsWith('#') ? colors.board : '#ffffff', '#000000', 0.12);
+	ctx.fillRect(x + 1, y + 9, w - 2, 1);
 }
 
-function drawCompartment(ctx: Ctx, x: number, y: number, w: number, h: number): void {
-	ctx.save();
-	roundRect(ctx, x, y, w, h, 8);
-	ctx.clip();
-	const back = ctx.createLinearGradient(0, y, 0, y + h);
-	back.addColorStop(0, WOOD.back[0]);
-	back.addColorStop(0.4, WOOD.back[1]);
-	back.addColorStop(1, WOOD.back[2]);
-	ctx.fillStyle = back;
-	ctx.fillRect(x, y, w, h);
-	// Inner shadows on the top and sides make the compartment read as recessed.
-	const top = ctx.createLinearGradient(0, y, 0, y + 22);
-	top.addColorStop(0, 'rgba(60,35,15,0.4)');
-	top.addColorStop(1, 'rgba(60,35,15,0)');
-	ctx.fillStyle = top;
-	ctx.fillRect(x, y, w, 22);
-	for (const [sx, dir] of [
-		[x, 1],
-		[x + w, -1]
-	]) {
-		const side = ctx.createLinearGradient(sx, 0, sx + dir * 14, 0);
-		side.addColorStop(0, 'rgba(60,35,15,0.28)');
-		side.addColorStop(1, 'rgba(60,35,15,0)');
-		ctx.fillStyle = side;
-		ctx.fillRect(Math.min(sx, sx + dir * 14), y, 14, h);
-	}
-	ctx.restore();
-}
-
-function drawPlank(ctx: Ctx, x: number, y: number, w: number, h: number): void {
-	const shade = ctx.createLinearGradient(0, y - 10, 0, y);
-	shade.addColorStop(0, 'rgba(60,35,15,0)');
-	shade.addColorStop(1, 'rgba(60,35,15,0.22)');
-	ctx.fillStyle = shade;
-	ctx.fillRect(x, y - 10, w, 10);
-	const plank = ctx.createLinearGradient(0, y, 0, y + h);
-	plank.addColorStop(0, WOOD.plank[0]);
-	plank.addColorStop(0.35, WOOD.plank[1]);
-	plank.addColorStop(1, WOOD.plank[2]);
-	ctx.fillStyle = plank;
-	ctx.fillRect(x, y, w, h);
-	ctx.fillStyle = 'rgba(255,235,205,0.35)';
-	ctx.fillRect(x, y, w, 1.5);
-}
-
-/** A standing book: cover, left spine shading and a contact shadow on the plank. */
-function drawShelfBook(
+/**
+ * A book standing on the board: the cover keeps its own ratio inside the slot and is
+ * bottom-aligned; typographic fallbacks fill the slot.
+ */
+function drawStandingBook(
 	ctx: Ctx,
 	book: ReadingWallBook,
 	covers: Map<string, CanvasImageSource> | undefined,
-	x: number,
-	y: number,
-	w: number,
-	h: number
+	slotX: number,
+	slotY: number,
+	slotW: number,
+	slotH: number
 ): void {
+	let w = slotW;
+	let h = slotH;
+	const image = covers?.get(book.bookId);
+	if (image) {
+		const [iw, ih] = imageSize(image);
+		if (iw && ih) {
+			const scale = Math.min(slotW / iw, slotH / ih);
+			w = iw * scale;
+			h = ih * scale;
+		}
+	}
+	const x = slotX + (slotW - w) / 2;
+	const y = slotY + slotH - h;
 	ctx.save();
-	ctx.shadowColor = 'rgba(40,20,5,0.38)';
-	ctx.shadowBlur = 8;
-	ctx.shadowOffsetX = 4;
-	ctx.shadowOffsetY = 2;
-	ctx.fillStyle = '#d9c7ad';
-	roundRect(ctx, x, y, w, h, 3);
+	shadow(ctx, 'rgba(0,0,0,0.28)', 10, 0, 5);
+	ctx.fillStyle = '#ffffff';
+	roundRect(ctx, x, y, w, h, 2);
 	ctx.fill();
 	ctx.restore();
-	drawCover(ctx, book, covers, x, y, w, h, 3);
-	ctx.save();
-	roundRect(ctx, x, y, w, h, 3);
-	ctx.clip();
-	const spine = ctx.createLinearGradient(x, 0, x + w * 0.1, 0);
-	spine.addColorStop(0, 'rgba(0,0,0,0.3)');
-	spine.addColorStop(0.5, 'rgba(255,255,255,0.12)');
-	spine.addColorStop(1, 'rgba(255,255,255,0)');
-	ctx.fillStyle = spine;
-	ctx.fillRect(x, y, w * 0.1, h);
-	const gloss = ctx.createLinearGradient(0, y, 0, y + h * 0.25);
-	gloss.addColorStop(0, 'rgba(255,255,255,0.12)');
-	gloss.addColorStop(1, 'rgba(255,255,255,0)');
-	ctx.fillStyle = gloss;
-	ctx.fillRect(x, y, w, h * 0.25);
-	ctx.restore();
+	drawCover(ctx, book, covers, x, y, w, h, 2);
 }
 
-/** Twelve shelf compartments, three per row; every row of books stands on a plank. */
+/** Default calendar geometry (a wide pane) when no panel measurement is supplied. */
+const CALENDAR_DEFAULT: Required<Omit<ReadingWallLayout, 'stacked'>> = {
+	width: 900,
+	columns: 3,
+	coverW: 84,
+	coverH: 118,
+	padTop: 24,
+	padX: 26,
+	padBottom: 26,
+	gap: 26
+};
+
+/**
+ * The shelf card at the panel's measured width and columns, in CSS pixels; the page
+ * margin and footer sit outside the card, as below the panel card.
+ */
 function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const outer = 40;
-	const pad = 36;
-	const gap = 18;
-	const cabinetW = WIDTH - outer * 2;
 	const all = input.year === ALL_YEARS;
-	// A year gets twelve month compartments, three per row; all years get one
-	// full-width compartment per year so each year reads as one long shelf.
-	const columns = all ? 1 : 3;
-	const colW = (cabinetW - pad * 2 - gap * (columns - 1)) / columns;
-	const side = 18;
-	const coverW = 84;
-	const coverH = 112;
-	const coverGap = 12;
+	const L = {
+		...CALENDAR_DEFAULT,
+		...(all ? { columns: 1 } : {}),
+		...Object.fromEntries(
+			Object.entries(input.layout ?? {}).filter(([, v]) => typeof v === 'number' && v > 0)
+		)
+	} as typeof CALENDAR_DEFAULT;
+	const margin = 24;
+	const footerH = 44;
 	const plank = 16;
-	const labelH = 50;
-	const perRow = Math.max(1, Math.floor((colW - side * 2 + coverGap) / (coverW + coverGap)));
+	const coverGap = 12;
+	const inset = 12;
+	const labelH = 18;
+	const labelGap = 10;
+	const rowGap = 22;
+	const columns = Math.max(1, Math.round(L.columns));
+	const innerW = L.width - L.padX * 2;
+	const colW = (innerW - L.gap * (columns - 1)) / columns;
+	const perRow = Math.max(1, Math.floor((colW - inset * 2 + coverGap) / (L.coverW + coverGap)));
 	const sections = readingWallSections(input.books, input.year);
 	const rowCount = Math.ceil(sections.length / columns);
 	const shelves = Array.from({ length: rowCount }, (_, r) =>
@@ -498,101 +513,94 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 				.map((section) => Math.ceil(section.books.length / perRow))
 		)
 	);
-	const cellH = (rows: number): number => labelH + rows * (coverH + plank);
-	const headerH = 118;
-	const cabinetH =
-		pad +
-		headerH +
+	const cellH = (rows: number): number => labelH + labelGap + rows * (L.coverH + plank);
+	const headH = 34 + 22;
+	const cardH =
+		L.padTop +
+		headH +
 		shelves.reduce((sum, rows) => sum + cellH(rows), 0) +
-		gap * Math.max(0, rowCount - 1) +
-		pad;
-	const [canvas, ctx] = canvasFor(outer + cabinetH + 90);
+		rowGap * Math.max(0, rowCount - 1) +
+		L.padBottom;
+	const W = L.width + margin * 2;
+	const H = margin + cardH + footerH;
+	const [canvas, ctx] = canvasFor(H, W);
 	const palette = paletteOf(input);
-	paintBackground(ctx, palette, WIDTH, canvas.height);
-	drawWoodFrame(ctx, outer, outer, cabinetW, cabinetH);
-	const left = outer + pad;
-	const right = outer + cabinetW - pad;
-	const top = outer + pad;
+	const colors = shelfColors(palette);
+	paintBackground(ctx, palette, W, H);
 	ctx.save();
-	ctx.shadowColor = 'rgba(0,0,0,0.35)';
-	ctx.shadowOffsetY = 2;
+	shadow(ctx, 'rgba(0,0,0,0.06)', 2, 0, 1);
+	roundRect(ctx, margin, margin, L.width, cardH, 18);
+	ctx.fillStyle = colors.card;
+	ctx.fill();
+	ctx.restore();
+	const left = margin + L.padX;
+	const right = margin + L.width - L.padX;
+	const top = margin + L.padTop;
 	const yearW = text(
 		ctx,
 		readingWallYearLabel(input.year, input.books),
 		left,
 		top,
-		64,
-		WOOD.title,
+		28,
+		colors.ink,
 		{
-			weight: 800
+			weight: 600
 		}
 	);
-	ctx.restore();
-	text(ctx, all ? '历年书墙' : '年度书墙', left + yearW + 16, top + 30, 28, WOOD.titleMuted);
+	text(ctx, all ? '历年书墙' : '年度书墙', left + yearW + 8, top + 11, 15, colors.muted);
 	const unit = optionsOf(input).showReadingTime
 		? `本读完 · ${formatTotalHours(input.summary.readingTime)} 小时`
 		: '本读完';
-	const unitW = text(ctx, unit, right, top + 30, 22, WOOD.titleMuted, { align: 'right' });
-	text(ctx, String(input.summary.count), right - unitW - 8, top + 8, 48, WOOD.gold, {
-		weight: 800,
+	const unitW = text(ctx, unit, right, top + 13, 12, colors.muted, { align: 'right' });
+	text(ctx, String(input.summary.count), right - unitW - 4, top + 3, 24, colors.ink, {
+		weight: 600,
 		align: 'right'
 	});
-	let y = top + headerH;
+	let y = top + headH;
 	for (let r = 0; r < rowCount; r++) {
 		const h = cellH(shelves[r]);
 		for (let c = 0; c < columns; c++) {
 			const section = sections[r * columns + c];
 			if (!section) continue;
 			const list = section.books;
-			const x = left + c * (colW + gap);
-			drawCompartment(ctx, x, y, colW, h);
-			// Brass month plate.
-			font(ctx, 20, 700);
-			const label = section.label;
-			const plateW = ctx.measureText(label).width + 26;
-			roundRect(ctx, x + side, y + 14, plateW, 30, 4);
-			const brass = ctx.createLinearGradient(0, y + 14, 0, y + 44);
-			brass.addColorStop(0, WOOD.brass[0]);
-			brass.addColorStop(1, WOOD.brass[1]);
-			ctx.fillStyle = brass;
-			ctx.globalAlpha = list.length ? 1 : 0.6;
-			ctx.fill();
-			text(ctx, label, x + side + 13, y + 18, 20, WOOD.brassInk, { weight: 700 });
-			ctx.globalAlpha = 1;
+			const x = left + c * (colW + L.gap);
+			text(ctx, section.label, x + 4, y, 13, list.length ? colors.ink : colors.muted, {
+				weight: 600
+			});
 			text(
 				ctx,
 				list.length ? `${list.length} 本` : '无',
-				x + colW - side,
-				y + 20,
-				18,
-				WOOD.inkMuted,
+				x + colW - 4,
+				y + 2,
+				11,
+				colors.muted,
 				{
 					align: 'right'
 				}
 			);
 			for (let shelf = 0; shelf < shelves[r]; shelf++) {
-				const rowTop = y + labelH + shelf * (coverH + plank);
+				const rowTop = y + labelH + labelGap + shelf * (L.coverH + plank);
+				drawShelfBoard(ctx, x, rowTop + L.coverH, colW, colors);
 				list.slice(shelf * perRow, (shelf + 1) * perRow).forEach((book, i) => {
-					drawShelfBook(
+					drawStandingBook(
 						ctx,
 						book,
 						input.covers,
-						x + side + i * (coverW + coverGap),
+						x + inset + i * (L.coverW + coverGap),
 						rowTop,
-						coverW,
-						coverH
+						L.coverW,
+						L.coverH
 					);
 				});
-				drawPlank(ctx, x, rowTop + coverH, colW, plank);
 			}
 		}
-		y += h + gap;
+		y += h + rowGap;
 	}
 	drawFooter(ctx, input, palette, {
-		left: outer + 4,
-		right: WIDTH - outer,
-		y: canvas.height - 62,
-		size: 18,
+		left: margin + 4,
+		right: W - margin - 4,
+		y: H - footerH + 14,
+		size: 12,
 		stats: ['按读完时间排列']
 	});
 	return canvas;
@@ -607,7 +615,6 @@ export const LAUREL_LEAVES = Array.from({ length: 8 }, (_, i) => {
 	const y = Math.round((62 + Math.sin(radians) * 48) * 10) / 10;
 	return { x, y, angle: angle + 70 };
 });
-export const TOP10_WIDTH = 1600;
 const GOLD = '#e3b866';
 
 function drawLaurel(
@@ -640,7 +647,7 @@ function drawLaurel(
 	ctx.restore();
 }
 
-/** Dark triangle with the rank in the top-left corner, score chip in the top-right. */
+/** Rank triangle in the top-left corner and reading-time chip in the top-right, as in the panel. */
 function drawRankChips(
 	ctx: Ctx,
 	book: ReadingWallBook,
@@ -652,9 +659,9 @@ function drawRankChips(
 	palette: WallPalette,
 	showTime: boolean
 ): void {
-	const size = big ? 86 : 58;
+	const size = big ? 58 : 40;
 	ctx.save();
-	roundRect(ctx, x, y, w, size, big ? 8 : 6);
+	roundRect(ctx, x, y, w, size, big ? 6 : 5);
 	ctx.clip();
 	ctx.beginPath();
 	ctx.moveTo(x, y);
@@ -667,9 +674,9 @@ function drawRankChips(
 	text(
 		ctx,
 		String(rank),
-		x + (big ? 10 : 6),
-		y + 2,
-		big ? 40 : 28,
+		x + (big ? 7 : 5),
+		y + (big ? 3 : 2),
+		big ? 24 : 17,
 		big ? palette.accentInk : '#ffffff',
 		{
 			weight: 600
@@ -677,169 +684,232 @@ function drawRankChips(
 	);
 	if (!showTime) return;
 	const chip = formatBadgeHours(book.readingTime);
-	const fs = big ? 26 : 19;
+	const fs = big ? 14 : 11;
+	const padX = big ? 7 : 5;
+	const inset = big ? 8 : 4;
 	font(ctx, fs, 800);
-	const cw = ctx.measureText(chip).width + (big ? 18 : 12);
-	const ch = fs + (big ? 12 : 8);
-	roundRect(ctx, x + w - cw - (big ? 12 : 6), y + (big ? 12 : 6), cw, ch, 5);
+	const cw = ctx.measureText(chip).width + padX * 2;
+	const ch = fs * 1.5 + (big ? 4 : 2);
+	roundRect(ctx, x + w - cw - inset, y + inset, cw, ch, 4);
 	ctx.fillStyle = '#f2a531';
 	ctx.fill();
-	text(
-		ctx,
-		chip,
-		x + w - cw - (big ? 12 : 6) + (big ? 9 : 6),
-		y + (big ? 12 : 6) + (big ? 6 : 4),
-		fs,
-		'#2b1a05',
-		{ weight: 800 }
-	);
+	text(ctx, chip, x + w - cw - inset + padX, y + inset + (ch - fs) / 2, fs, '#2b1a05', {
+		weight: 800
+	});
 }
 
+const TOP10_DEFAULT = { width: 1100, columns: 3, stacked: false };
+
+/** Measure a wrapped block: line count after wrapping, capped like the panel's line clamp. */
+function block(
+	ctx: Ctx,
+	value: string,
+	size: number,
+	weight: number,
+	max: number,
+	lines: number
+): string[] {
+	font(ctx, size, weight);
+	return wrapLines(ctx, value, max, lines);
+}
+
+/**
+ * The award sheet at the panel's measured width, list columns and narrow mode, in
+ * CSS pixels; sizes mirror wereadReadingWall.css so the PNG keeps the panel's proportions.
+ */
 function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const W = TOP10_WIDTH;
+	const L = { ...TOP10_DEFAULT, ...(input.layout ?? {}) };
+	const W = Math.max(280, L.width);
+	const stacked = Boolean(L.stacked);
+	const columns = stacked ? 1 : Math.max(1, Math.round(L.columns));
 	const ranked = rankReadingWall(input.books, 10);
-	const pad = 110;
-	const heroW = 330;
-	const heroH = Math.round(heroW * 1.38);
-	const gridX = pad + heroW + 90;
-	const cols = 3;
-	const colGap = 44;
-	const colW = (W - pad - gridX - colGap * (cols - 1)) / cols;
-	const coverW = 118;
-	const coverH = Math.round(coverW * 1.38);
-	const rowGap = 46;
-	const bodyY = 400;
-	const gridRows = Math.ceil(Math.max(0, ranked.length - 1) / cols);
-	const gridH = gridRows ? gridRows * (coverH + rowGap) - rowGap : 0;
-	const bodyH = Math.max(heroH + 150, gridH);
-	const [canvas, ctx] = canvasFor(bodyY + bodyH + 150, W);
+	const all = input.year === ALL_YEARS;
 	const palette = paletteOf(input);
 	const isWine = palette === WALL_PALETTES.wine;
 	const showTime = optionsOf(input).showReadingTime;
-	paintBackground(ctx, palette, W, canvas.height);
+	const signature = optionsOf(input).showSignature ? (input.signature ?? '').trim() : '';
+	const padTop = stacked ? 22 : 28;
+	const padX = stacked ? 18 : 48;
+	const padBottom = stacked ? 18 : 24;
+	const kickerSize = stacked ? 13 : 18;
+	const titleSize = stacked ? 28 : 42;
+	const laurelW = stacked ? 26 : 46;
+	const laurelH = laurelW * 2;
+	const titleGap = stacked ? 8 : 18;
+	const titleTop = stacked ? 22 : 8;
+	const titleBottom = stacked ? 28 : 44;
+	const heroW = stacked ? 180 : 210;
+	const heroH = heroW * 1.38;
+	const bodyGap = stacked ? 28 : 48;
+	const colGap = 24;
+	const rowGap = stacked ? 18 : 26;
+	const coverW = 84;
+	const coverH = coverW * 1.38;
+	const innerW = W - padX * 2;
+	const listX = stacked ? padX : padX + heroW + bodyGap;
+	const listW = stacked ? innerW : innerW - heroW - bodyGap;
+	const colW = (listW - colGap * (columns - 1)) / columns;
+	const textW = Math.max(40, colW - coverW - 12);
+	// Measure first so the canvas height follows the content, like the panel.
+	const measure = createEl('canvas').getContext('2d');
+	if (!measure) throw new Error('无法创建图片，请稍后重试。');
+	const meta = (book: ReadingWallBook): string =>
+		[book.author, book.category, statusLabel(book, all)].filter(Boolean).join(' / ');
+	const first = ranked[0];
+	const heroTitle = first ? block(measure, first.title, 19, 700, heroW, 3) : [];
+	const heroMeta = first ? block(measure, meta(first), 12.5, 400, heroW, 4) : [];
+	const heroBlockH =
+		heroH + 16 + heroTitle.length * 19 * 1.35 + 6 + heroMeta.length * 12.5 * 1.55;
+	const items = ranked.slice(1).map((book) => {
+		const title = block(measure, book.title, 15, 700, textW, 2);
+		const lines = block(measure, meta(book), 12.5, 400, textW, 3);
+		const h = Math.max(coverH, title.length * 15 * 1.35 + 6 + lines.length * 12.5 * 1.55);
+		return { book, title, lines, h };
+	});
+	const rowHeights: number[] = [];
+	items.forEach((item, i) => {
+		const row = Math.floor(i / columns);
+		rowHeights[row] = Math.max(rowHeights[row] ?? 0, item.h);
+	});
+	const gridH =
+		rowHeights.reduce((a, b) => a + b, 0) + rowGap * Math.max(0, rowHeights.length - 1);
+	const wordsH = kickerSize * 1.4 + 6 + titleSize * 1.2 + (signature ? 10 + 22 : 0);
+	const titleBlockH = Math.max(laurelH, wordsH);
+	const bodyH = stacked ? heroBlockH + bodyGap + gridH : Math.max(heroBlockH, gridH);
+	const footH = 36 + 14 + 16;
+	const H = padTop + titleTop + titleBlockH + titleBottom + bodyH + footH + padBottom;
+	const [canvas, ctx] = canvasFor(H, W);
+	paintBackground(ctx, palette, W, H);
 	if (palette.dark) {
-		const glow = ctx.createRadialGradient(W * 0.82, 260, 40, W * 0.82, 260, 760);
+		const glow = ctx.createRadialGradient(W * 0.85, H * 0.18, 20, W * 0.85, H * 0.18, W * 0.75);
 		const tint = isWine
 			? '120,40,52'
 			: palette === WALL_PALETTES.forest
 				? '60,100,80'
 				: channels(mix(palette.bg[1], '#ffffff', 0.25)).join(',');
-		glow.addColorStop(0, `rgba(${tint},0.5)`);
+		glow.addColorStop(0, `rgba(${tint},0.55)`);
 		glow.addColorStop(1, `rgba(${tint},0)`);
 		ctx.fillStyle = glow;
-		ctx.fillRect(0, 0, W, canvas.height);
-		ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-		ctx.lineWidth = 110;
-		for (const [cx, cy, rx, ry] of [
-			[W * 0.95, 620, 620, 300],
-			[W * 0.05, canvas.height + 60, 520, 260]
-		]) {
-			ctx.beginPath();
-			ctx.ellipse(cx, cy, rx, ry, -0.2, 0, Math.PI * 2);
-			ctx.stroke();
-		}
+		ctx.fillRect(0, 0, W, H);
 	}
-	const all = input.year === ALL_YEARS;
-	spacing(ctx, all ? '6px' : '18px');
-	text(
-		ctx,
-		`微信读书 ${readingWallYearLabel(input.year, input.books)}`,
-		// Trailing letter spacing shifts centered text left by half the spacing.
-		W / 2 + (all ? 3 : 9),
-		116,
-		34,
-		palette.accent,
-		{
-			serif: true,
-			align: 'center'
-		}
-	);
-	spacing(ctx, '4px');
+	// Title row: laurel, centered words, mirrored laurel.
+	const titleY = padTop + titleTop;
+	const wordsY = titleY + (titleBlockH - wordsH) / 2;
+	const kickerText = `微信读书 ${readingWallYearLabel(input.year, input.books)}`;
+	const kickerSpacing = stacked ? 5 : all ? 4 : 10;
+	spacing(ctx, `${kickerSpacing}px`);
+	text(ctx, kickerText, W / 2 + kickerSpacing / 2, wordsY, kickerSize, palette.accent, {
+		serif: true,
+		align: 'center'
+	});
+	spacing(ctx, '2px');
 	const titleText = `我的${topTitle(ranked.length, all)}`;
-	font(ctx, 76, 900, true);
+	font(ctx, titleSize, 900, true);
 	const tw = ctx.measureText(titleText).width;
-	const titleGrad = ctx.createLinearGradient(0, 170, 0, 260);
-	titleGrad.addColorStop(0, '#fbe7b5');
-	titleGrad.addColorStop(0.6, '#d7a656');
-	titleGrad.addColorStop(1, '#b88437');
-	ctx.fillStyle = isWine ? titleGrad : palette.accent;
+	const h2Y = wordsY + kickerSize * 1.4 + 6;
+	if (isWine) {
+		const gradient = ctx.createLinearGradient(0, h2Y, 0, h2Y + titleSize * 1.2);
+		gradient.addColorStop(0, '#fbe7b5');
+		gradient.addColorStop(0.6, '#d7a656');
+		gradient.addColorStop(1, '#b88437');
+		ctx.fillStyle = gradient;
+	} else ctx.fillStyle = palette.accent;
 	ctx.textAlign = 'center';
-	ctx.fillText(titleText, W / 2 + 2, 172);
+	ctx.fillText(titleText, W / 2 + 1, h2Y + titleSize * 0.1);
 	ctx.textAlign = 'left';
 	spacing(ctx, '0px');
-	drawLaurel(ctx, W / 2 - tw / 2 - 150, 88, 1.6, false, palette.accent);
-	drawLaurel(ctx, W / 2 + tw / 2 + 150, 88, 1.6, true, palette.accent);
-	// The signature sits under the title like an award byline, flanked by short rules.
-	const signature = optionsOf(input).showSignature ? (input.signature ?? '').trim() : '';
+	const laurelY = titleY + (titleBlockH - laurelH) / 2;
+	const wordsW = Math.max(tw, 120);
+	const scaleL = laurelW / 46;
+	drawLaurel(
+		ctx,
+		W / 2 - wordsW / 2 - titleGap - laurelW,
+		laurelY,
+		(46 / 60) * scaleL,
+		false,
+		palette.accent
+	);
+	drawLaurel(
+		ctx,
+		W / 2 + wordsW / 2 + titleGap + laurelW,
+		laurelY,
+		(46 / 60) * scaleL,
+		true,
+		palette.accent
+	);
 	if (signature) {
-		const bylineY = 290;
-		font(ctx, 26, 500, true);
-		const shown = ellipsize(ctx, signature, 520);
+		const by = h2Y + titleSize * 1.2 + 10;
+		font(ctx, 16, 500, true);
+		spacing(ctx, '1px');
+		const shown = ellipsize(ctx, signature, innerW * 0.6);
 		const sw = ctx.measureText(shown).width;
 		ctx.fillStyle = palette.accent;
 		ctx.globalAlpha = 0.6;
-		ctx.fillRect(W / 2 - sw / 2 - 72, bylineY + 15, 48, 1.5);
-		ctx.fillRect(W / 2 + sw / 2 + 24, bylineY + 15, 48, 1.5);
+		ctx.fillRect(W / 2 - sw / 2 - 14 - 30, by + 11, 30, 1);
+		ctx.fillRect(W / 2 + sw / 2 + 14, by + 11, 30, 1);
 		ctx.globalAlpha = 1;
-		text(ctx, shown, W / 2, bylineY, 26, palette.ink, {
+		text(ctx, shown, W / 2, by + 2, 16, palette.ink, {
 			serif: true,
 			weight: 500,
 			align: 'center'
 		});
+		spacing(ctx, '0px');
 	}
 	const cream = palette.ink;
 	const muted = palette.muted;
-	const meta = (book: ReadingWallBook): string =>
-		[book.author, book.category, statusLabel(book, all)].filter(Boolean).join(' / ');
-	const first = ranked[0];
+	const bodyY = titleY + titleBlockH + titleBottom;
 	if (first) {
-		drawCover(ctx, first, input.covers, pad, bodyY, heroW, heroH, 8, 0.3);
-		roundRect(ctx, pad, bodyY, heroW, heroH, 8);
+		const hx = stacked ? (W - heroW) / 2 : padX;
+		drawCover(ctx, first, input.covers, hx, bodyY, heroW, heroH, 6, 0.28);
+		roundRect(ctx, hx, bodyY, heroW, heroH, 6);
 		ctx.strokeStyle = palette.accent;
-		ctx.lineWidth = 3;
+		ctx.lineWidth = 2;
 		ctx.stroke();
-		drawRankChips(ctx, first, 1, pad, bodyY, heroW, true, palette, showTime);
-		font(ctx, 36, 700);
-		ctx.fillStyle = cream;
-		const lines = wrapLines(ctx, first.title, heroW, 2);
-		lines.forEach((line, i) => ctx.fillText(line, pad, bodyY + heroH + 34 + i * 46));
-		font(ctx, 24, 400);
-		ctx.fillStyle = muted;
-		wrapLines(ctx, meta(first), heroW, 2).forEach((line, i) =>
-			ctx.fillText(line, pad, bodyY + heroH + 46 + lines.length * 46 + i * 34)
-		);
+		drawRankChips(ctx, first, 1, hx, bodyY, heroW, true, palette, showTime);
+		const align: CanvasTextAlign = stacked ? 'center' : 'left';
+		const tx = stacked ? W / 2 : hx;
+		let ty = bodyY + heroH + 16;
+		for (const line of heroTitle) {
+			text(ctx, line, tx, ty, 19, cream, { weight: 700, align });
+			ty += 19 * 1.35;
+		}
+		ty += 6;
+		for (const line of heroMeta) {
+			text(ctx, line, tx, ty, 12.5, muted, { align });
+			ty += 12.5 * 1.55;
+		}
 	}
-	const textW = colW - coverW - 22;
-	ranked.slice(1).forEach((book, index) => {
-		const x = gridX + (index % cols) * (colW + colGap);
-		const y = bodyY + Math.floor(index / cols) * (coverH + rowGap);
-		drawCover(ctx, book, input.covers, x, y, coverW, coverH, 6, 0.36);
-		drawRankChips(ctx, book, index + 2, x, y, coverW, false, palette, showTime);
-		const tx = x + coverW + 22;
-		font(ctx, 28, 700);
-		ctx.fillStyle = cream;
-		const titleLines = wrapLines(ctx, book.title, textW, 2);
-		titleLines.forEach((line, i) => ctx.fillText(line, tx, y + 2 + i * 38));
-		font(ctx, 21, 400);
-		ctx.fillStyle = muted;
-		wrapLines(ctx, meta(book), textW, 3).forEach((line, i) =>
-			ctx.fillText(line, tx, y + 14 + titleLines.length * 38 + i * 31)
-		);
+	const gridY = stacked ? bodyY + heroBlockH + bodyGap : bodyY;
+	let rowTop = gridY;
+	items.forEach((item, i) => {
+		const col = i % columns;
+		const row = Math.floor(i / columns);
+		if (col === 0 && row > 0) rowTop += rowHeights[row - 1] + rowGap;
+		const x = listX + col * (colW + colGap);
+		drawCover(ctx, item.book, input.covers, x, rowTop, coverW, coverH, 5, 0.36);
+		drawRankChips(ctx, item.book, i + 2, x, rowTop, coverW, false, palette, showTime);
+		const tx = x + coverW + 12;
+		let ty = rowTop;
+		for (const line of item.title) {
+			text(ctx, line, tx, ty, 15, cream, { weight: 700 });
+			ty += 15 * 1.35;
+		}
+		ty += 6;
+		for (const line of item.lines) {
+			text(ctx, line, tx, ty, 12.5, muted);
+			ty += 12.5 * 1.55;
+		}
 	});
-	const footY = canvas.height - 92;
+	const footY = H - padBottom - 16;
 	ctx.fillStyle = palette.rule;
-	ctx.fillRect(pad, footY, W - pad * 2, 1);
+	ctx.fillRect(padX, footY - 14, innerW, 1);
 	// The byline already shows the signature; keep the footer to stats and brand.
 	drawFooter(ctx, { ...input, signature: '' }, palette, {
-		left: pad,
-		right: W - pad,
-		y: footY + 28,
-		size: 20,
-		stats: [
-			`共读完 ${input.summary.count} 本`,
-			...(showTime ? ['角标为阅读时长'] : []),
-			'按阅读时长排序'
-		]
+		left: padX,
+		right: W - padX,
+		y: footY,
+		size: 11,
+		stats: [`共读完 ${input.summary.count} 本`, '按阅读时长排序']
 	});
 	return canvas;
 }
