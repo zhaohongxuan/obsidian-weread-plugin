@@ -29,7 +29,8 @@ jobs:
           npm run build
           mkdir "${PLUGIN_NAME}"
           cp ./dist/main.js ./dist/manifest.json ./dist/style.css "${PLUGIN_NAME}"
-          zip -r "${PLUGIN_NAME}.zip" "${PLUGIN_NAME}"
+          # The upload step expects the tag in the archive name.
+          zip -r "${PLUGIN_NAME}-${GITHUB_REF_NAME}.zip" "${PLUGIN_NAME}"
           echo "tag_name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Create Release
