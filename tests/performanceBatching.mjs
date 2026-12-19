@@ -179,8 +179,7 @@ function bookshelfFixture(books, folders = [], extra = {}) {
 		searchKeyword: '',
 		sourceMode: 'bookshelf',
 		sortMode: 'recent',
-		viewMode: 'list',
-		groupByYear: true,
+		viewMode: 'cover',
 		loading: false,
 		closed: false,
 		getLastReadDateText: (book) => book.lastReadDate ?? '暂无',
@@ -206,7 +205,7 @@ test('bookshelf batches 150 items by 60, preserves folder counts, and enables la
 	assert.ok(mixedGrid);
 	assert.equal(mixedGrid.children.length, 60);
 
-	const images = findAll(mixedGrid, (n) => n.tag === 'img' && hasCls(n, 'weread-bookshelf-card-cover'));
+	const images = findAll(mixedGrid, (n) => n.tag === 'img' && hasCls(n, 'weread-bookshelf-cover-card-img'));
 	assert.ok(images.length > 0);
 	for (const img of images) {
 		assert.equal(img.loading, 'lazy');
@@ -227,31 +226,9 @@ test('bookshelf batches 150 items by 60, preserves folder counts, and enables la
 	assert.equal(findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-more-bar')).length, 0);
 });
 
-test('notebooks year grouping merges across batches without duplicate headings and cover images set decoding async', () => {
+test('notebooks mode batches cover cards by 60 and cover images set lazy + async decoding', () => {
 	const books = Array.from({ length: 150 }, (_, index) => makeBook(index + 1));
 	const view = bookshelfFixture(books, [], { sourceMode: 'notebooks' });
-	view.renderBooks();
-
-	const initialGroups = findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-group'));
-	assert.equal(initialGroups.length, 1);
-	assert.equal(initialGroups[0].children[0].options.text, '2026 年');
-	assert.equal(initialGroups[0].children[1].children.length, 60);
-
-	findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-more-btn'))[0].onclick();
-	const secondGroups = findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-group'));
-	assert.equal(secondGroups.length, 2);
-	assert.deepEqual(
-		secondGroups.map((g) => g.children[0].options.text),
-		['2026 年', '2025 年']
-	);
-	assert.equal(secondGroups[0].children[1].children.length, 80);
-	assert.equal(secondGroups[1].children[1].children.length, 40);
-
-	findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-more-btn'))[0].onclick();
-	assert.equal(secondGroups.length, 2);
-	assert.equal(secondGroups[1].children[1].children.length, 70);
-	assert.equal(findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-more-bar')).length, 0);
-
 	// Cover mode also batches by 60 and sets lazy + async on cover imgs.
 	view.viewMode = 'cover';
 	view.renderBooks();
@@ -260,6 +237,7 @@ test('notebooks year grouping merges across batches without duplicate headings a
 	const coverImgs = findAll(coverGrid, (n) => hasCls(n, 'weread-bookshelf-cover-card-img'));
 	assert.equal(coverImgs.length, 60);
 	assert.ok(coverImgs.every((img) => img.loading === 'lazy' && img.decoding === 'async'));
+	assert.equal(findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-group')).length, 0, 'the list view year groups are gone');
 
 	// Small shelf (<= 60) emits no more bar.
 	const small = bookshelfFixture(books.slice(0, 60), [], { sourceMode: 'notebooks', viewMode: 'cover' });

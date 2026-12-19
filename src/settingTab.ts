@@ -414,11 +414,10 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		new Setting(this.containerEl)
 			.setName('书架默认视图')
-			.setDesc('选择书架默认的列表（封面与详情）或纯封面展示方式')
+			.setDesc('封面或拟物书架；也可点击书架工具栏右侧的视图图标切换')
 			.addDropdown((dropdown) => {
 				return dropdown
-					.addOption('list', '列表（封面+详情）')
-					.addOption('cover', '纯封面')
+					.addOption('cover', '封面')
 					.addOption('shelf', '拟物书架')
 					.setValue(get(settingsStore).bookshelfViewMode)
 					.onChange((value: string) => {
@@ -428,23 +427,12 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		new Setting(this.containerEl)
 			.setName('封面视图显示书名')
-			.setDesc('在纯封面视图下，是否在封面下方展示书名')
+			.setDesc('在封面视图下，是否在封面下方展示书名（拟物书架不显示书名）')
 			.addToggle((toggle) => {
 				return toggle
 					.setValue(get(settingsStore).bookshelfShowCoverTitle)
 					.onChange((value) => {
 						settingsStore.actions.setBookshelfShowCoverTitle(value);
-					});
-			});
-
-		new Setting(this.containerEl)
-			.setName('按年份分组')
-			.setDesc('在时间排序时，按照阅读年份对书架进行分组展示')
-			.addToggle((toggle) => {
-				return toggle
-					.setValue(get(settingsStore).bookshelfGroupByYear)
-					.onChange((value) => {
-						settingsStore.actions.setBookshelfGroupByYear(value);
 					});
 			});
 

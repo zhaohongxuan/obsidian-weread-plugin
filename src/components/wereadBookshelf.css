@@ -299,28 +299,47 @@
 .weread-bookshelf-cover-gloss {
 	display: none;
 }
+/* The whole pane becomes the wall: library tabs, toolbar, summary and shelves share one
+   color derived from the theme, so the shelf reads as part of the page, not a card. */
+.weread-bookshelf-view.weread-bookshelf-shelf-view,
+.weread-library-view:has(.weread-bookshelf-shelf-view) {
+	--shelf-wall: color-mix(in srgb, var(--background-primary, #ffffff) 93%, #7c7c88);
+}
+.weread-bookshelf-view.weread-bookshelf-shelf-view {
+	min-height: 100%;
+	box-sizing: border-box;
+	background: var(--shelf-wall);
+}
+.weread-library-view:has(.weread-bookshelf-shelf-view:not([hidden])) .weread-library-header,
+.weread-library-view:has(.weread-bookshelf-shelf-view:not([hidden])) .weread-library-tabs,
+.weread-library-view:has(.weread-bookshelf-shelf-view:not([hidden])) .weread-library-panels {
+	background: var(--shelf-wall);
+	border-bottom-color: transparent;
+}
+.weread-bookshelf-shelf-view .weread-bookshelf-toolbar,
+.weread-bookshelf-shelf-view .weread-bookshelf-summary {
+	background: transparent;
+}
 .weread-bookshelf-shelf-mode {
 	--shelf-slot: 150px;
-	/* board top 7 + front 12 + edge 1 + shadow 10 + air 18 */
-	--shelf-plank: 48px;
-	--shelf-top-a: #e4e4e8;
-	--shelf-top-b: #f6f6f8;
+	/* top face 5 + front 14 + edge 1 + shadow 16 + air 20 */
+	--shelf-plank: 56px;
+	--shelf-top-a: #fbfbfc;
+	--shelf-top-b: #ffffff;
 	--shelf-front-a: #ffffff;
-	--shelf-front-b: #f3f3f5;
-	--shelf-edge: #d9d9de;
-	--shelf-shadow: rgba(0, 0, 0, 0.13);
-	padding: 26px 0 6px;
-	border-radius: 20px;
-	background: #f5f5f7;
+	--shelf-front-b: #e9e9ee;
+	--shelf-edge: rgba(0, 0, 0, 0.12);
+	--shelf-shadow: rgba(0, 0, 0, 0.1);
+	padding: 18px 0 4px;
+	background: transparent;
 }
 .theme-dark .weread-bookshelf-shelf-mode {
-	--shelf-top-a: #3a3a3e;
-	--shelf-top-b: #4a4a4f;
-	--shelf-front-a: #56565b;
-	--shelf-front-b: #47474c;
-	--shelf-edge: #2a2a2d;
-	--shelf-shadow: rgba(0, 0, 0, 0.45);
-	background: #2b2b2e;
+	--shelf-top-a: #505055;
+	--shelf-top-b: #5a5a60;
+	--shelf-front-a: #4c4c52;
+	--shelf-front-b: #3c3c41;
+	--shelf-edge: rgba(0, 0, 0, 0.5);
+	--shelf-shadow: rgba(0, 0, 0, 0.4);
 }
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,
 .weread-bookshelf-shelf-mode .weread-bookshelf-mixed-grid {
@@ -334,21 +353,27 @@
 	align-items: end;
 	box-sizing: border-box;
 	/* Boards run wider than the books, as on a real wall shelf. */
-	margin: 0 14px;
-	padding: 0 30px var(--shelf-plank);
+	margin: 0 8px;
+	padding: 0 34px var(--shelf-plank);
+	/* A solid board under every row: lit top face, thick front lip that darkens toward
+	   the bottom, a crisp lower edge, then a soft shadow cast on the wall. */
 	background: repeating-linear-gradient(
 		180deg,
 		transparent 0 var(--s),
 		var(--shelf-top-a) var(--s),
-		var(--shelf-top-b) calc(var(--s) + 7px),
-		var(--shelf-front-a) calc(var(--s) + 7px),
+		var(--shelf-top-b) calc(var(--s) + 5px),
+		var(--shelf-front-a) calc(var(--s) + 5px),
 		var(--shelf-front-b) calc(var(--s) + 19px),
 		var(--shelf-edge) calc(var(--s) + 19px),
 		var(--shelf-edge) calc(var(--s) + 20px),
 		var(--shelf-shadow) calc(var(--s) + 20px),
-		transparent calc(var(--s) + 30px),
+		rgba(0, 0, 0, 0.04) calc(var(--s) + 28px),
+		transparent calc(var(--s) + 36px),
 		transparent calc(var(--s) + var(--shelf-plank))
 	);
+	/* Fade the board ends a little so it reads as a floating plank, not a stripe. */
+	-webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+	mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
 }
 /* A book: the card shrinks to the cover's own ratio and stands on the board. */
 .weread-bookshelf-shelf-mode .weread-bookshelf-cover-card,
@@ -476,7 +501,7 @@
 @container (max-width: 480px) {
 	.weread-bookshelf-shelf-mode {
 		--shelf-slot: 112px;
-		--shelf-plank: 40px;
+		--shelf-plank: 48px;
 		padding: 18px 0 4px;
 	}
 	.weread-bookshelf-shelf-mode .weread-bookshelf-cover-grid,

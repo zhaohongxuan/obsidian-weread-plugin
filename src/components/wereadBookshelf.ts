@@ -55,15 +55,16 @@ type CategoryFilter = 'all' | 'book' | 'article';
 type SyncStatusFilter = 'all' | 'remoteOnly' | 'synced' | 'localOnly';
 type ReadingStatusFilter = 'all' | 'reading' | 'finished';
 type BookshelfSort = 'recent' | 'title';
-type BookshelfViewMode = 'list' | 'cover' | 'shelf';
+type BookshelfViewMode = 'cover' | 'shelf';
+/** The list view was removed; any other saved value opens the cover view. */
+const normalizeViewMode = (value: unknown): BookshelfViewMode =>
+	value === 'shelf' ? 'shelf' : 'cover';
 
 /** View toggle order and presentation; the icon shows the current view. */
 const VIEW_MODES: readonly { mode: BookshelfViewMode; label: string; icon: string }[] = [
-	{ mode: 'list', label: '列表', icon: 'list' },
-	{ mode: 'cover', label: '纯封面', icon: 'layout-grid' },
+	{ mode: 'cover', label: '封面', icon: 'layout-grid' },
 	{ mode: 'shelf', label: '拟物书架', icon: 'library' }
 ];
-const UNKNOWN_YEAR_LABEL = '未知年份';
 const BOOKSHELF_PAGE_SIZE = 60;
 
 class ConfirmDeleteModal extends Modal {
@@ -154,9 +155,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 		get(settingsStore).bookshelfDefaultSyncStatusFilter;
 	private readingStatusFilter: ReadingStatusFilter = 'all';
 	private sortMode: BookshelfSort = 'recent';
-	private viewMode: BookshelfViewMode = get(settingsStore).bookshelfViewMode;
+	private viewMode: BookshelfViewMode = normalizeViewMode(get(settingsStore).bookshelfViewMode);
 	private updateViewButton?: () => void;
-	private groupByYear = true;
 	private loading = false;
 	private emptyStateEl: HTMLElement;
 	private summaryEl: HTMLElement;
@@ -363,7 +363,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		});
 		setIcon(syncLogButton, 'history');
 
-		// One icon cycles 列表 → 纯封面 → 拟物书架; the choice is saved as the default view.
+		// One icon toggles 封面 ↔ 拟物书架; the choice is saved as the default view.
 		const viewButton = toolbarActions.createEl('button', {
 			cls: 'clickable-icon weread-bookshelf-icon-button weread-toolbar-icon-button weread-bookshelf-view-toggle'
 		});
@@ -517,9 +517,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 			this.collection = collection;
 			this.shelfBooks = collection.books;
 			this.sortMode = settings.bookshelfSortMode;
-			this.viewMode = settings.bookshelfViewMode;
+			this.viewMode = normalizeViewMode(settings.bookshelfViewMode);
 			this.updateViewButton?.();
-			this.groupByYear = settings.bookshelfGroupByYear;
 			this.loading = false;
 			this.renderBooks();
 		} catch (error: unknown) {
@@ -651,6 +650,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 		this.emptyStateEl.empty();
 		// Shelf mode reuses the cover cards; CSS stands them on floating shelves.
 		this.gridEl.classList?.toggle('weread-bookshelf-shelf-mode', this.viewMode === 'shelf');
+		// The whole panel takes the shelf wall color so toolbar and shelves read as one room.
+		this.contentEl.classList?.toggle('weread-bookshelf-shelf-view', this.viewMode === 'shelf');
 
 		const settings = get(settingsStore);
 		this.renderSummaryCard(filteredBooks, settings);
@@ -665,41 +666,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 			return;
 		}
 
-		if (this.viewMode !== 'list') {
-			const coverGrid = this.gridEl.createDiv({ cls: 'weread-bookshelf-cover-grid' });
-			this.renderBatched(filteredBooks, (book) => this.renderCoverCard(book, coverGrid), epoch);
-			return;
-		}
-
-		if (this.shouldGroupByYear()) {
-			const yearEntries = this.groupBooksByYear(filteredBooks).flatMap((group) =>
-				group.books.map((book) => ({ year: group.year, book }))
-			);
-			let currentYear: string | null = null;
-			let currentGroupGrid: HTMLElement | null = null;
-			this.renderBatched(
-				yearEntries,
-				(entry) => {
-					if (entry.year !== currentYear || !currentGroupGrid) {
-						currentYear = entry.year;
-						const section = this.gridEl.createDiv({ cls: 'weread-bookshelf-group' });
-						section.createEl('h3', {
-							cls: 'weread-bookshelf-group-title',
-							text: entry.year === UNKNOWN_YEAR_LABEL ? entry.year : `${entry.year} 年`
-						});
-						currentGroupGrid = section.createDiv({
-							cls: 'weread-bookshelf-group-grid'
-						});
-					}
-					this.renderBookCard(entry.book, currentGroupGrid);
-				},
-				epoch
-			);
-			return;
-		}
-
-		const defaultGrid = this.gridEl.createDiv({ cls: 'weread-bookshelf-group-grid' });
-		this.renderBatched(filteredBooks, (book) => this.renderBookCard(book, defaultGrid), epoch);
+		const coverGrid = this.gridEl.createDiv({ cls: 'weread-bookshelf-cover-grid' });
+		this.renderBatched(filteredBooks, (book) => this.renderCoverCard(book, coverGrid), epoch);
 	}
 
 	private buildFolderBookIndex(): {
@@ -852,8 +820,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			items,
 			(item) => {
 				if (item.kind === 'book') {
-					if (this.viewMode !== 'list') this.renderCoverCard(item.book, folderGrid);
-					else this.renderBookCard(item.book, folderGrid);
+					this.renderCoverCard(item.book, folderGrid);
 					return;
 				}
 				const folder = item.folder;
@@ -953,18 +920,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 		});
 		applyTooltip(noteSection, `笔记总数: ${totalNotes}`);
 
-		// Year groups section (only show when grouping by year)
-		if (this.shouldGroupByYear()) {
-			const groupedBooks = this.groupBooksByYear(filteredBooks);
-			const yearSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
-			const yearIcon = yearSection.createDiv({ cls: 'weread-bookshelf-summary-icon' });
-			setIcon(yearIcon, 'calendar');
-			yearSection.createDiv({
-				cls: 'weread-bookshelf-summary-value',
-				text: `${groupedBooks.length} 年`
-			});
-			applyTooltip(yearSection, `年份分组: ${groupedBooks.length} 年`);
-		}
 
 		// Last sync time section
 		const syncSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
@@ -1042,75 +997,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 		}
 	}
 
-	private renderBookCard(book: BookshelfBook, container: HTMLElement = this.gridEl): void {
-		const card = container.createDiv({ cls: 'weread-bookshelf-card is-clickable' });
-		card.setAttr('title', `查看《${book.title}》详情`);
-		card.onclick = () => {
-			this.openBookDetail(book);
-		};
-		const cardTopActions = card.createDiv({ cls: 'weread-bookshelf-card-top-actions' });
-		this.renderActionIcons(book, cardTopActions);
-
-		const coverWrap = card.createDiv({
-			cls: `weread-bookshelf-card-cover-wrap${book.hasLocalFile ? ' is-clickable' : ''}`
-		});
-		if (book.hasLocalFile) {
-			coverWrap.setAttr('title', `查看《${book.title}》详情`);
-			coverWrap.onclick = async (event) => {
-				event.stopPropagation();
-				this.openBookDetail(book);
-			};
-		}
-		if (book.cover) {
-			const cover = coverWrap.createEl('img', {
-				cls: 'weread-bookshelf-card-cover'
-			});
-			cover.src = book.cover;
-			cover.alt = book.title;
-			cover.loading = 'lazy';
-			cover.decoding = 'async';
-		} else {
-			coverWrap.createDiv({
-				cls: 'weread-bookshelf-card-cover-placeholder',
-				text: '无封面'
-			});
-		}
-
-		const details = card.createDiv({ cls: 'weread-bookshelf-card-details' });
-		const title = details.createDiv({
-			cls: 'weread-bookshelf-card-title',
-			text: book.title,
-			attr: { title: book.title }
-		});
-		if (book.hasLocalFile) {
-			title.addClass('is-clickable');
-			title.setAttr('title', `打开《${book.title}》本地文件`);
-			title.onclick = async (event) => {
-				event.stopPropagation();
-				await this.openLocalFile(book);
-			};
-		}
-		details.createDiv({
-			cls: 'weread-bookshelf-card-author',
-			text: book.author
-		});
-
-		const badgeGroup = details.createDiv({ cls: 'weread-bookshelf-badges' });
-		this.renderBadges(book, badgeGroup);
-
-		details.createDiv({
-			cls: 'weread-bookshelf-card-meta',
-			text:
-				(book as ShelfBook).countsKnown === false
-					? '笔记数量未提供'
-					: `划线 ${book.noteCount} · 想法 ${book.reviewCount}`
-		});
-		details.createDiv({
-			cls: 'weread-bookshelf-card-meta',
-			text: `最近阅读 ${this.getLastReadDateText(book)}`
-		});
-	}
-
 	private renderActionIcons(book: BookshelfBook, container: HTMLElement): void {
 		if (book.remoteExists && !book.hasLocalFile) {
 			const syncButton = container.createEl('button', {
@@ -1174,39 +1060,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 					await this.plugin.openPreferredReadingView(url);
 				}
 			};
-		}
-	}
-
-	private renderBadges(book: BookshelfBook, container: HTMLElement): void {
-		const labels: string[] = [];
-		if (this.isDisplayLocalOnly(book)) {
-			labels.push('仅本地');
-		} else if (this.isDisplaySynced(book)) {
-			labels.push('已同步');
-		} else if (!book.hasLocalFile) {
-			labels.push('仅远程');
-		}
-		labels.push(book.isArticle ? '公众号' : '图书');
-
-		// 添加阅读状态标签
-		if (this.isBookFinished(book)) {
-			labels.push('已读');
-		} else if (
-			book.progress.readingProgress !== undefined &&
-			book.progress.readingProgress > 0
-		) {
-			labels.push('在读');
-		}
-
-		if (book.syncFilter && !book.syncFilter.includedByCurrentSettings) {
-			labels.push(...book.syncFilter.reasonLabels);
-		}
-
-		for (const label of labels) {
-			container.createDiv({
-				cls: 'weread-bookshelf-badge',
-				text: label
-			});
 		}
 	}
 
@@ -1279,30 +1132,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 		return this.getRecentValue(right) - this.getRecentValue(left);
 	}
 
-	private shouldGroupByYear(): boolean {
-		return this.sourceMode === 'notebooks' && this.groupByYear && this.sortMode === 'recent';
-	}
-
-	private groupBooksByYear(books: BookshelfBook[]): Array<{
-		year: string;
-		books: BookshelfBook[];
-	}> {
-		const groupedBooks = new Map<string, BookshelfBook[]>();
-		for (const book of books) {
-			const year = this.getReadYear(book);
-			const yearBooks = groupedBooks.get(year);
-			if (yearBooks) {
-				yearBooks.push(book);
-				continue;
-			}
-			groupedBooks.set(year, [book]);
-		}
-		return Array.from(groupedBooks.entries()).map(([year, yearBooks]) => ({
-			year,
-			books: yearBooks
-		}));
-	}
-
 	private getRecentValue(book: BookshelfBook): number {
 		if (book.lastReadDate) {
 			const parsedDate = moment(book.lastReadDate, 'YYYY-MM-DD', true);
@@ -1311,27 +1140,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 			}
 		}
 		return 0;
-	}
-
-	private getReadYear(book: BookshelfBook): string {
-		if (!book.lastReadDate) {
-			return UNKNOWN_YEAR_LABEL;
-		}
-		const parsedDate = moment(
-			book.lastReadDate,
-			['YYYY-MM-DD', 'YYYY/M/D', 'YYYY/MM/DD'],
-			true
-		);
-		return parsedDate.isValid() ? parsedDate.format('YYYY') : UNKNOWN_YEAR_LABEL;
-	}
-
-	private getLastReadDateText(book: BookshelfBook): string {
-		return (
-			book.lastReadDate ??
-			book.progress.readingDateText ??
-			book.progress.finishedDateText ??
-			'暂无'
-		);
 	}
 
 	private isDisplaySynced(book: BookshelfBook): boolean {
