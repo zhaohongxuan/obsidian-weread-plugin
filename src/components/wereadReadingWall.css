@@ -14,6 +14,13 @@
 	align-items: center;
 	gap: 10px;
 }
+.weread-wall-actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
 .weread-wall-spacer {
 	flex: 1 1 0;
 }
@@ -57,6 +64,78 @@
 	border-radius: 8px;
 	background: rgba(var(--color-orange-rgb, 233, 151, 63), 0.12);
 	color: var(--text-warning, #b5651d);
+}
+/* Template switcher: rounded pill, equal options, white thumb slides to the selection. */
+.weread-wall-pill {
+	position: relative;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	padding: 3px;
+	border-radius: 999px;
+	background: var(--background-modifier-hover, rgba(0, 0, 0, 0.06));
+}
+.weread-wall-pill-thumb {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	left: 3px;
+	width: calc((100% - 6px) / var(--wall-pill-count, 2));
+	border-radius: 999px;
+	background: var(--background-primary, #ffffff);
+	box-shadow:
+		0 1px 3px rgba(0, 0, 0, 0.12),
+		0 0 0 0.5px rgba(0, 0, 0, 0.04);
+	transform: translateX(calc(var(--wall-pill-index, 0) * 100%));
+	transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.3, 1);
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.weread-wall-pill-thumb {
+		transition: none;
+	}
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: color 0.15s ease;
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option:hover {
+	color: var(--text-normal);
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option.is-active {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+.weread-wall .weread-wall-pill .weread-wall-pill-option:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.weread-wall-pill-icon {
+	display: inline-flex;
+}
+.weread-wall-pill-icon svg {
+	width: 14px;
+	height: 14px;
+}
+@container (max-width: 420px) {
+	.weread-wall .weread-wall-pill .weread-wall-pill-option {
+		padding: 0 10px;
+	}
 }
 .weread-wall-order,
 .weread-wall-export,

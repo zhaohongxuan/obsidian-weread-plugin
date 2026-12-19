@@ -271,6 +271,25 @@ for (const width of [1100, 420]) {
 		assert.equal(state.year, '2026');
 		assert.equal(Number(state.finished), TITLES.filter((_, i) => i % 7 !== 3).length);
 		assert.deepEqual(await browser.evaluate(`[...document.querySelectorAll('[data-template]')].map((b) => b.dataset.template)`), ['calendar', 'top10'], 'poster template is gone');
+		const pill = async () => browser.evaluate(`new Promise((resolve) => setTimeout(() => {
+			const thumb = document.querySelector('.weread-wall-pill-thumb').getBoundingClientRect();
+			const active = document.querySelector('.weread-wall-pill-option.is-active');
+			const r = active.getBoundingClientRect(), box = document.querySelector('.weread-wall-pill').getBoundingClientRect();
+			resolve({ active: active.dataset.template, under: Math.abs(thumb.left - r.left) < 1.5 && Math.abs(thumb.width - r.width) < 1.5,
+				icons: [...document.querySelectorAll('.weread-wall-pill-option')].map((b) => b.querySelector('.weread-wall-pill-icon svg')?.dataset.icon),
+				labels: [...document.querySelectorAll('.weread-wall-pill-option')].map((b) => b.textContent.trim()),
+				fits: [...document.querySelectorAll('.weread-wall-pill-option')].every((b) => b.scrollWidth <= b.clientWidth + 1) && box.right <= document.getElementById('host').getBoundingClientRect().right + 1 });
+		}, 300))`);
+		const before = await pill();
+		assert.deepEqual(before.icons, ['calendar', 'trophy']);
+		assert.deepEqual(before.labels, ['月历墙', '年度十本']);
+		assert.equal(before.active, 'calendar');
+		assert.equal(before.under, true, 'thumb sits under the selected option');
+		assert.equal(before.fits, true, 'pill options fit');
+		await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
+		const after = await pill();
+		assert.deepEqual([after.active, after.under], ['top10', true], 'thumb slides to 年度十本');
+		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		for (const template of ['calendar', 'top10']) {
 			await browser.evaluate(`document.querySelector('[data-template="${template}"]').click()`);
 			const g = await browser.evaluate(geometry);

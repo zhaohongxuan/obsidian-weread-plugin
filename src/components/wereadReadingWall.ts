@@ -55,6 +55,8 @@ type CoverCache = Map<string, Promise<HTMLImageElement | undefined>>;
 const COVER_CONCURRENCY = 6;
 const RENDER_DELAY = 200;
 
+const TEMPLATE_ICONS: Record<ReadingWallTemplate, string> = { calendar: 'calendar', top10: 'trophy' };
+
 /** Gold laurel branch drawn as SVG so the panel and the PNG share one motif. */
 function laurel(mirror: boolean): SVGSVGElement {
 	const ns = 'http://www.w3.org/2000/svg';
@@ -92,6 +94,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private covers: CoverCache = new Map();
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
+	private templatePill!: HTMLElement;
 	private order: ReadingWallOrder = 'asc';
 	private orderButton!: HTMLButtonElement;
 	/** Shown above the wall when progress stopped early (rejected key, throttling). */
@@ -138,15 +141,23 @@ export class WereadReadingWallPanel extends WereadPanel {
 			this.year = value === ALL_YEARS ? ALL_YEARS : Number(value);
 			void this.loadYear();
 		};
-		const templates = toolbar.createDiv({
-			cls: 'weread-wall-seg',
+		// Segmented pill: equal-width options and one sliding thumb under the selected one.
+		this.templatePill = toolbar.createDiv({
+			cls: 'weread-wall-pill',
 			attr: { role: 'group', 'aria-label': '书墙模板' }
 		});
+		this.templatePill.style.setProperty('--wall-pill-count', String(READING_WALL_TEMPLATES.length));
+		this.templatePill.createSpan({ cls: 'weread-wall-pill-thumb', attr: { 'aria-hidden': 'true' } });
 		for (const template of READING_WALL_TEMPLATES) {
-			const button = templates.createEl('button', {
-				text: template.name,
+			const button = this.templatePill.createEl('button', {
+				cls: 'weread-wall-pill-option',
 				attr: { type: 'button', 'data-template': template.id, title: template.description }
 			});
+			setIcon(
+				button.createSpan({ cls: 'weread-wall-pill-icon', attr: { 'aria-hidden': 'true' } }),
+				TEMPLATE_ICONS[template.id]
+			);
+			button.createSpan({ text: template.name });
 			button.onclick = () => {
 				this.template = template.id;
 				this.render();
@@ -154,12 +165,14 @@ export class WereadReadingWallPanel extends WereadPanel {
 			this.templateButtons.push(button);
 		}
 		toolbar.createDiv({ cls: 'weread-wall-spacer' });
-		const refresh = toolbar.createEl('button', {
+		// Order, refresh and export stay together so a narrow pane never splits them.
+		const actions = toolbar.createDiv({ cls: 'weread-wall-actions' });
+		const refresh = actions.createEl('button', {
 			cls: 'clickable-icon weread-wall-refresh',
 			attr: { type: 'button', 'aria-label': '刷新书墙', title: '刷新' }
 		});
 		// Calendar time order as one icon toggle beside refresh.
-		this.orderButton = toolbar.createEl('button', {
+		this.orderButton = actions.createEl('button', {
 			cls: 'clickable-icon weread-wall-order',
 			attr: { type: 'button' }
 		});
@@ -172,7 +185,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		refresh.onclick = () => {
 			void this.loadWall(true);
 		};
-		this.exportButton = toolbar.createEl('button', {
+		this.exportButton = actions.createEl('button', {
 			cls: 'clickable-icon weread-wall-export',
 			attr: { type: 'button', 'aria-label': '导出图片', title: '导出图片' }
 		});
@@ -326,6 +339,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.orderButton.setAttribute('aria-label', orderLabel);
 		this.orderButton.setAttribute('title', orderLabel);
 		setIcon(this.orderButton, this.order === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow');
+		this.templatePill.style.setProperty(
+			'--wall-pill-index',
+			String(Math.max(0, READING_WALL_TEMPLATES.findIndex((entry) => entry.id === this.template)))
+		);
 		for (const button of this.templateButtons) {
 			const selected = button.dataset.template === this.template;
 			button.classList.toggle('is-active', selected);
