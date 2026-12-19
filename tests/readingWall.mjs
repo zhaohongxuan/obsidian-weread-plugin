@@ -99,16 +99,20 @@ test('ranking, summary, poster packing and labels', () => {
 	assert.equal(summary.readingTime, 105 * 3600);
 	assert.equal(summary.topCategory, '历史');
 	for (let n = 1; n <= 80; n++) {
-		const counts = wall.posterRowCounts(n);
-		assert.equal(counts.reduce((x, y) => x + y, 0), n, `rows hold exactly ${n} books`);
-		for (let i = 1; i < counts.length; i++) assert(counts[i] >= counts[i - 1], 'rows never shrink');
-		assert(Math.max(...counts) <= wall.POSTER_MAX_COLUMNS);
-		if (n >= 5) assert(counts.length >= 2 && counts.at(-1) - counts[0] <= 3, 'no lone last card');
+		const columns = wall.posterColumns(n);
+		assert(columns >= 1 && columns <= 6);
+		const empty = Math.ceil(n / columns) * columns - n;
+		for (let c = 3; c <= 6 && n > 3; c++)
+			assert(empty <= Math.ceil(n / c) * c - n, `${n} books: ${columns} columns leave the fewest gaps`);
 	}
-	assert.deepEqual(wall.posterRowCounts(19), [3, 4, 4, 4, 4]);
-	const layout = wall.posterRows(list);
-	assert.deepEqual(layout.rows[0].map((b) => b.bookId), ['13', '12', '11'], 'longest reads get the largest covers');
-	assert.equal(wall.posterRows(list, 5).hidden, 9);
+	assert.equal(wall.posterColumns(19), 5);
+	assert.equal(wall.posterColumns(20), 5);
+	assert.equal(wall.posterColumns(12), 4);
+	const layout = wall.posterGrid(list);
+	assert.equal(layout.columns, 5);
+	assert.deepEqual(layout.rows.map((row) => row.length), [5, 5, 4]);
+	assert.deepEqual(layout.rows[0].slice(0, 3).map((b) => b.bookId), ['13', '12', '11'], 'longest reads lead');
+	assert.equal(wall.posterGrid(list, 5).hidden, 9);
 	assert.equal(wall.topTitle(10), '年度十本');
 	assert.equal(wall.topTitle(3), '年度三本');
 	assert.equal(wall.formatReadingHours(0), '—');
@@ -223,15 +227,18 @@ const geometry = `(() => {
 	const overflow = host.scrollWidth - host.clientWidth;
 	const tiny = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.width < 30 || r.height < 40; }).length;
 	const outside = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.right > host.getBoundingClientRect().right + 1 || r.left < -1; }).length;
-	// Poster rows must end on an even edge: every row as wide as the first.
+	// Poster covers are all the same size, full rows span the wall, short last rows are centered.
 	let badges = 0;
 	const rows = [...host.querySelectorAll('.weread-wall-poster-row')];
-	for (const row of rows) {
-		const covers = [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect());
-		const first = rows[0].getBoundingClientRect();
-		const right = Math.max(...covers.map((r) => r.right)), left = Math.min(...covers.map((r) => r.left));
-		if (Math.abs(right - first.right) > 1 || Math.abs(left - first.left) > 1) badges++;
-		for (const r of covers) if (Math.abs(r.height / r.width - 1.45) > 0.02) badges++;
+	const all = rows.flatMap((row) => [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect()));
+	if (all.length) {
+		const box = rows[0].getBoundingClientRect();
+		for (const r of all) if (Math.abs(r.width - all[0].width) > 0.5 || Math.abs(r.height / r.width - 1.45) > 0.02) badges++;
+		for (const row of rows) {
+			const covers = [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect());
+			const left = covers[0].left - box.left, right = box.right - covers.at(-1).right;
+			if (Math.abs(left - right) > 1) badges++;
+		}
 	}
 	// Image covers must not paint a light background behind antialiased rounded corners.
 	const fringe = covers.filter((c) => c.classList.contains('has-image') && getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length;
@@ -264,11 +271,16 @@ for (const width of [1100, 420]) {
 			assert(g.overflow <= 1, `${template} has no horizontal overflow (${g.overflow})`);
 			assert.equal(g.tiny, 0, `${template} covers stay readable`);
 			assert.equal(g.outside, 0, `${template} covers stay inside the pane`);
-			assert.equal(g.badges, 0, `${template} poster rows are full and covers keep their ratio`);
+			assert.equal(g.badges, 0, `${template} poster covers are equal and rows are centered`);
 			assert.equal(g.fringe, 0, `${template} image covers have no background fringe`);
 			assert.equal(g.logo, 0, 'no 读 logo');
 			if (template === 'top10') assert.equal(g.covers, 10);
 			if (template === 'poster') {
+				const clash = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((rank) => {
+					const title = rank.parentElement.querySelector('.weread-wall-cover-title'); if (!title) return false;
+					const a = rank.getBoundingClientRect(), b = title.getBoundingClientRect();
+					return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).length`);
+				assert.equal(clash, 0, 'TOP badges never cover fallback titles');
 				const ranks = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((r) => r.getBoundingClientRect().width > 20).map((r) => r.textContent)`);
 				assert.deepEqual(ranks, ['TOP 1', 'TOP 2', 'TOP 3'], 'poster TOP badges are visible');
 			}
@@ -353,7 +365,12 @@ test('share options normalize unknown values to defaults', () => {
 	assert.deepEqual(wall.normalizeReadingWallShare(undefined), wall.DEFAULT_READING_WALL_SHARE);
 	assert.deepEqual(
 		wall.normalizeReadingWallShare({ showReadingTime: false, showBrand: 'no', background: 'neon' }),
-		{ showReadingTime: false, showSignature: true, showBrand: true, background: 'default' }
+		{ showReadingTime: false, showSignature: true, showBrand: true, background: 'default', customBackground: '#f3f1ec', customText: '#2b2a27' }
+	);
+	assert.equal(wall.normalizeReadingWallShare({ background: 'mist' }).background, 'default', 'retired backgrounds fall back');
+	assert.deepEqual(
+		[wall.normalizeReadingWallShare({ customBackground: '#ABCDEF', customText: 'red' }).customBackground, wall.normalizeReadingWallShare({ customText: 'red' }).customText],
+		['#abcdef', '#2b2a27']
 	);
 	assert.equal(wall.normalizeReadingWallShare({ background: 'wine' }).background, 'wine');
 });
@@ -381,7 +398,7 @@ test('share settings change exported image contents and persist', { skip: !chrom
 				hours: all.texts.some((t) => /小时|\\dh$/.test(t)),
 				bareSignature: bare.texts.includes('小读者'), bareBrand: bare.texts.includes('OBSIDIAN WEREAD'),
 				bareHours: bare.texts.some((t) => /小时|^\\d+(\\.\\d)?h$|^\\d+分$/.test(t)),
-				defaultPixel: all.pixel, paperPixel: draw(template, { background: 'paper' }).pixel
+				defaultPixel: all.pixel, paperPixel: draw(template, { background: 'custom', customBackground: '#efe7d8', customText: '#123456' }).pixel
 			};
 		}
 		return out;
@@ -393,7 +410,7 @@ test('share settings change exported image contents and persist', { skip: !chrom
 		assert.equal(r.bareSignature, false, `${template} hides signature`);
 		assert.equal(r.bareBrand, false, `${template} hides brand`);
 		assert.equal(r.bareHours, false, `${template} hides reading time`);
-		assert.deepEqual(r.paperPixel, [0xef, 0xe7, 0xd8], `${template} paints the chosen background`);
+		assert.deepEqual(r.paperPixel, [0xef, 0xe7, 0xd8], `${template} paints the custom background`);
 		assert.notDeepEqual(r.defaultPixel, r.paperPixel, `${template} default background differs`);
 	}
 	await browser.evaluate(`document.querySelector('.weread-wall-export').click()`);
@@ -406,13 +423,19 @@ test('share settings change exported image contents and persist', { skip: !chrom
 	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showReadingTime"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
 	const second = await ready();
 	assert.notEqual(second, first, 'toggle re-renders the preview');
-	await browser.evaluate(`document.querySelector('[data-background="mist"]').click()`);
+	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-share-custom').hidden`), true, 'color pickers hide until 自定义');
+	await browser.evaluate(`document.querySelector('[data-background="custom"]').click()`);
 	await ready();
+	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-share-custom').hidden`), false);
+	const beforeColor = await ready();
+	await browser.evaluate(`(() => { const i = document.querySelector('[data-color="customBackground"]'); i.value = '#203040'; i.dispatchEvent(new Event('input')); })()`);
+	await browser.evaluate('new Promise((r) => setTimeout(r, 350))');
+	assert.notEqual(await ready(), beforeColor, 'custom color re-renders the preview');
 	if (process.env.READING_WALL_SCREENSHOTS) await browser.screenshot(path.join(process.env.READING_WALL_SCREENSHOTS, 'export-modal.png'));
 	const state = await browser.evaluate(`({ calls: wallShareCalls, selected: document.querySelector('.weread-wall-share-swatch.is-selected')?.dataset.background,
 		nameDisabled: document.querySelector('.weread-wall-share-name input').disabled, name: document.querySelector('.weread-wall-share-name input').value })`);
-	assert.deepEqual(state.calls, [{ showReadingTime: false }, { background: 'mist' }]);
-	assert.equal(state.selected, 'mist');
+	assert.deepEqual(state.calls, [{ showReadingTime: false }, { background: 'custom' }, { customBackground: '#203040' }]);
+	assert.equal(state.selected, 'custom');
 	assert.equal(state.name, '小读者', 'signature defaults to the shared share signature');
 	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showSignature"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
 	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-share-name input').disabled`), true, 'signature input follows its toggle');

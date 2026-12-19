@@ -13,7 +13,7 @@ import {
 	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
-	posterRows,
+	posterGrid,
 	rankReadingWall,
 	readingWallBooks,
 	readingWallCandidates,
@@ -30,9 +30,8 @@ import {
 import {
 	LAUREL_LEAVES,
 	READING_WALL_BRAND,
-	WALL_PALETTES,
 	renderReadingWallCanvas,
-	resolveWallBackground
+	resolveWallPalette
 } from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import { loadCover, pngBlob } from './wereadQuoteShare';
@@ -407,12 +406,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 		kpi(String(summary.count), '本读完');
 		kpi(formatTotalHours(summary.readingTime), '小时');
 		if (summary.topCategory) kpi(summary.topCategory, '最常读');
-		const layout = posterRows(books);
+		const layout = posterGrid(books);
 		const wall = poster.createDiv({ cls: 'weread-wall-poster-rows' });
+		wall.style.setProperty('--wall-columns', String(layout.columns));
 		let rank = 0;
 		for (const row of layout.rows) {
 			const line = wall.createDiv({ cls: 'weread-wall-poster-row' });
-			line.style.gridTemplateColumns = `repeat(${row.length}, minmax(0, 1fr))`;
 			for (const book of row) {
 				rank += 1;
 				const button = this.cover(line, book, 'is-poster');
@@ -510,6 +509,9 @@ export class WereadReadingWallExportModal extends Modal {
 	private signatureDirty = false;
 	private swatches: HTMLButtonElement[] = [];
 	private signatureInput?: HTMLInputElement;
+	private customRow?: HTMLElement;
+	private customChip?: HTMLElement;
+	private colorTimer?: number;
 
 	constructor(
 		app: App,
@@ -593,7 +595,10 @@ export class WereadReadingWallExportModal extends Modal {
 			attr: { role: 'group', 'aria-label': '背景' }
 		});
 		for (const entry of READING_WALL_BACKGROUNDS) {
-			const palette = WALL_PALETTES[resolveWallBackground(this.input.template, entry.id)];
+			const palette = resolveWallPalette(this.input.template, {
+				...this.options,
+				background: entry.id
+			});
 			const button = swatches.createEl('button', {
 				cls: 'weread-wall-share-swatch',
 				attr: { type: 'button', 'data-background': entry.id, title: entry.name }
@@ -605,8 +610,36 @@ export class WereadReadingWallExportModal extends Modal {
 			button.createSpan({ text: entry.name });
 			button.onclick = () => this.update({ background: entry.id });
 			this.swatches.push(button);
+			if (entry.id === 'custom') this.customChip = chip;
 		}
+		this.customRow = root.createDiv({ cls: 'weread-wall-share-custom' });
+		const picker = (key: 'customBackground' | 'customText', label: string): void => {
+			const field = this.customRow!.createEl('label');
+			const input = field.createEl('input', {
+				attr: { type: 'color', 'data-color': key, 'aria-label': label }
+			});
+			input.value = this.options[key];
+			field.createSpan({ text: label });
+			// `input` fires while dragging; debounce so the preview follows without thrashing.
+			input.oninput = () => {
+				this.options = normalizeReadingWallShare({ ...this.options, [key]: input.value });
+				this.paintCustomChip();
+				window.clearTimeout(this.colorTimer);
+				this.colorTimer = window.setTimeout(() => {
+					this.colorTimer = undefined;
+					this.update({ [key]: input.value });
+				}, 200);
+			};
+		};
+		picker('customBackground', '背景色');
+		picker('customText', '文字色');
 		this.syncSwatches();
+	}
+
+	private paintCustomChip(): void {
+		if (!this.customChip) return;
+		this.customChip.style.background = this.options.customBackground;
+		this.customChip.style.color = this.options.customText;
 	}
 
 	private syncSwatches(): void {
@@ -616,6 +649,8 @@ export class WereadReadingWallExportModal extends Modal {
 			button.setAttribute('aria-pressed', String(selected));
 		}
 		if (this.signatureInput) this.signatureInput.disabled = !this.options.showSignature;
+		if (this.customRow) this.customRow.hidden = this.options.background !== 'custom';
+		this.paintCustomChip();
 	}
 
 	private update(patch: Partial<ReadingWallShareOptions>): void {
@@ -771,6 +806,7 @@ export class WereadReadingWallExportModal extends Modal {
 
 	onClose(): void {
 		window.clearTimeout(this.signatureTimer);
+		window.clearTimeout(this.colorTimer);
 		void this.persistSignature();
 		this.closed = true;
 		this.generation += 1;

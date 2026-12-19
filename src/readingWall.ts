@@ -10,13 +10,12 @@ export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];
 export const READING_WALL_BACKGROUNDS = [
 	{ id: 'default', name: '模板默认' },
 	{ id: 'light', name: '云白' },
-	{ id: 'paper', name: '米白' },
-	{ id: 'mist', name: '雾蓝' },
-	{ id: 'ink', name: '墨黑' },
 	{ id: 'forest', name: '墨绿' },
-	{ id: 'wine', name: '酒红' }
+	{ id: 'wine', name: '酒红' },
+	{ id: 'custom', name: '自定义' }
 ] as const;
 export type ReadingWallBackground = (typeof READING_WALL_BACKGROUNDS)[number]['id'];
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /** What the exported image shows. Stored in settings; the panel itself is unaffected. */
 export interface ReadingWallShareOptions {
@@ -24,24 +23,36 @@ export interface ReadingWallShareOptions {
 	showSignature: boolean;
 	showBrand: boolean;
 	background: ReadingWallBackground;
+	/** `#rrggbb`, used when `background` is `custom`. */
+	customBackground: string;
+	customText: string;
 }
 export const DEFAULT_READING_WALL_SHARE: ReadingWallShareOptions = {
 	showReadingTime: true,
 	showSignature: true,
 	showBrand: true,
-	background: 'default'
+	background: 'default',
+	customBackground: '#f3f1ec',
+	customText: '#2b2a27'
 };
 export function normalizeReadingWallShare(value: unknown): ReadingWallShareOptions {
 	const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-	const flag = (key: keyof ReadingWallShareOptions): boolean =>
-		typeof raw[key] === 'boolean' ? raw[key] : (DEFAULT_READING_WALL_SHARE[key] as boolean);
+	const flag = (key: 'showReadingTime' | 'showSignature' | 'showBrand'): boolean =>
+		typeof raw[key] === 'boolean' ? raw[key] : DEFAULT_READING_WALL_SHARE[key];
+	const color = (key: 'customBackground' | 'customText'): string =>
+		typeof raw[key] === 'string' && HEX_COLOR.test(raw[key])
+			? raw[key].toLowerCase()
+			: DEFAULT_READING_WALL_SHARE[key];
 	return {
 		showReadingTime: flag('showReadingTime'),
 		showSignature: flag('showSignature'),
 		showBrand: flag('showBrand'),
+		// Retired choices (米白、雾蓝、墨黑) fall back to the template default.
 		background: READING_WALL_BACKGROUNDS.some((entry) => entry.id === raw.background)
 			? (raw.background as ReadingWallBackground)
-			: 'default'
+			: 'default',
+		customBackground: color('customBackground'),
+		customText: color('customText')
 	};
 }
 
@@ -187,46 +198,40 @@ export function rankReadingWall(books: ReadingWallBook[], limit = 10): ReadingWa
 }
 
 export const POSTER_MAX_BOOKS = 72;
-export const POSTER_MAX_COLUMNS = 6;
 /** Cover height / width; WeRead covers are close to this, so `object-fit` barely crops. */
 export const POSTER_COVER_RATIO = 1.45;
 
 /**
- * Row sizes for the poster: few, large covers on top and more, smaller ones below.
- * Counts are non-decreasing and sum exactly to `count`, so every row is full and the
- * wall ends on an even edge instead of one leftover card.
+ * Column count for an equal-size cover grid: as few empty slots in the last row as
+ * possible, then the column count closest to a size-appropriate target.
  */
-export function posterRowCounts(count: number, maxColumns = POSTER_MAX_COLUMNS): number[] {
-	if (count <= 0) return [];
-	if (count <= 4) return [count];
-	const rows: number[] = [];
-	let sum = 0;
-	while (sum < count) {
-		const next = Math.min(3 + rows.length, maxColumns);
-		rows.push(next);
-		sum += next;
+export function posterColumns(count: number): number {
+	if (count <= 3) return Math.max(1, count);
+	const target = count <= 8 ? 4 : count <= 24 ? 5 : 6;
+	let best = target;
+	let bestScore = Infinity;
+	for (let columns = 3; columns <= 6; columns++) {
+		const empty = Math.ceil(count / columns) * columns - count;
+		const score = empty * 10 + Math.abs(columns - target);
+		if (score < bestScore) {
+			best = columns;
+			bestScore = score;
+		}
 	}
-	while (sum > count) {
-		const max = Math.max(...rows);
-		rows[rows.indexOf(max)] -= 1;
-		sum -= 1;
-	}
-	return rows;
+	return best;
 }
 
-/** Longest-read books first, grouped into full rows. */
-export function posterRows(
+/** Longest-read books first in an equal-size grid; the last row is centered by renderers. */
+export function posterGrid(
 	books: ReadingWallBook[],
 	max = POSTER_MAX_BOOKS
-): { rows: ReadingWallBook[][]; hidden: number } {
+): { columns: number; rows: ReadingWallBook[][]; hidden: number } {
 	const shown = rankReadingWall(books, max);
+	const columns = posterColumns(shown.length);
 	const rows: ReadingWallBook[][] = [];
-	let start = 0;
-	for (const size of posterRowCounts(shown.length)) {
-		rows.push(shown.slice(start, start + size));
-		start += size;
-	}
-	return { rows, hidden: books.length - shown.length };
+	for (let start = 0; start < shown.length; start += columns)
+		rows.push(shown.slice(start, start + columns));
+	return { columns, rows, hidden: books.length - shown.length };
 }
 
 export const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);

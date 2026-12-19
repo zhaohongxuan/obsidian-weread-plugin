@@ -6,13 +6,12 @@ import {
 	formatReadingHours,
 	formatTotalHours,
 	POSTER_COVER_RATIO,
-	posterRows,
+	posterGrid,
 	rankReadingWall,
 	readingWallMonths,
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
-	type ReadingWallBackground,
 	type ReadingWallOrientation,
 	type ReadingWallShareOptions,
 	type ReadingWallSummary,
@@ -54,7 +53,8 @@ export interface WallPalette {
 	dark: boolean;
 }
 
-export const WALL_PALETTES: Record<Exclude<ReadingWallBackground, 'default'>, WallPalette> = {
+export type WallPaletteId = 'light' | 'ink' | 'forest' | 'wine';
+export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 	light: {
 		bg: ['#f3f1ec', '#f3f1ec'],
 		card: '#ffffff',
@@ -65,30 +65,6 @@ export const WALL_PALETTES: Record<Exclude<ReadingWallBackground, 'default'>, Wa
 		accent: '#2f6fd6',
 		accentInk: '#ffffff',
 		rule: 'rgba(0,0,0,0.08)',
-		dark: false
-	},
-	paper: {
-		bg: ['#efe7d8', '#efe7d8'],
-		card: '#fbf7ef',
-		cell: '#f3ecdf',
-		ink: '#2a2520',
-		muted: '#8b8172',
-		faint: '#bfb5a4',
-		accent: '#b8432f',
-		accentInk: '#fff7ee',
-		rule: 'rgba(60,40,20,0.14)',
-		dark: false
-	},
-	mist: {
-		bg: ['#e3eaf1', '#e3eaf1'],
-		card: '#ffffff',
-		cell: '#eef3f7',
-		ink: '#1f2b36',
-		muted: '#6b7b89',
-		faint: '#a9b6c2',
-		accent: '#2f6fd6',
-		accentInk: '#ffffff',
-		rule: 'rgba(20,40,60,0.12)',
 		dark: false
 	},
 	ink: {
@@ -128,19 +104,60 @@ export const WALL_PALETTES: Record<Exclude<ReadingWallBackground, 'default'>, Wa
 		dark: true
 	}
 };
-const TEMPLATE_BACKGROUND: Record<
-	ReadingWallTemplate,
-	Exclude<ReadingWallBackground, 'default'>
-> = {
+const TEMPLATE_BACKGROUND: Record<ReadingWallTemplate, WallPaletteId> = {
 	calendar: 'light',
 	poster: 'ink',
 	top10: 'wine'
 };
-export function resolveWallBackground(
+
+const channels = (hex: string): [number, number, number] => [
+	parseInt(hex.slice(1, 3), 16),
+	parseInt(hex.slice(3, 5), 16),
+	parseInt(hex.slice(5, 7), 16)
+];
+const toHex = (rgb: number[]): string =>
+	'#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+/** Linear mix: `amount` 0 keeps `a`, 1 gives `b`. */
+const mix = (a: string, b: string, amount: number): string => {
+	const x = channels(a);
+	const y = channels(b);
+	return toHex(x.map((v, i) => v + (y[i] - v) * amount));
+};
+const luminance = (hex: string): number => {
+	const [r, g, b] = channels(hex).map((v) => {
+		const c = v / 255;
+		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** Derive a full palette from two user colors; text doubles as the accent. */
+export function customPalette(background: string, textColor: string): WallPalette {
+	const dark = luminance(background) < 0.35;
+	return {
+		bg: [background, background],
+		card: mix(background, '#ffffff', dark ? 0.06 : 0.6),
+		cell: dark ? mix(background, '#ffffff', 0.1) : mix(background, textColor, 0.04),
+		ink: textColor,
+		muted: mix(textColor, background, 0.4),
+		faint: mix(textColor, background, 0.65),
+		accent: textColor,
+		accentInk: background,
+		rule: mix(textColor, background, 0.85),
+		dark
+	};
+}
+
+/** The palette an export uses for its template and share options. */
+export function resolveWallPalette(
 	template: ReadingWallTemplate,
-	background: ReadingWallBackground
-): Exclude<ReadingWallBackground, 'default'> {
-	return background === 'default' ? TEMPLATE_BACKGROUND[template] : background;
+	options: ReadingWallShareOptions
+): WallPalette {
+	if (options.background === 'custom')
+		return customPalette(options.customBackground, options.customText);
+	return WALL_PALETTES[
+		options.background === 'default' ? TEMPLATE_BACKGROUND[template] : options.background
+	];
 }
 
 function paintBackground(ctx: Ctx, palette: WallPalette, w: number, h: number): void {
@@ -187,7 +204,7 @@ function drawFooter(
 const optionsOf = (input: ReadingWallCanvasInput): ReadingWallShareOptions =>
 	input.options ?? DEFAULT_READING_WALL_SHARE;
 const paletteOf = (input: ReadingWallCanvasInput): WallPalette =>
-	WALL_PALETTES[resolveWallBackground(input.template, optionsOf(input).background)];
+	resolveWallPalette(input.template, optionsOf(input));
 const calendarStats = (input: ReadingWallCanvasInput): string[] => [
 	`读完 ${input.summary.count} 本`,
 	...(optionsOf(input).showReadingTime
@@ -495,12 +512,12 @@ function renderCalendarVertical(input: ReadingWallCanvasInput): HTMLCanvasElemen
 function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const pad = 60;
 	const gap = 14;
-	const layout = posterRows(input.books);
+	const layout = posterGrid(input.books);
 	const mapW = WIDTH - pad * 2;
-	const rowHeights = layout.rows.map(
-		(row) => ((mapW - gap * (row.length - 1)) / row.length) * POSTER_COVER_RATIO
-	);
-	const mapH = rowHeights.reduce((a, b) => a + b, 0) + gap * Math.max(0, layout.rows.length - 1);
+	// Every cover has the same size; the last row is centered.
+	const coverW = (mapW - gap * (layout.columns - 1)) / layout.columns;
+	const coverH = coverW * POSTER_COVER_RATIO;
+	const mapH = layout.rows.length * (coverH + gap) - (layout.rows.length ? gap : 0);
 	const headerH = 230;
 	const footerH = 120;
 	const [canvas, ctx] = canvasFor(pad + headerH + mapH + footerH);
@@ -527,13 +544,15 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	}
 	let y = pad + headerH;
 	let rank = 0;
-	layout.rows.forEach((row, r) => {
-		const w = (mapW - gap * (row.length - 1)) / row.length;
-		const h = rowHeights[r];
+	layout.rows.forEach((row) => {
+		const w = coverW;
+		const h = coverH;
+		const offset = ((layout.columns - row.length) * (coverW + gap)) / 2;
 		row.forEach((book, i) => {
 			rank += 1;
-			const x = pad + i * (w + gap);
-			drawCover(ctx, book, input.covers, x, y, w, h, 8);
+			const x = pad + offset + i * (w + gap);
+			// Fallback titles start below the TOP badge so the two never overlap.
+			drawCover(ctx, book, input.covers, x, y, w, h, 8, 0.2);
 			if (rank <= 3 && book.readingTime > 0) {
 				const label = `TOP ${rank}`;
 				const size = Math.max(16, Math.round(w / 14));
@@ -683,18 +702,17 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const gridH = gridRows ? gridRows * (coverH + rowGap) - rowGap : 0;
 	const bodyH = Math.max(heroH + 150, gridH);
 	const [canvas, ctx] = canvasFor(bodyY + bodyH + 150, W);
-	const backgroundId = resolveWallBackground('top10', optionsOf(input).background);
-	const palette = WALL_PALETTES[backgroundId];
+	const palette = paletteOf(input);
+	const isWine = palette === WALL_PALETTES.wine;
 	const showTime = optionsOf(input).showReadingTime;
 	paintBackground(ctx, palette, W, canvas.height);
 	if (palette.dark) {
 		const glow = ctx.createRadialGradient(W * 0.82, 260, 40, W * 0.82, 260, 760);
-		const tint =
-			backgroundId === 'wine'
-				? '120,40,52'
-				: backgroundId === 'forest'
-					? '60,100,80'
-					: '90,90,90';
+		const tint = isWine
+			? '120,40,52'
+			: palette === WALL_PALETTES.forest
+				? '60,100,80'
+				: channels(mix(palette.bg[1], '#ffffff', 0.25)).join(',');
 		glow.addColorStop(0, `rgba(${tint},0.5)`);
 		glow.addColorStop(1, `rgba(${tint},0)`);
 		ctx.fillStyle = glow;
@@ -723,7 +741,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	titleGrad.addColorStop(0, '#fbe7b5');
 	titleGrad.addColorStop(0.6, '#d7a656');
 	titleGrad.addColorStop(1, '#b88437');
-	ctx.fillStyle = backgroundId === 'wine' ? titleGrad : palette.accent;
+	ctx.fillStyle = isWine ? titleGrad : palette.accent;
 	ctx.textAlign = 'center';
 	ctx.fillText(titleText, W / 2 + 2, 172);
 	ctx.textAlign = 'left';

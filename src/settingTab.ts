@@ -105,7 +105,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 	private shareSettings(): void {
 		new Setting(this.containerEl)
 			.setName('分享设置')
-			.setDesc('划线分享卡片与书墙图片共用署名；书墙图片的内容也可在书墙「导出图片」中调整。')
+			.setDesc('划线分享卡片与书墙图片共用署名；阅读时长、署名和标识的显示可在书墙「导出图片」中调整。')
 			.setHeading();
 		new Setting(this.containerEl)
 			.setName('分享署名')
@@ -129,30 +129,31 @@ export class WereadSettingsTab extends PluginSettingTab {
 				.addOption('linen', '素纸')
 				.setValue(get(settingsStore).quoteShareTemplate)
 				.onChange((value) => settingsStore.actions.setQuoteShareTemplate(value as QuoteShareTemplate)));
+		const share = get(settingsStore).readingWallShare;
 		new Setting(this.containerEl)
 			.setName('书墙图片背景')
-			.setDesc('「模板默认」使用各模板自己的配色。')
+			.setDesc('「模板默认」使用各模板自己的配色；「自定义」可分别设置背景色和文字色。')
 			.addDropdown((dropdown) => {
 				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
-				dropdown
-					.setValue(get(settingsStore).readingWallShare.background)
-					.onChange((value) => settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground }));
+				dropdown.setValue(share.background).onChange((value) => {
+					settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground });
+					// Show or hide the color pickers that belong to 自定义.
+					this.display();
+				});
 			});
-		const wallToggle = (
-			name: string,
-			desc: string,
-			key: 'showReadingTime' | 'showSignature' | 'showBrand'
-		): void => {
+		if (share.background === 'custom') {
 			new Setting(this.containerEl)
-				.setName(name)
-				.setDesc(desc)
-				.addToggle((toggle) => toggle
-					.setValue(get(settingsStore).readingWallShare[key])
-					.onChange((value) => settingsStore.actions.setReadingWallShare({ [key]: value })));
-		};
-		wallToggle('书墙图片显示阅读时长', '总时长、海报统计与年度十本的时长角标。', 'showReadingTime');
-		wallToggle('书墙图片显示署名', '在图片底部显示上方的分享署名。', 'showSignature');
-		wallToggle('书墙图片显示品牌标识', '在图片右下角显示 OBSIDIAN WEREAD。', 'showBrand');
+				.setName('自定义背景色')
+				.addColorPicker((picker) => picker
+					.setValue(share.customBackground)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ customBackground: value })));
+			new Setting(this.containerEl)
+				.setName('自定义文字色')
+				.setDesc('标题、书名、署名与强调色都使用这个颜色，次要文字自动变浅。')
+				.addColorPicker((picker) => picker
+					.setValue(share.customText)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ customText: value })));
+		}
 	}
 
 	private showMobileLogin() {
