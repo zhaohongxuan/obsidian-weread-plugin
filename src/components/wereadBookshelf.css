@@ -1130,3 +1130,36 @@
 .weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-mark {
 	display: none;
 }
+
+/* 平铺视图更紧凑：卡片不再自带内边距，靠网格间距分隔，封面更密。 */
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid {
+	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	gap: 14px 12px;
+	margin: 8px 0 24px;
+}
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-cover-grid {
+	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	gap: 14px 12px;
+	margin: 8px 0 24px;
+}
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid > button.weread-bookshelf-folder-card,
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card {
+	padding: 0;
+	border-radius: 8px;
+}
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid > button.weread-bookshelf-folder-card:hover,
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card:hover {
+	background: transparent;
+	transform: translateY(-2px);
+}
+@container (max-width: 480px) {
+	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid,
+	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-cover-grid {
+		grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+		gap: 10px 8px;
+	}
+	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid > button.weread-bookshelf-folder-card,
+	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card {
+		padding: 0;
+	}
+}
