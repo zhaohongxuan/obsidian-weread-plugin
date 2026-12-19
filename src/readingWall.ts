@@ -56,8 +56,6 @@ export function normalizeReadingWallShare(value: unknown): ReadingWallShareOptio
 	};
 }
 
-/** Calendar layout: `horizontal` = one row per month, `vertical` = one column per month. */
-export type ReadingWallOrientation = 'horizontal' | 'vertical';
 export const DEFAULT_READING_WALL_TEMPLATE: ReadingWallTemplate = 'calendar';
 export function resolveReadingWallTemplate(value: unknown): ReadingWallTemplate {
 	return READING_WALL_TEMPLATES.some((template) => template.id === value)

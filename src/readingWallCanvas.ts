@@ -12,7 +12,6 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
-	type ReadingWallOrientation,
 	type ReadingWallShareOptions,
 	type ReadingWallSummary,
 	type ReadingWallTemplate,
@@ -27,7 +26,6 @@ const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
 
 export interface ReadingWallCanvasInput {
 	template: ReadingWallTemplate;
-	orientation?: ReadingWallOrientation;
 	year: number;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
@@ -205,12 +203,6 @@ const optionsOf = (input: ReadingWallCanvasInput): ReadingWallShareOptions =>
 	input.options ?? DEFAULT_READING_WALL_SHARE;
 const paletteOf = (input: ReadingWallCanvasInput): WallPalette =>
 	resolveWallPalette(input.template, optionsOf(input));
-const calendarStats = (input: ReadingWallCanvasInput): string[] => [
-	`读完 ${input.summary.count} 本`,
-	...(optionsOf(input).showReadingTime
-		? [`阅读 ${formatTotalHours(input.summary.readingTime)} 小时`]
-		: [])
-];
 
 function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
 	const radius = Math.min(r, w / 2, h / 2);
@@ -362,23 +354,28 @@ function text(
 }
 
 // ---------- 月历墙 ----------
+/** Twelve month cards, three per row; each card row is as tall as its fullest month. */
 function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const outer = 48;
+	const outer = 40;
 	const pad = 44;
+	const gap = 20;
 	const cardW = WIDTH - outer * 2;
-	const labelW = 76;
-	const coverW = 96;
-	const coverH = 128;
-	const gap = 12;
-	const rowGap = 26;
-	const stripW = cardW - pad * 2 - labelW;
-	const perRow = Math.max(1, Math.floor((stripW + gap) / (coverW + gap)));
+	const colW = (cardW - pad * 2 - gap * 2) / 3;
+	const cellPad = 18;
+	const coverW = 82;
+	const coverH = 112;
+	const coverGap = 10;
+	const perRow = Math.max(1, Math.floor((colW - cellPad * 2 + coverGap) / (coverW + coverGap)));
 	const months = readingWallMonths(input.books);
-	const rowH = months.map((list) =>
-		list.length ? Math.ceil(list.length / perRow) * (coverH + gap) - gap : 30
+	const cellHeight = (list: ReadingWallBook[]): number => {
+		const rows = Math.ceil(list.length / perRow);
+		return cellPad * 2 + 40 + (rows ? rows * (coverH + coverGap) - coverGap : coverH);
+	};
+	const rowHeights = [0, 1, 2, 3].map((r) =>
+		Math.max(...[0, 1, 2].map((c) => cellHeight(months[r * 3 + c])))
 	);
-	const headH = 110;
-	const cardH = pad + headH + rowH.reduce((x, y) => x + y, 0) + rowGap * 11 + pad;
+	const headerH = 130;
+	const cardH = pad + headerH + rowHeights.reduce((a, b) => a + b, 0) + gap * 3 + pad;
 	const [canvas, ctx] = canvasFor(outer + cardH + 90);
 	const palette = paletteOf(input);
 	const { ink, muted, accent } = palette;
@@ -394,116 +391,43 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const left = outer + pad;
 	const right = outer + cardW - pad;
 	const top = outer + pad;
-	const yearW = text(ctx, String(input.year), left, top, 56, ink, { weight: 700 });
-	text(ctx, '年度书墙', left + yearW + 14, top + 24, 28, muted);
-	font(ctx, 22, 400);
-	const unitW = ctx.measureText('本').width;
-	text(ctx, '本', right, top + 22, 22, muted, { align: 'right' });
-	text(ctx, String(input.summary.count), right - unitW - 6, top + 6, 46, accent, {
-		weight: 700,
+	const yearW = text(ctx, String(input.year), left, top, 64, ink, { weight: 800 });
+	text(ctx, '年度书墙', left + yearW + 16, top + 30, 28, muted);
+	const unit = optionsOf(input).showReadingTime
+		? `本读完 · ${formatTotalHours(input.summary.readingTime)} 小时`
+		: '本读完';
+	const unitW = text(ctx, unit, right, top + 30, 22, muted, { align: 'right' });
+	text(ctx, String(input.summary.count), right - unitW - 8, top + 8, 48, accent, {
+		weight: 800,
 		align: 'right'
 	});
-	let y = top + headH;
-	months.forEach((list, month) => {
-		text(ctx, MONTH_LABELS[month], left, y + 2, 24, ink, { weight: 700 });
-		if (list.length) text(ctx, String(list.length), left, y + 36, 19, muted);
-		else text(ctx, `${MONTH_LABELS[month]} · 无`, left + labelW, y + 4, 20, palette.faint);
-		list.forEach((book, i) => {
-			const cx = left + labelW + (i % perRow) * (coverW + gap);
-			const cy = y + Math.floor(i / perRow) * (coverH + gap);
-			drawCover(ctx, book, input.covers, cx, cy, coverW, coverH, 6);
-		});
-		y += rowH[month] + rowGap;
-	});
+	let y = top + headerH;
+	for (let r = 0; r < 4; r++) {
+		for (let c = 0; c < 3; c++) {
+			const month = r * 3 + c;
+			const list = months[month];
+			const x = left + c * (colW + gap);
+			roundRect(ctx, x, y, colW, rowHeights[r], 16);
+			ctx.fillStyle = palette.cell;
+			ctx.fill();
+			text(ctx, MONTH_LABELS[month], x + cellPad, y + cellPad, 24, list.length ? ink : muted, {
+				weight: 700
+			});
+			text(ctx, list.length ? `${list.length} 本` : '无', x + colW - cellPad, y + cellPad + 4, 18, list.length ? muted : palette.faint, { align: 'right' });
+			list.forEach((book, i) => {
+				const cx = x + cellPad + (i % perRow) * (coverW + coverGap);
+				const cy = y + cellPad + 40 + Math.floor(i / perRow) * (coverH + coverGap);
+				drawCover(ctx, book, input.covers, cx, cy, coverW, coverH, 5);
+			});
+		}
+		y += rowHeights[r] + gap;
+	}
 	drawFooter(ctx, input, palette, {
 		left: outer + 4,
 		right: WIDTH - outer,
 		y: canvas.height - 62,
 		size: 18,
-		stats: calendarStats(input)
-	});
-	return canvas;
-}
-
-/** One column per month; columns grow downward and the card ends at the tallest month. */
-function renderCalendarVertical(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const W = TOP10_WIDTH;
-	const outer = 48;
-	const pad = 44;
-	const cardW = W - outer * 2;
-	const gap = 14;
-	const coverGap = 12;
-	const colW = (cardW - pad * 2 - gap * 11) / 12;
-	const coverH = Math.round(colW * (4 / 3));
-	const months = readingWallMonths(input.books);
-	const tallest = Math.max(1, ...months.map((list) => list.length));
-	const headH = 110;
-	const labelH = 70;
-	const columnH = labelH + tallest * (coverH + coverGap) - coverGap;
-	const cardH = pad + headH + columnH + pad;
-	const [canvas, ctx] = canvasFor(outer + cardH + 90, W);
-	const palette = paletteOf(input);
-	const { ink, muted, accent } = palette;
-	paintBackground(ctx, palette, W, canvas.height);
-	ctx.save();
-	ctx.shadowColor = palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.08)';
-	ctx.shadowBlur = 30;
-	ctx.shadowOffsetY = 8;
-	roundRect(ctx, outer, outer, cardW, cardH, 24);
-	ctx.fillStyle = palette.card;
-	ctx.fill();
-	ctx.restore();
-	const left = outer + pad;
-	const right = outer + cardW - pad;
-	const top = outer + pad;
-	const yearW = text(ctx, String(input.year), left, top, 56, ink, { weight: 700 });
-	text(ctx, '年度书墙', left + yearW + 14, top + 24, 28, muted);
-	font(ctx, 22, 400);
-	const unitW = ctx.measureText('本').width;
-	text(ctx, '本', right, top + 22, 22, muted, { align: 'right' });
-	text(ctx, String(input.summary.count), right - unitW - 6, top + 6, 46, accent, {
-		weight: 700,
-		align: 'right'
-	});
-	const y0 = top + headH;
-	months.forEach((list, month) => {
-		const x = left + month * (colW + gap);
-		roundRect(ctx, x - 4, y0 - 6, colW + 8, columnH + 14, 12);
-		ctx.fillStyle = palette.cell;
-		ctx.fill();
-		const cx = x + colW / 2;
-		text(ctx, MONTH_LABELS[month], cx, y0 + 6, 24, list.length ? ink : muted, {
-			weight: 700,
-			align: 'center'
-		});
-		text(
-			ctx,
-			list.length ? `${list.length} 本` : '无',
-			cx,
-			y0 + 38,
-			17,
-			list.length ? muted : palette.faint,
-			{ align: 'center' }
-		);
-		list.forEach((book, i) => {
-			drawCover(
-				ctx,
-				book,
-				input.covers,
-				x,
-				y0 + labelH + i * (coverH + coverGap),
-				colW,
-				coverH,
-				6
-			);
-		});
-	});
-	drawFooter(ctx, input, palette, {
-		left: outer + 4,
-		right: W - outer,
-		y: canvas.height - 62,
-		size: 18,
-		stats: calendarStats(input)
+		stats: ['按读完时间排列']
 	});
 	return canvas;
 }
@@ -808,5 +732,5 @@ export function renderReadingWallCanvas(input: ReadingWallCanvasInput): HTMLCanv
 	if (!input.books.length) throw new Error('这一年还没有可展示的书');
 	if (input.template === 'poster') return renderPoster(input);
 	if (input.template === 'top10') return renderTop10(input);
-	return input.orientation === 'vertical' ? renderCalendarVertical(input) : renderCalendar(input);
+	return renderCalendar(input);
 }
