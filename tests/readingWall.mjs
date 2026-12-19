@@ -194,7 +194,8 @@ async function setup(t, width) {
 		const titles = ${JSON.stringify(TITLES)}, cats = ${JSON.stringify(CATEGORIES)};
 		const books = titles.map((title, i) => ({ bookId: 'b' + i, title, author: '作者' + i, category: cats[i % cats.length],
 			isArticle: false, remoteExists: true, finished: i % 7 !== 3, lastReadTime: sec(i % 11, 20),
-			progress: { state: 'idle' } }));
+			// Odd books have local notes: a 'loaded' fallback with date text but no finish timestamp.
+			progress: i % 2 ? { state: 'loaded', readingDateText: '2026-01-01', finishedDateText: '2026-02-02' } : { state: 'idle' } }));
 		books.push({ bookId: 'old', title: '旧书', author: '旧作者', isArticle: false, remoteExists: true, finished: true,
 			lastReadTime: new Date(2024, 4, 1).getTime() / 1000, progress: { state: 'idle' } });
 		const progress = new Map();
@@ -203,6 +204,7 @@ async function setup(t, width) {
 			calls: [],
 			async getCollection(source) { this.calls.push(source); return { books: books.map((b) => ({ ...b })), folders: [], albums: [] }; },
 			getProgress(id, fallback) { return progress.get(id) ?? fallback ?? { state: 'idle' }; },
+			// Mirrors the service: local fallbacks are never cached, so they are reloaded remotely.
 			clearProgressCache(id) { progress.delete(id); },
 			async loadProgressForBooks(ids, onUpdate) { this.loaded = ids.length; for (const id of ids) { const i = id === 'old' ? 3 : Number(id.slice(1));
 				const p = { state: 'loaded', finishedDate: i % 7 === 3 ? 0 : sec(i % 11, 10), readingTime: (30 - i) * 3600 + i * 60 };

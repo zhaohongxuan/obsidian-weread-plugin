@@ -186,10 +186,11 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.years = readingWallYears(this.books);
 		if (!this.years.includes(this.year)) this.year = this.years[0];
 		for (const book of this.books) book.progress = this.bookshelf.getProgress(book.bookId, book.progress);
-		const ids = readingWallCandidates(this.books, this.year).filter((id) => {
-			const state = this.books.find((book) => book.bookId === id)?.progress.state;
-			return state !== 'loaded';
-		});
+		// Local note fallbacks are 'loaded' but carry no finish timestamp; only a remote
+		// progress entry in the service cache counts as known.
+		const ids = readingWallCandidates(this.books, this.year).filter(
+			(id) => this.bookshelf.getProgress(id).state !== 'loaded'
+		);
 		this.loading = ids.length > 0;
 		this.progress = { done: 0, total: ids.length };
 		this.render();

@@ -71,7 +71,7 @@ export function readingWallYears(books: ReadingWallSource[], now = new Date()): 
 		if (!eligible(book) || book.finished === false) continue;
 		const finish = finishOf(book);
 		if (finish) years.add(yearOf(finish));
-		else if (book.progress.state !== 'loaded') {
+		else if (book.progress.finishedDate === undefined) {
 			const last = positive(book.lastReadTime);
 			if (last) years.add(yearOf(last));
 		}
