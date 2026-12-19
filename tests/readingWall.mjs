@@ -275,6 +275,8 @@ for (const width of [1100, 420]) {
 			assert.equal(g.fringe, 0, `${template} image covers have no background fringe`);
 			assert.equal(g.logo, 0, 'no 读 logo');
 			if (template === 'top10') assert.equal(g.covers, 10);
+			if (template === 'top10')
+				assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-top10-byline')?.textContent`), '小读者', 'top10 shows the signature under its title');
 			if (template === 'poster') {
 				const clash = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((rank) => {
 					const title = rank.parentElement.querySelector('.weread-wall-cover-title'); if (!title) return false;
@@ -315,7 +317,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 		const result = {};
 		for (const template of ['calendar', 'poster', 'top10']) {
 			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026);
-			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books) });
+			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books), signature: '小读者' });
 			const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
 			let ink = 0; for (let i = 0; i < data.length; i += 4 * 97) if (data[i] !== data[0] || data[i + 1] !== data[1]) ink++;
 			result[template] = { width: canvas.width, height: canvas.height, ink, url: ${shots ? 'canvas.toDataURL()' : "''"} };
@@ -380,6 +382,7 @@ test('share settings change exported image contents and persist', { skip: !chrom
 			out[template] = {
 				signature: all.texts.includes('小读者'), brand: all.texts.includes('OBSIDIAN WEREAD'),
 				hours: all.texts.some((t) => /小时|\\dh$/.test(t)),
+				signatureCount: all.texts.filter((t) => t === '小读者').length,
 				bareSignature: bare.texts.includes('小读者'), bareBrand: bare.texts.includes('OBSIDIAN WEREAD'),
 				bareHours: bare.texts.some((t) => /小时|^\\d+(\\.\\d)?h$|^\\d+分$/.test(t)),
 				defaultPixel: all.pixel, paperPixel: draw(template, { background: 'custom', customBackground: '#efe7d8', customText: '#123456' }).pixel
@@ -389,6 +392,7 @@ test('share settings change exported image contents and persist', { skip: !chrom
 	})()`);
 	for (const [template, r] of Object.entries(result)) {
 		assert.equal(r.signature, true, `${template} shows signature`);
+		assert.equal(r.signatureCount, 1, `${template} draws the signature exactly once`);
 		assert.equal(r.brand, true, `${template} shows brand`);
 		assert.equal(r.hours, true, `${template} shows reading time`);
 		assert.equal(r.bareSignature, false, `${template} hides signature`);

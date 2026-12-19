@@ -371,6 +371,25 @@
 	font-size: 18px;
 	letter-spacing: 10px;
 }
+.weread-wall-top10-byline {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	margin-top: 10px;
+	color: var(--wall-cream);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 16px;
+	letter-spacing: 1px;
+}
+.weread-wall-top10-byline::before,
+.weread-wall-top10-byline::after {
+	content: '';
+	width: 30px;
+	height: 1px;
+	background: var(--wall-gold);
+	opacity: 0.6;
+}
 .weread-wall-top10 h2 {
 	margin: 6px 0 0;
 	background: linear-gradient(#fbe7b5, #d7a656 60%, #b88437);

@@ -672,6 +672,20 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	spacing(ctx, '0px');
 	drawLaurel(ctx, W / 2 - tw / 2 - 150, 88, 1.6, false, palette.accent);
 	drawLaurel(ctx, W / 2 + tw / 2 + 150, 88, 1.6, true, palette.accent);
+	// The signature sits under the title like an award byline, flanked by short rules.
+	const signature = optionsOf(input).showSignature ? (input.signature ?? '').trim() : '';
+	if (signature) {
+		const bylineY = 290;
+		font(ctx, 26, 500, true);
+		const shown = ellipsize(ctx, signature, 520);
+		const sw = ctx.measureText(shown).width;
+		ctx.fillStyle = palette.accent;
+		ctx.globalAlpha = 0.6;
+		ctx.fillRect(W / 2 - sw / 2 - 72, bylineY + 15, 48, 1.5);
+		ctx.fillRect(W / 2 + sw / 2 + 24, bylineY + 15, 48, 1.5);
+		ctx.globalAlpha = 1;
+		text(ctx, shown, W / 2, bylineY, 26, palette.ink, { serif: true, weight: 500, align: 'center' });
+	}
 	const cream = palette.ink;
 	const muted = palette.muted;
 	const meta = (book: ReadingWallBook): string =>
@@ -714,7 +728,8 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const footY = canvas.height - 92;
 	ctx.fillStyle = palette.rule;
 	ctx.fillRect(pad, footY, W - pad * 2, 1);
-	drawFooter(ctx, input, palette, {
+	// The byline already shows the signature; keep the footer to stats and brand.
+	drawFooter(ctx, { ...input, signature: '' }, palette, {
 		left: pad,
 		right: W - pad,
 		y: footY + 28,

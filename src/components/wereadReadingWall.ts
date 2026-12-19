@@ -389,6 +389,8 @@ export class WereadReadingWallPanel extends WereadPanel {
 		const words = title.createDiv({ cls: 'weread-wall-top10-words' });
 		words.createDiv({ cls: 'weread-wall-top10-kicker', text: `微信读书 ${this.year}` });
 		words.createEl('h2', { text: `我的${topTitle(ranked.length)}` });
+		const signature = this.signature();
+		if (signature) words.createDiv({ cls: 'weread-wall-top10-byline', text: signature });
 		title.append(laurel(true));
 		const body = sheet.createDiv({ cls: 'weread-wall-top10-body' });
 		const meta = (book: ReadingWallBook): string =>
@@ -417,6 +419,13 @@ export class WereadReadingWallPanel extends WereadPanel {
 		const foot = sheet.createDiv({ cls: 'weread-wall-top10-foot' });
 		foot.createSpan({ text: `共读完 ${summary.count} 本 · 按阅读时长排序` });
 		foot.createSpan({ text: READING_WALL_BRAND });
+	}
+
+	/** Signature shown on the panel and exports; follows the share setting. */
+	private signature(): string {
+		const settings = get(settingsStore);
+		if (!normalizeReadingWallShare(settings.readingWallShare).showSignature) return '';
+		return settings.quoteShareUsername?.trim() || settings.user?.trim() || '';
 	}
 
 	private openExport(): void {
