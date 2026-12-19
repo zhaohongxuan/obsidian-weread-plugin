@@ -132,7 +132,7 @@ test('ranking, summary and labels', () => {
 
 const obsidianMock = `
 export class Component { constructor(){this.children=new Set();} addChild(c){this.children.add(c);return c;} removeChild(c){this.children.delete(c);c.onunload?.();return c;} onunload(){} }
-export class Modal { constructor(app){this.app=app;this.modalEl=document.createElement('div');this.contentEl=document.createElement('div');this.modalEl.append(this.contentEl);}
+export class Modal { constructor(app){this.app=app;this.modalEl=document.createElement('div');this.modalEl.className='modal';this.contentEl=document.createElement('div');this.modalEl.append(this.contentEl);}
   open(){document.body.append(this.modalEl);window.wallModal=this;this.onOpen();} close(){this.onClose();this.modalEl.remove();} }
 export class Notice { constructor(text){window.wallNotices.push(text);} }
 export const requestUrl = async () => { throw new Error('offline'); };
@@ -648,6 +648,16 @@ test('share settings change exported image contents and persist', { skip: !chrom
 		if ((img && buttons.every((b) => !b.disabled)) || Date.now() - start > 8000) resolve(img?.src ?? ''); else setTimeout(tick, 30); }; tick(); })`);
 	const first = await ready();
 	assert(first.startsWith('blob:'));
+	// Mirror Obsidian's default modal cap so the override is what makes it large.
+	const size = await browser.evaluate(`(() => {
+		const style = document.createElement('style'); style.textContent = '.modal{width:var(--dialog-width,600px);max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}'; document.head.prepend(style);
+		const m = document.querySelector('.modal.weread-wall-export-shell').getBoundingClientRect();
+		const p = document.querySelector('.weread-wall-export-preview').getBoundingClientRect();
+		return { w: m.width / innerWidth, h: m.height / innerHeight, preview: p.height / m.height };
+	})()`);
+	assert(size.w > 0.9, `modal uses most of the window width (${size.w.toFixed(2)})`);
+	assert(size.h > 0.85, `modal uses most of the window height (${size.h.toFixed(2)})`);
+	assert(size.preview > 0.7, `preview fills the modal height (${size.preview.toFixed(2)})`);
 	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showReadingTime"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
 	const second = await ready();
 	assert.notEqual(second, first, 'toggle re-renders the preview');

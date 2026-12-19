@@ -649,17 +649,29 @@
 }
 
 /* ---------- export modal ---------- */
-.weread-wall-export-shell {
-	width: min(1040px, 96vw);
+/* Near full-window so the preview is readable; Obsidian's default modal cap is lifted. */
+.modal.weread-wall-export-shell {
+	width: min(1400px, 94vw);
+	max-width: 94vw;
+	height: min(960px, 90vh);
+	max-height: 90vh;
+}
+.weread-wall-export-modal {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
 }
 .weread-wall-export-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 260px;
-	gap: 20px;
-	align-items: start;
+	flex: 1 1 auto;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 24px;
+	align-items: stretch;
+	min-height: 0;
 }
 .weread-wall-export-preview {
-	max-height: 70vh;
+	min-height: 0;
 	overflow: auto;
 	border-radius: 10px;
 	background: var(--background-secondary);
@@ -674,6 +686,8 @@
 	flex-direction: column;
 	gap: 12px;
 	min-width: 0;
+	min-height: 0;
+	overflow: auto;
 }
 .weread-wall-share-settings {
 	display: flex;
@@ -784,10 +798,13 @@
 	height: 16px;
 }
 @media (max-width: 720px) {
+	.modal.weread-wall-export-shell {
+		height: auto;
+	}
 	.weread-wall-export-layout {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.weread-wall-export-preview {
-		max-height: 50vh;
+		max-height: 55vh;
 	}
 }
