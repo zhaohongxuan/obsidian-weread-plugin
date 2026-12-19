@@ -102,7 +102,7 @@ test('candidates and years follow possible finish times', () => {
 	);
 });
 
-test('ranking, summary, poster packing and labels', () => {
+test('ranking, summary and labels', () => {
 	const books = Array.from({ length: 14 }, (_, i) =>
 		book(String(i), {
 			category: i % 3 ? '历史' : '文学',
@@ -118,21 +118,6 @@ test('ranking, summary, poster packing and labels', () => {
 	assert.equal(summary.count, 14);
 	assert.equal(summary.readingTime, 105 * 3600);
 	assert.equal(summary.topCategory, '历史');
-	for (let n = 1; n <= 80; n++) {
-		const columns = wall.posterColumns(n);
-		assert(columns >= 1 && columns <= 6);
-		const empty = Math.ceil(n / columns) * columns - n;
-		for (let c = 3; c <= 6 && n > 3; c++)
-			assert(empty <= Math.ceil(n / c) * c - n, `${n} books: ${columns} columns leave the fewest gaps`);
-	}
-	assert.equal(wall.posterColumns(19), 5);
-	assert.equal(wall.posterColumns(20), 5);
-	assert.equal(wall.posterColumns(12), 4);
-	const layout = wall.posterGrid(list);
-	assert.equal(layout.columns, 5);
-	assert.deepEqual(layout.rows.map((row) => row.length), [5, 5, 4]);
-	assert.deepEqual(layout.rows[0].slice(0, 3).map((b) => b.bookId), ['13', '12', '11'], 'longest reads lead');
-	assert.equal(wall.posterGrid(list, 5).hidden, 9);
 	assert.equal(wall.topTitle(10), '年度十本');
 	assert.equal(wall.topTitle(3), '年度三本');
 	assert.equal(wall.formatReadingHours(0), '—');
@@ -254,23 +239,11 @@ const geometry = `(() => {
 	const overflow = host.scrollWidth - host.clientWidth;
 	const tiny = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.width < 30 || r.height < 40; }).length;
 	const outside = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.right > host.getBoundingClientRect().right + 1 || r.left < -1; }).length;
-	// Poster covers are all the same size, full rows span the wall, short last rows are centered.
-	let badges = 0;
-	const rows = [...host.querySelectorAll('.weread-wall-poster-row')];
-	const all = rows.flatMap((row) => [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect()));
-	if (all.length) {
-		const box = rows[0].getBoundingClientRect();
-		for (const r of all) if (Math.abs(r.width - all[0].width) > 0.5 || Math.abs(r.height / r.width - 1.45) > 0.02) badges++;
-		for (const row of rows) {
-			const covers = [...row.querySelectorAll('.weread-wall-cover')].map((c) => c.getBoundingClientRect());
-			const left = covers[0].left - box.left, right = box.right - covers.at(-1).right;
-			if (Math.abs(left - right) > 1) badges++;
-		}
-	}
 	// Image covers must not paint a light background behind antialiased rounded corners.
 	const fringe = covers.filter((c) => c.classList.contains('has-image') && getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length;
 	const logo = host.querySelectorAll('.weread-wall-top10-logo').length;
-	return { covers: covers.length, overflow, tiny, outside, badges, fringe, logo };
+	const poster = host.querySelectorAll('.weread-wall-poster').length;
+	return { covers: covers.length, overflow, tiny, outside, fringe, logo, poster };
 })()`;
 
 for (const width of [1100, 420]) {
@@ -291,28 +264,20 @@ for (const width of [1100, 420]) {
 		assert.equal(state.months, 12);
 		assert.equal(state.year, '2026');
 		assert.equal(Number(state.finished), TITLES.filter((_, i) => i % 7 !== 3).length);
-		for (const template of ['calendar', 'poster', 'top10']) {
+		assert.deepEqual(await browser.evaluate(`[...document.querySelectorAll('[data-template]')].map((b) => b.dataset.template)`), ['calendar', 'top10'], 'poster template is gone');
+		for (const template of ['calendar', 'top10']) {
 			await browser.evaluate(`document.querySelector('[data-template="${template}"]').click()`);
 			const g = await browser.evaluate(geometry);
 			assert(g.covers > 0, `${template} renders covers`);
 			assert(g.overflow <= 1, `${template} has no horizontal overflow (${g.overflow})`);
 			assert.equal(g.tiny, 0, `${template} covers stay readable`);
 			assert.equal(g.outside, 0, `${template} covers stay inside the pane`);
-			assert.equal(g.badges, 0, `${template} poster covers are equal and rows are centered`);
+			assert.equal(g.poster, 0, 'no poster markup');
 			assert.equal(g.fringe, 0, `${template} image covers have no background fringe`);
 			assert.equal(g.logo, 0, 'no 读 logo');
 			if (template === 'top10') assert.equal(g.covers, 10);
 			if (template === 'top10')
 				assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-top10-byline')?.textContent`), '小读者', 'top10 shows the signature under its title');
-			if (template === 'poster') {
-				const clash = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((rank) => {
-					const title = rank.parentElement.querySelector('.weread-wall-cover-title'); if (!title) return false;
-					const a = rank.getBoundingClientRect(), b = title.getBoundingClientRect();
-					return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).length`);
-				assert.equal(clash, 0, 'TOP badges never cover fallback titles');
-				const ranks = await browser.evaluate(`[...document.querySelectorAll('.weread-wall-poster .weread-wall-rank')].filter((r) => r.getBoundingClientRect().width > 20).map((r) => r.textContent)`);
-				assert.deepEqual(ranks, ['TOP 1', 'TOP 2', 'TOP 3'], 'poster TOP badges are visible');
-			}
 			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
 		}
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
@@ -358,7 +323,7 @@ for (const width of [1100, 420]) {
 	});
 }
 
-test('all years: selector, year shelves, poster and top10 cover every finished book', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+test('all years: selector, year shelves and top10 cover every finished book', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
 	const browser = await setup(t, 1100);
 	const shots = process.env.READING_WALL_SCREENSHOTS;
 	const finished2026 = TITLES.filter((_, i) => i % 7 !== 3).length;
@@ -379,11 +344,8 @@ test('all years: selector, year shelves, poster and top10 cover every finished b
 	assert.deepEqual(calendar.sections, [['2022年', 1], ['2023年', 0], ['2024年', 0], ['2025年', 2], ['2026年', finished2026]], 'one shelf per year, gap years kept');
 	assert.equal(calendar.lefts, 1, 'year shelves are full width');
 	const g = await browser.evaluate(geometry);
-	assert(g.overflow <= 1 && g.tiny === 0 && g.outside === 0 && g.badges === 0, JSON.stringify(g));
+	assert(g.overflow <= 1 && g.tiny === 0 && g.outside === 0, JSON.stringify(g));
 	if (process.env.READING_WALL_SCREENSHOTS) await browser.screenshot(path.join(process.env.READING_WALL_SCREENSHOTS, 'wall-calendar-all.png'));
-	await browser.evaluate(`document.querySelector('[data-template="poster"]').click()`);
-	assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-poster .weread-wall-cover').length`), finished2026 + 3);
-	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-poster-head h2').firstChild.textContent`), '2022–2026');
 	await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
 	const top = await browser.evaluate(`({ title: document.querySelector('.weread-wall-top10 h2').textContent,
 		meta: document.querySelector('.weread-wall-top10-first p').textContent })`);
@@ -393,7 +355,7 @@ test('all years: selector, year shelves, poster and top10 cover every finished b
 		const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
 		const books = WallFixture.wall.readingWallBooks(source, 'all');
 		const out = {};
-		for (const template of ['calendar', 'poster', 'top10']) {
+		for (const template of ['calendar', 'top10']) {
 			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 'all', books, summary: WallFixture.wall.readingWallSummary(books), signature: '小读者' });
 			out[template] = { w: canvas.width, h: canvas.height, url: ${shots ? 'canvas.toDataURL()' : "''"} };
 		}
@@ -423,7 +385,7 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 	const shots = process.env.READING_WALL_SCREENSHOTS;
 	const sizes = await browser.evaluate(`(async () => {
 		const result = {};
-		for (const template of ['calendar', 'poster', 'top10']) {
+		for (const template of ['calendar', 'top10']) {
 			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026);
 			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, books, summary: WallFixture.wall.readingWallSummary(books), signature: '小读者' });
 			const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
@@ -484,7 +446,7 @@ test('share settings change exported image contents and persist', { skip: !chrom
 			} finally { proto.fillText = original; }
 		};
 		const out = {};
-		for (const template of ['calendar', 'poster', 'top10']) {
+		for (const template of ['calendar', 'top10']) {
 			const all = draw(template, {});
 			const bare = draw(template, { showReadingTime: false, showSignature: false, showBrand: false });
 			out[template] = {

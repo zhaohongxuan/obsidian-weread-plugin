@@ -12,7 +12,6 @@ import {
 	formatBadgeHours,
 	formatReadingHours,
 	formatTotalHours,
-	posterGrid,
 	rankReadingWall,
 	readingWallBooks,
 	readingWallCandidates,
@@ -289,8 +288,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			state.createEl('small', { text: '书墙只收录有读完时间的书' });
 			return;
 		}
-		if (this.template === 'poster') this.renderPoster(books, summary);
-		else if (this.template === 'top10') this.renderTop10(books, summary);
+		if (this.template === 'top10') this.renderTop10(books, summary);
 		else this.renderCalendar(books, summary);
 	}
 
@@ -365,42 +363,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 			const strip = cell.createDiv({ cls: 'weread-wall-month-covers' });
 			for (const book of section.books) this.cover(strip, book);
 		});
-	}
-
-	private renderPoster(books: ReadingWallBook[], summary: ReadingWallSummary): void {
-		const poster = this.bodyEl.createDiv({ cls: 'weread-wall-poster' });
-		const head = poster.createDiv({ cls: 'weread-wall-poster-head' });
-		const title = head.createEl('h2');
-		title.setText(readingWallYearLabel(this.year, books));
-		if (this.year === ALL_YEARS) title.addClass('is-range');
-		title.createEl('small', {
-			text: this.year === ALL_YEARS ? 'MY READING YEARS' : 'MY READING YEAR'
-		});
-		const kpis = head.createDiv({ cls: 'weread-wall-poster-kpis' });
-		const kpi = (value: string, label: string): void => {
-			const item = kpis.createDiv({ cls: 'weread-wall-kpi' });
-			item.createEl('b', { text: value });
-			item.createSpan({ text: label });
-		};
-		kpi(String(summary.count), '本读完');
-		kpi(formatTotalHours(summary.readingTime), '小时');
-		if (summary.topCategory) kpi(summary.topCategory, '最常读');
-		const layout = posterGrid(books);
-		const wall = poster.createDiv({ cls: 'weread-wall-poster-rows' });
-		wall.style.setProperty('--wall-columns', String(layout.columns));
-		let rank = 0;
-		for (const row of layout.rows) {
-			const line = wall.createDiv({ cls: 'weread-wall-poster-row' });
-			for (const book of row) {
-				rank += 1;
-				const button = this.cover(line, book, 'is-poster');
-				if (rank <= 3 && book.readingTime > 0)
-					button.createSpan({ cls: 'weread-wall-rank', text: `TOP ${rank}` });
-			}
-		}
-		const foot = poster.createDiv({ cls: 'weread-wall-poster-foot' });
-		foot.createSpan({ text: layout.hidden ? `另有 ${layout.hidden} 本未展示` : '' });
-		foot.createSpan({ text: READING_WALL_BRAND });
 	}
 
 	private renderTop10(books: ReadingWallBook[], summary: ReadingWallSummary): void {

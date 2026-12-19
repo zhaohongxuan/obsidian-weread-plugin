@@ -2,10 +2,7 @@
 import {
 	fallbackColors,
 	formatBadgeHours,
-	formatReadingHours,
 	formatTotalHours,
-	POSTER_COVER_RATIO,
-	posterGrid,
 	rankReadingWall,
 	readingWallSections,
 	readingWallYearLabel,
@@ -53,7 +50,7 @@ export interface WallPalette {
 	dark: boolean;
 }
 
-export type WallPaletteId = 'light' | 'ink' | 'forest' | 'wine';
+export type WallPaletteId = 'light' | 'forest' | 'wine';
 export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 	light: {
 		bg: ['#f3f1ec', '#f3f1ec'],
@@ -66,18 +63,6 @@ export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 		accentInk: '#ffffff',
 		rule: 'rgba(0,0,0,0.08)',
 		dark: false
-	},
-	ink: {
-		bg: ['#151515', '#151515'],
-		card: '#1f1f1f',
-		cell: '#272727',
-		ink: '#f4efe6',
-		muted: '#9d968a',
-		faint: '#5f5a52',
-		accent: '#f2c879',
-		accentInk: '#151515',
-		rule: '#2c2c2c',
-		dark: true
 	},
 	forest: {
 		bg: ['#16221d', '#22332b'],
@@ -106,7 +91,6 @@ export const WALL_PALETTES: Record<WallPaletteId, WallPalette> = {
 };
 const TEMPLATE_BACKGROUND: Record<ReadingWallTemplate, WallPaletteId> = {
 	calendar: 'light',
-	poster: 'ink',
 	top10: 'wine'
 };
 
@@ -614,91 +598,6 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	return canvas;
 }
 
-// ---------- 海报 ----------
-function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
-	const pad = 60;
-	const gap = 14;
-	const layout = posterGrid(input.books);
-	const mapW = WIDTH - pad * 2;
-	// Every cover has the same size; the last row is centered.
-	const coverW = (mapW - gap * (layout.columns - 1)) / layout.columns;
-	const coverH = coverW * POSTER_COVER_RATIO;
-	const mapH = layout.rows.length * (coverH + gap) - (layout.rows.length ? gap : 0);
-	const headerH = 230;
-	const footerH = 120;
-	const [canvas, ctx] = canvasFor(pad + headerH + mapH + footerH);
-	const palette = paletteOf(input);
-	paintBackground(ctx, palette, WIDTH, canvas.height);
-	const cream = palette.ink;
-	const gold = palette.accent;
-	const muted = palette.muted;
-	const all = input.year === ALL_YEARS;
-	// A year range ("2019–2026") is wider than one year; shrink it so it never meets the stats.
-	const yearText = readingWallYearLabel(input.year, input.books);
-	const yearSize = all ? 88 : 136;
-	text(ctx, yearText, pad - 4, pad - 10 + (136 - yearSize) * 0.8, yearSize, cream, {
-		weight: 900
-	});
-	spacing(ctx, '6px');
-	text(ctx, all ? 'MY READING YEARS' : 'MY READING YEAR', pad, pad + 150, 20, muted);
-	spacing(ctx, '0px');
-	const kpis: [string, string][] = [[String(input.summary.count), '本读完']];
-	if (optionsOf(input).showReadingTime)
-		kpis.push([formatTotalHours(input.summary.readingTime), '小时']);
-	if (input.summary.topCategory) kpis.push([input.summary.topCategory, '最常读']);
-	let right = WIDTH - pad;
-	for (const [value, label] of [...kpis].reverse()) {
-		font(ctx, 46, 800);
-		const width = Math.max(ctx.measureText(value).width, 60);
-		text(ctx, value, right, pad + 70, 46, gold, { weight: 800, align: 'right' });
-		text(ctx, label, right, pad + 128, 18, muted, { align: 'right' });
-		right -= width + 44;
-	}
-	let y = pad + headerH;
-	let rank = 0;
-	layout.rows.forEach((row) => {
-		const w = coverW;
-		const h = coverH;
-		const offset = ((layout.columns - row.length) * (coverW + gap)) / 2;
-		row.forEach((book, i) => {
-			rank += 1;
-			const x = pad + offset + i * (w + gap);
-			// Fallback titles start below the TOP badge so the two never overlap.
-			drawCover(ctx, book, input.covers, x, y, w, h, 8, 0.2);
-			if (rank <= 3 && book.readingTime > 0) {
-				const label = `TOP ${rank}`;
-				const size = Math.max(16, Math.round(w / 14));
-				font(ctx, size, 800);
-				const lw = ctx.measureText(label).width + size * 1.2;
-				roundRect(ctx, x + 12, y + 12, lw, size * 1.7, size * 0.85);
-				ctx.fillStyle = gold;
-				ctx.fill();
-				text(
-					ctx,
-					label,
-					x + 12 + size * 0.6,
-					y + 12 + size * 0.35,
-					size,
-					palette.accentInk,
-					{ weight: 800 }
-				);
-			}
-		});
-		y += h + gap;
-	});
-	const footY = canvas.height - footerH + 36;
-	ctx.fillStyle = palette.rule;
-	ctx.fillRect(pad, footY, WIDTH - pad * 2, 1);
-	drawFooter(ctx, input, palette, {
-		left: pad,
-		right: WIDTH - pad,
-		y: footY + 28,
-		size: 18,
-		stats: layout.hidden ? [`另有 ${layout.hidden} 本未展示`] : []
-	});
-	return canvas;
-}
-
 // ---------- 年度十本 ----------
 /** Leaf positions in a 60x120 box; shared by the panel SVG and the PNG. */
 export const LAUREL_LEAVES = Array.from({ length: 8 }, (_, i) => {
@@ -947,7 +846,6 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 
 export function renderReadingWallCanvas(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	if (!input.books.length) throw new Error('这一年还没有可展示的书');
-	if (input.template === 'poster') return renderPoster(input);
 	if (input.template === 'top10') return renderTop10(input);
 	return renderCalendar(input);
 }

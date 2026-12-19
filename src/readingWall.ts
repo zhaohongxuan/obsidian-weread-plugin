@@ -3,7 +3,6 @@ import type { BookshelfProgress } from './models';
 
 export const READING_WALL_TEMPLATES = [
 	{ id: 'calendar', name: '月历墙', description: '按月份排列这一年的书' },
-	{ id: 'poster', name: '海报', description: '深色拼贴，阅读最久的三本放大' },
 	{ id: 'top10', name: '年度十本', description: '阅读时长最长的十本书' }
 ] as const;
 export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];
@@ -236,44 +235,6 @@ export function rankReadingWall(books: ReadingWallBook[], limit = 10): ReadingWa
 	return [...books]
 		.sort((a, b) => b.readingTime - a.readingTime || a.time - b.time)
 		.slice(0, limit);
-}
-
-/** Enough for several years of reading while staying far below the canvas size limit. */
-export const POSTER_MAX_BOOKS = 240;
-/** Cover height / width; WeRead covers are close to this, so `object-fit` barely crops. */
-export const POSTER_COVER_RATIO = 1.45;
-
-/**
- * Column count for an equal-size cover grid: as few empty slots in the last row as
- * possible, then the column count closest to a size-appropriate target.
- */
-export function posterColumns(count: number): number {
-	if (count <= 3) return Math.max(1, count);
-	const target = count <= 8 ? 4 : count <= 24 ? 5 : 6;
-	let best = target;
-	let bestScore = Infinity;
-	for (let columns = 3; columns <= 6; columns++) {
-		const empty = Math.ceil(count / columns) * columns - count;
-		const score = empty * 10 + Math.abs(columns - target);
-		if (score < bestScore) {
-			best = columns;
-			bestScore = score;
-		}
-	}
-	return best;
-}
-
-/** Longest-read books first in an equal-size grid; the last row is centered by renderers. */
-export function posterGrid(
-	books: ReadingWallBook[],
-	max = POSTER_MAX_BOOKS
-): { columns: number; rows: ReadingWallBook[][]; hidden: number } {
-	const shown = rankReadingWall(books, max);
-	const columns = posterColumns(shown.length);
-	const rows: ReadingWallBook[][] = [];
-	for (let start = 0; start < shown.length; start += columns)
-		rows.push(shown.slice(start, start + columns));
-	return { columns, rows, hidden: books.length - shown.length };
 }
 
 export const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
