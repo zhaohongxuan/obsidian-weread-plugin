@@ -290,11 +290,13 @@ export class WereadReadingWallPanel extends WereadPanel {
 			button.createSpan({ cls: 'weread-wall-cover-title', text: book.title });
 		};
 		if (book.cover) {
+			button.addClass('has-image');
 			const image = button.createEl('img', { attr: { alt: '' } });
 			image.loading = 'lazy';
 			image.decoding = 'async';
 			image.onerror = () => {
 				image.remove();
+				button.removeClass('has-image');
 				fallback();
 			};
 			image.src = book.cover;
@@ -402,7 +404,6 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private renderTop10(books: ReadingWallBook[], summary: ReadingWallSummary): void {
 		const ranked = rankReadingWall(books, 10);
 		const sheet = this.bodyEl.createDiv({ cls: 'weread-wall-top10' });
-		sheet.createDiv({ cls: 'weread-wall-top10-logo', text: '读', attr: { 'aria-hidden': 'true' } });
 		const title = sheet.createDiv({ cls: 'weread-wall-top10-title' });
 		title.append(laurel(false));
 		const words = title.createDiv({ cls: 'weread-wall-top10-words' });

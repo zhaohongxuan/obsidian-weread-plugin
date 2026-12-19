@@ -352,6 +352,8 @@ function drawRankChips(
 ): void {
 	const size = big ? 86 : 58;
 	ctx.save();
+	roundRect(ctx, x, y, w, size, big ? 8 : 6);
+	ctx.clip();
 	ctx.beginPath();
 	ctx.moveTo(x, y);
 	ctx.lineTo(x + size, y);
@@ -387,7 +389,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const coverW = 118;
 	const coverH = Math.round(coverW * 1.38);
 	const rowGap = 46;
-	const bodyY = 470;
+	const bodyY = 400;
 	const gridRows = Math.ceil(Math.max(0, ranked.length - 1) / cols);
 	const gridH = gridRows ? gridRows * (coverH + rowGap) - rowGap : 0;
 	const bodyH = Math.max(heroH + 150, gridH);
@@ -413,30 +415,23 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		ctx.ellipse(cx, cy, rx, ry, -0.2, 0, Math.PI * 2);
 		ctx.stroke();
 	}
-	const logo = ctx.createLinearGradient(W / 2 - 30, 50, W / 2 + 30, 110);
-	logo.addColorStop(0, '#f6d9a0');
-	logo.addColorStop(1, '#b98a46');
-	roundRect(ctx, W / 2 - 30, 50, 60, 60, 8);
-	ctx.fillStyle = logo;
-	ctx.fill();
-	text(ctx, '读', W / 2, 58, 38, '#3a141a', { serif: true, weight: 900, align: 'center' });
 	spacing(ctx, '18px');
-	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 196, 34, GOLD, { serif: true, align: 'center' });
+	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 116, 34, GOLD, { serif: true, align: 'center' });
 	spacing(ctx, '4px');
 	const titleText = `我的${topTitle(ranked.length)}`;
 	font(ctx, 76, 900, true);
 	const tw = ctx.measureText(titleText).width;
-	const titleGrad = ctx.createLinearGradient(0, 250, 0, 340);
+	const titleGrad = ctx.createLinearGradient(0, 170, 0, 260);
 	titleGrad.addColorStop(0, '#fbe7b5');
 	titleGrad.addColorStop(0.6, '#d7a656');
 	titleGrad.addColorStop(1, '#b88437');
 	ctx.fillStyle = titleGrad;
 	ctx.textAlign = 'center';
-	ctx.fillText(titleText, W / 2 + 2, 252);
+	ctx.fillText(titleText, W / 2 + 2, 172);
 	ctx.textAlign = 'left';
 	spacing(ctx, '0px');
-	drawLaurel(ctx, W / 2 - tw / 2 - 150, 168, 1.6, false);
-	drawLaurel(ctx, W / 2 + tw / 2 + 150, 168, 1.6, true);
+	drawLaurel(ctx, W / 2 - tw / 2 - 150, 88, 1.6, false);
+	drawLaurel(ctx, W / 2 + tw / 2 + 150, 88, 1.6, true);
 	const cream = '#f4e9e4';
 	const muted = '#c6b2ad';
 	const meta = (book: ReadingWallBook): string =>

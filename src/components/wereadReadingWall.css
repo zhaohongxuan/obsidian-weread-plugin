@@ -94,8 +94,12 @@
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 2px;
 }
+.weread-wall .weread-wall-cover.has-image {
+	background: transparent;
+}
 .weread-wall-cover img {
 	display: block;
+	border-radius: inherit;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -363,26 +367,12 @@
 		linear-gradient(#1a0b0e, #3a141a 25%, #34121a);
 	color: var(--wall-cream);
 }
-.weread-wall-top10-logo {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 34px;
-	height: 34px;
-	margin: 0 auto;
-	border-radius: 6px;
-	background: linear-gradient(135deg, #f6d9a0, #b98a46);
-	color: #3a141a;
-	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
-	font-size: 20px;
-	font-weight: 900;
-}
 .weread-wall-top10-title {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 18px;
-	margin: 34px 0 44px;
+	margin: 8px 0 44px;
 }
 .weread-wall-laurel {
 	flex: none;

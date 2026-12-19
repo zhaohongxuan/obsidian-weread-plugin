@@ -193,6 +193,7 @@ async function setup(t, width) {
 		const sec = (m, d) => new Date(2026, m, d, 12).getTime() / 1000;
 		const titles = ${JSON.stringify(TITLES)}, cats = ${JSON.stringify(CATEGORIES)};
 		const books = titles.map((title, i) => ({ bookId: 'b' + i, title, author: '作者' + i, category: cats[i % cats.length],
+			cover: i % 3 === 0 ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="40"><rect width="30" height="40" fill="#3a6"/></svg>') : undefined,
 			isArticle: false, remoteExists: true, finished: i % 7 !== 3, lastReadTime: sec(i % 11, 20),
 			// Odd books have local notes: a 'loaded' fallback with date text but no finish timestamp.
 			progress: i % 2 ? { state: 'loaded', readingDateText: '2026-01-01', finishedDateText: '2026-02-02' } : { state: 'idle' } }));
@@ -228,7 +229,10 @@ const geometry = `(() => {
 		const a = c.querySelector('.weread-wall-rank')?.getBoundingClientRect(), b = c.querySelector('.weread-wall-hours')?.getBoundingClientRect();
 		return a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 	}).length;
-	return { covers: covers.length, overflow, tiny, outside, badges };
+	// Image covers must not paint a light background behind antialiased rounded corners.
+	const fringe = covers.filter((c) => c.classList.contains('has-image') && getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length;
+	const logo = host.querySelectorAll('.weread-wall-top10-logo').length;
+	return { covers: covers.length, overflow, tiny, outside, badges, fringe, logo };
 })()`;
 
 for (const width of [1100, 420]) {
@@ -257,6 +261,8 @@ for (const width of [1100, 420]) {
 			assert.equal(g.tiny, 0, `${template} covers stay readable`);
 			assert.equal(g.outside, 0, `${template} covers stay inside the pane`);
 			assert.equal(g.badges, 0, `${template} rank and hours badges do not overlap`);
+			assert.equal(g.fringe, 0, `${template} image covers have no background fringe`);
+			assert.equal(g.logo, 0, 'no 读 logo');
 			if (template === 'top10') assert.equal(g.covers, 10);
 			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
 		}
