@@ -16,6 +16,8 @@ import {
 	readingWallBooks,
 	readingWallCandidates,
 	readingWallSections,
+	ORDER_LABELS,
+	type ReadingWallOrder,
 	readingWallYearLabel,
 	ALL_YEARS,
 	type ReadingWallYear,
@@ -83,6 +85,9 @@ export class WereadReadingWallPanel extends WereadPanel {
 	private covers: CoverCache = new Map();
 	private yearSelect!: HTMLSelectElement;
 	private templateButtons: HTMLButtonElement[] = [];
+	private order: ReadingWallOrder = 'asc';
+	private orderGroup!: HTMLElement;
+	private orderButtons: HTMLButtonElement[] = [];
 	private unsubscribeSettings?: () => void;
 	private exportButton!: HTMLButtonElement;
 	private statusEl!: HTMLElement;
@@ -139,6 +144,24 @@ export class WereadReadingWallPanel extends WereadPanel {
 			};
 			this.templateButtons.push(button);
 		}
+		this.orderGroup = toolbar.createDiv({
+			cls: 'weread-wall-seg',
+			attr: { role: 'group', 'aria-label': '时间排序' }
+		});
+		for (const [order, hint] of [
+			['asc', '1 月在前，每月先读完的在前'],
+			['desc', '12 月在前，每月最近读完的在前']
+		] as const) {
+			const button = this.orderGroup.createEl('button', {
+				text: ORDER_LABELS[order],
+				attr: { type: 'button', 'data-order': order, title: hint }
+			});
+			button.onclick = () => {
+				this.order = order;
+				this.render();
+			};
+			this.orderButtons.push(button);
+		}
 		toolbar.createDiv({ cls: 'weread-wall-spacer' });
 		const refresh = toolbar.createEl('button', {
 			cls: 'clickable-icon weread-wall-refresh',
@@ -170,6 +193,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		window.clearTimeout(this.renderTimer);
 		this.covers.clear();
 		this.templateButtons = [];
+		this.orderButtons = [];
 		this.contentEl.empty();
 	}
 
@@ -273,6 +297,12 @@ export class WereadReadingWallPanel extends WereadPanel {
 		}
 		this.yearSelect.value = String(this.year);
 		this.yearSelect.disabled = !this.years.length;
+		this.orderGroup.hidden = this.template !== 'calendar';
+		for (const button of this.orderButtons) {
+			const selected = button.dataset.order === this.order;
+			button.classList.toggle('is-active', selected);
+			button.setAttribute('aria-pressed', String(selected));
+		}
 		for (const button of this.templateButtons) {
 			const selected = button.dataset.template === this.template;
 			button.classList.toggle('is-active', selected);
@@ -388,10 +418,10 @@ export class WereadReadingWallPanel extends WereadPanel {
 				: '本读完'
 		});
 		const grid = card.createDiv({ cls: 'weread-wall-cal-grid' });
-		readingWallSections(books, this.year).forEach((section, index) => {
+		readingWallSections(books, this.year, this.order).forEach((section) => {
 			const cell = grid.createDiv({
 				cls: `weread-wall-month${section.books.length ? '' : ' is-empty'}`,
-				attr: { 'data-section': all ? section.label : String(index + 1) }
+				attr: { 'data-section': section.label }
 			});
 			const label = cell.createDiv({ cls: 'weread-wall-month-head' });
 			label.createEl('b', { text: section.label });
@@ -402,7 +432,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 		this.renderFooter(
 			this.bodyEl,
 			'weread-wall-cal-foot',
-			['按读完时间排列'],
+			[`按读完时间${ORDER_LABELS[this.order]}`],
 			this.signature()
 		);
 	}
@@ -537,6 +567,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			{
 				template: this.template,
 				year: this.year,
+				order: this.order,
 				books,
 				summary,
 				layout: this.measureLayout()
@@ -554,6 +585,7 @@ export function readingWallFilename(year: ReadingWallYear, template: ReadingWall
 type ExportInput = {
 	template: ReadingWallTemplate;
 	year: ReadingWallYear;
+	order: ReadingWallOrder;
 	layout?: ReadingWallLayout;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;

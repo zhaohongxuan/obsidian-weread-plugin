@@ -5,6 +5,8 @@ import {
 	formatTotalHours,
 	rankReadingWall,
 	readingWallSections,
+	ORDER_LABELS,
+	type ReadingWallOrder,
 	readingWallYearLabel,
 	ALL_YEARS,
 	type ReadingWallYear,
@@ -25,6 +27,8 @@ const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
 export interface ReadingWallCanvasInput {
 	template: ReadingWallTemplate;
 	year: ReadingWallYear;
+	/** Calendar time order; defaults to oldest first. */
+	order?: ReadingWallOrder;
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 	covers?: Map<string, CanvasImageSource>;
@@ -503,7 +507,8 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const innerW = L.width - L.padX * 2;
 	const colW = (innerW - L.gap * (columns - 1)) / columns;
 	const perRow = Math.max(1, Math.floor((colW - inset * 2 + coverGap) / (L.coverW + coverGap)));
-	const sections = readingWallSections(input.books, input.year);
+	const order = input.order ?? 'asc';
+	const sections = readingWallSections(input.books, input.year, order);
 	const rowCount = Math.ceil(sections.length / columns);
 	const shelves = Array.from({ length: rowCount }, (_, r) =>
 		Math.max(
@@ -601,7 +606,7 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		right: W - margin - 4,
 		y: H - footerH + 14,
 		size: 12,
-		stats: ['按读完时间排列']
+		stats: [`按读完时间${ORDER_LABELS[order]}`]
 	});
 	return canvas;
 }

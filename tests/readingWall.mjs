@@ -74,6 +74,10 @@ test('all years: candidates, books, sections and labels', () => {
 	assert.deepEqual(list.map((x) => x.bookId), ['b', 'a']);
 	assert.deepEqual(wall.readingWallSections(list, 'all').map((x) => [x.label, x.books.length]), [['2023年', 1], ['2024年', 0], ['2025年', 0], ['2026年', 1]]);
 	assert.equal(wall.readingWallSections(list, 2026).length, 12);
+	assert.deepEqual(wall.readingWallSections(list, 'all', 'desc').map((x) => x.label), ['2026年', '2025年', '2024年', '2023年'], 'desc puts the newest year first');
+	const months = wall.readingWallSections([...list, { ...list[1], bookId: 'a2', time: list[1].time + 86400 }], 2026, 'desc');
+	assert.equal(months[0].label, '12月');
+	assert.deepEqual(months.find((m) => m.label === '3月').books.map((x) => x.bookId), ['a2', 'a'], 'desc lists the latest finish first within a month');
 	assert.equal(wall.readingWallYearLabel('all', list), '2023–2026');
 	assert.equal(wall.readingWallYearLabel('all', [list[0]]), '2023');
 	assert.equal(wall.readingWallYearLabel('all', []), '全部');
@@ -282,6 +286,17 @@ for (const width of [1100, 420]) {
 		}
 		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
 		assert.equal(await browser.evaluate(`document.querySelectorAll('[data-orientation]').length`), 0, 'no orientation toggle');
+		const sectionLabels = () => browser.evaluate(`[...document.querySelectorAll('.weread-wall-month')].map((m) => m.dataset.section)`);
+		assert.equal((await sectionLabels())[0], '1月', 'default order starts with January');
+		await browser.evaluate(`document.querySelector('[data-order="desc"]').click()`);
+		const desc = await sectionLabels();
+		assert.deepEqual([desc[0], desc.at(-1)], ['12月', '1月'], '倒序 starts with December');
+		assert.match(await browser.evaluate(`document.querySelector('.weread-wall-cal-foot').textContent`), /按读完时间倒序/);
+		await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
+		assert.equal(await browser.evaluate(`document.querySelector('[data-order]').parentElement.hidden`), true, 'order toggle only shows for the calendar');
+		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
+		assert.equal((await sectionLabels())[0], '12月', 'order survives template switches');
+		await browser.evaluate(`document.querySelector('[data-order="asc"]').click()`);
 		const calendar = await browser.evaluate(`(() => {
 			const months = [...document.querySelectorAll('.weread-wall-cal-grid .weread-wall-month')];
 			return { months: months.length, columns: new Set(months.map((m) => Math.round(m.getBoundingClientRect().left))).size };
@@ -415,6 +430,25 @@ test('export keeps the panel layout: same columns and proportions at any pane wi
 		}
 		assert.equal(out.calendar.columns, width > 800 ? 3 : 2, `calendar columns follow the pane at ${width}px`);
 	}
+});
+
+test('calendar export follows the chosen time order', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const firstLabels = await browser.evaluate(`(async () => {
+		const source = (await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) }));
+		const books = WallFixture.wall.readingWallBooks(source, 2026);
+		const proto = CanvasRenderingContext2D.prototype, original = proto.fillText;
+		const out = {};
+		for (const order of ['asc', 'desc']) {
+			const texts = [];
+			proto.fillText = function (value, ...rest) { texts.push(String(value)); return original.call(this, value, ...rest); };
+			try { WallFixture.renderReadingWallCanvas({ template: 'calendar', year: 2026, order, books, summary: WallFixture.wall.readingWallSummary(books) }); }
+			finally { proto.fillText = original; }
+			out[order] = { first: texts.find((x) => /^\\d+月$/.test(x)), foot: texts.find((x) => x.startsWith('按读完时间')) };
+		}
+		return out;
+	})()`);
+	assert.deepEqual(firstLabels, { asc: { first: '1月', foot: '按读完时间正序' }, desc: { first: '12月', foot: '按读完时间倒序' } });
 });
 
 test('PNG export renders every template with text fallbacks and opens the modal', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {

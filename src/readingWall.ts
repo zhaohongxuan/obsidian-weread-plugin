@@ -191,6 +191,10 @@ export function readingWallMonths(books: ReadingWallBook[]): ReadingWallBook[][]
 	return months;
 }
 
+/** Calendar time order: `asc` oldest first (January / earliest year), `desc` newest first. */
+export type ReadingWallOrder = 'asc' | 'desc';
+export const ORDER_LABELS: Record<ReadingWallOrder, string> = { asc: '正序', desc: '倒序' };
+
 /** One shelf compartment of the calendar: a month of one year, or a whole year. */
 export interface ReadingWallSection {
 	label: string;
@@ -203,8 +207,16 @@ export interface ReadingWallSection {
  */
 export function readingWallSections(
 	books: ReadingWallBook[],
-	year: ReadingWallYear
+	year: ReadingWallYear,
+	order: ReadingWallOrder = 'asc'
 ): ReadingWallSection[] {
+	const sections = buildSections(books, year);
+	if (order === 'asc') return sections;
+	// Newest first: later months/years lead, and each shelf lists its latest finish first.
+	return sections.reverse().map((section) => ({ ...section, books: [...section.books].reverse() }));
+}
+
+function buildSections(books: ReadingWallBook[], year: ReadingWallYear): ReadingWallSection[] {
 	if (year !== ALL_YEARS)
 		return readingWallMonths(books).map((list, month) => ({
 			label: MONTH_LABELS[month],
