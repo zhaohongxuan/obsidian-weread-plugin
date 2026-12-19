@@ -504,7 +504,7 @@ export class WereadReadingWallPanel extends WereadPanel {
 			cls: 'weread-wall-cal-year',
 			text: readingWallYearLabel(this.year, books)
 		});
-		title.createSpan({ cls: 'weread-wall-cal-sub', text: all ? '历年书墙' : '年度书墙' });
+		title.createSpan({ cls: 'weread-wall-cal-sub', text: all ? '历年书架墙' : '年度书架墙' });
 		const count = head.createDiv({ cls: 'weread-wall-cal-count' });
 		count.createSpan({ cls: 'weread-wall-cal-num', text: String(summary.count) });
 		const share = this.share();

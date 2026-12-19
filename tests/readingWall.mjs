@@ -288,7 +288,7 @@ for (const width of [1100, 420]) {
 		}, 300))`);
 		const before = await pill();
 		assert.deepEqual(before.icons, ['calendar', 'trophy']);
-		assert.deepEqual(before.labels, ['月历墙', '年度十本']);
+		assert.deepEqual(before.labels, ['书架墙', '年度十本']);
 		assert.equal(before.active, 'calendar');
 		assert.equal(before.under, true, 'thumb sits under the selected option');
 		assert.equal(before.fits, true, 'pill options fit');
@@ -405,7 +405,7 @@ test('all years: selector, year shelves and top10 cover every finished book', { 
 		lefts: new Set([...document.querySelectorAll('.weread-wall-month')].map((m) => Math.round(m.getBoundingClientRect().left))).size
 	}))()`);
 	assert.equal(calendar.year, '2022–2026');
-	assert.equal(calendar.sub, '历年书墙');
+	assert.equal(calendar.sub, '历年书架墙');
 	assert.equal(Number(calendar.count), finished2026 + 3);
 	assert.deepEqual(calendar.sections, [['2022年', 1], ['2023年', 0], ['2024年', 0], ['2025年', 2], ['2026年', finished2026]], 'one shelf per year, gap years kept');
 	assert.equal(calendar.lefts, 1, 'year shelves are full width');

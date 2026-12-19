@@ -211,7 +211,7 @@
 	overflow-wrap: anywhere;
 }
 
-/* ---------- 月历墙：悬浮书架 ---------- */
+/* ---------- 书架墙：悬浮书架 ---------- */
 /* Light card with white floating shelves; books keep their own cover proportions and
    stand on the shelf. Colors come from the share palette so the panel matches the PNG. */
 .weread-wall-calendar {

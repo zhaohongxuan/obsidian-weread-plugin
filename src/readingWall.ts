@@ -2,7 +2,7 @@
 import type { BookshelfProgress } from './models';
 
 export const READING_WALL_TEMPLATES = [
-	{ id: 'calendar', name: '月历墙', description: '按月份排列这一年的书' },
+	{ id: 'calendar', name: '书架墙', description: '把读完的书按月份摆上书架' },
 	{ id: 'top10', name: '年度十本', description: '阅读时长最长的十本书' }
 ] as const;
 export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];

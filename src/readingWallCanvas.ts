@@ -416,7 +416,7 @@ function text(
 	return width;
 }
 
-// ---------- 月历墙：悬浮书架 ----------
+// ---------- 书架墙：悬浮书架 ----------
 /** A white floating board: top face, thin front edge and a soft shadow underneath. */
 function drawShelfBoard(ctx: Ctx, x: number, y: number, w: number, colors: ShelfColors): void {
 	ctx.save();
@@ -546,7 +546,7 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 			weight: 600
 		}
 	);
-	text(ctx, all ? '历年书墙' : '年度书墙', left + yearW + 8, top + 11, 15, colors.muted);
+	text(ctx, all ? '历年书架墙' : '年度书架墙', left + yearW + 8, top + 11, 15, colors.muted);
 	// Right-aligned run: [count] 本读完 · [hours] 小时, both figures large like the panel.
 	const parts: [string, boolean][] = [
 		[String(input.summary.count), true],
