@@ -161,6 +161,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private loading = false;
 	private emptyStateEl: HTMLElement;
 	private summaryEl: HTMLElement;
+	private noticeEl: HTMLElement;
 	private gridEl: HTMLElement;
 	private settingsUnsubscribe: (() => void) | null = null;
 	private batchObserver?: IntersectionObserver;
@@ -208,17 +209,62 @@ export class WereadBookshelfPanel extends WereadPanel {
 		// 	text: '读万卷书，行万里路'
 		// });
 
+		// One row: stats on the left, every tool as an icon on the right.
 		const toolbar = this.contentEl.createDiv({ cls: 'weread-bookshelf-toolbar' });
+		this.summaryEl = toolbar.createDiv({ cls: 'weread-bookshelf-summary' });
 		const toolbarFilters = toolbar.createDiv({ cls: 'weread-bookshelf-toolbar-filters' });
-		const searchInput = toolbarFilters.createEl('input', {
+		// Search is an icon that expands in place into the input; it stays open while it
+		// holds a query so the active condition is always visible.
+		const searchBox = toolbarFilters.createDiv({ cls: 'weread-bookshelf-search-box' });
+		const searchToggle = searchBox.createEl('button', {
+			cls: 'clickable-icon weread-bookshelf-tool weread-bookshelf-search-toggle',
+			attr: { type: 'button', 'aria-label': '搜索书名或作者（/）', 'aria-expanded': 'false' }
+		});
+		setIcon(searchToggle, 'search');
+		applyTooltip(searchToggle, '搜索（/）');
+		const searchInput = searchBox.createEl('input', {
 			type: 'search',
 			cls: 'weread-bookshelf-search',
 			attr: { 'aria-label': '搜索书名或作者' }
 		});
 		searchInput.placeholder = '搜索书名或作者';
+		const setSearchOpen = (open: boolean): void => {
+			searchBox.classList.toggle('is-open', open);
+			searchToggle.setAttr('aria-expanded', String(open));
+		};
+		const openSearch = (): void => {
+			setSearchOpen(true);
+			searchInput.focus();
+		};
+		searchToggle.onclick = () => {
+			if (searchBox.classList.contains('is-open') && !searchInput.value) setSearchOpen(false);
+			else openSearch();
+		};
 		searchInput.addEventListener('input', () => {
 			this.searchKeyword = searchInput.value.trim().toLowerCase();
+			searchBox.classList.toggle('has-query', Boolean(searchInput.value));
 			this.renderBooks();
+		});
+		searchInput.addEventListener('blur', () => {
+			if (!searchInput.value) setSearchOpen(false);
+		});
+		searchInput.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape') return;
+			event.stopPropagation();
+			if (searchInput.value) {
+				searchInput.value = '';
+				searchInput.dispatchEvent(new Event('input'));
+			}
+			setSearchOpen(false);
+			searchToggle.focus();
+		});
+		// "/" opens search while focus is anywhere in the bookshelf (not inside a field).
+		this.registerDomEvent(this.contentEl, 'keydown', (event: KeyboardEvent) => {
+			if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+			event.preventDefault();
+			openSearch();
 		});
 
 		// One 筛选 button opens a grouped panel of chips. The native selects stay in the DOM
@@ -226,7 +272,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		// visually hidden; chips set the select value and dispatch its change event.
 		const filterAnchor = toolbarFilters.createDiv({ cls: 'weread-bookshelf-filter-anchor' });
 		const filterToggle = filterAnchor.createEl('button', {
-			cls: 'weread-bookshelf-filter-toggle',
+			cls: 'clickable-icon weread-bookshelf-tool weread-bookshelf-filter-toggle',
 			attr: { type: 'button', 'aria-label': '筛选', 'aria-expanded': 'false' }
 		});
 		setIcon(
@@ -324,7 +370,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		};
 
 		const sortButton = toolbarFilters.createEl('button', {
-			cls: 'weread-bookshelf-sort-button',
+			cls: 'clickable-icon weread-bookshelf-tool weread-bookshelf-sort-button',
 			attr: { type: 'button' }
 		});
 		const sortIcon = sortButton.createSpan({ cls: 'weread-bookshelf-sort-icon', attr: { 'aria-hidden': 'true' } });
@@ -490,8 +536,10 @@ export class WereadBookshelfPanel extends WereadPanel {
 		};
 		updateViewButton();
 		this.updateViewButton = updateViewButton;
-		// Order: view, history, then the primary sync action last.
-		toolbarActions.append(viewGroup, syncLogButton, syncButton);
+		// Order: view | history, sync (primary, last). Thin dividers separate the groups.
+		const divider = (): HTMLElement =>
+			toolbarActions.createSpan({ cls: 'weread-bookshelf-tool-divider', attr: { 'aria-hidden': 'true' } });
+		toolbarActions.append(divider(), viewGroup, divider(), syncLogButton, syncButton);
 
 		syncButton.onclick = async () => {
 			if (isSyncing) return;
@@ -531,7 +579,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 		syncLogButton.onclick = () => {
 			new SyncLogModal(this.app).open();
 		};
-		this.summaryEl = this.contentEl.createDiv({ cls: 'weread-bookshelf-summary' });
+		// Login prompts and load errors need room, so they sit below the toolbar.
+		this.noticeEl = this.contentEl.createDiv({ cls: 'weread-bookshelf-notice' });
 		this.emptyStateEl = this.contentEl.createDiv({ cls: 'weread-bookshelf-empty' });
 		this.gridEl = this.contentEl.createDiv({ cls: 'weread-bookshelf-grid' });
 
@@ -635,6 +684,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			remoteEntryCount: 0
 		};
 		this.loading = true;
+		this.noticeEl.empty();
 		this.summaryEl.empty();
 		this.summaryEl.createDiv({
 			cls: 'weread-bookshelf-summary-loading',
@@ -683,8 +733,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 				this.nextRenderEpoch();
 				this.gridEl.empty();
 			}
-			this.summaryEl.empty();
-			this.summaryEl.createDiv({
+			this.noticeEl.empty();
+			this.noticeEl.createDiv({
 				cls: 'weread-bookshelf-summary-error',
 				text: '远程书架加载失败，本地笔记仍可查看'
 			});
@@ -698,8 +748,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 	}
 
 	private renderUnloggedState(): void {
-		this.summaryEl.empty();
-		const card = this.summaryEl.createDiv({ cls: 'weread-bookshelf-unlogged-card' });
+		this.noticeEl.empty();
+		const card = this.noticeEl.createDiv({ cls: 'weread-bookshelf-unlogged-card' });
 
 		const content = card.createDiv({ cls: 'weread-bookshelf-unlogged-content' });
 		content.createDiv({
@@ -1042,42 +1092,48 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private renderSummaryCard(filteredBooks: BookshelfBook[], settings: any): void {
 		this.summaryEl.empty();
 		const card = this.summaryEl.createDiv({ cls: 'weread-bookshelf-summary-card' });
-
-		// Book count section
-		const bookSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
-		const bookIcon = bookSection.createDiv({ cls: 'weread-bookshelf-summary-icon' });
-		setIcon(bookIcon, 'book');
-		bookSection.createDiv({
-			cls: 'weread-bookshelf-summary-value',
-			text:
-				this.sourceMode === 'bookshelf'
-					? `${this.collection.books.filter((book) => book.remoteExists).length} 本书`
-					: `${filteredBooks.length} 本书`
-		});
-		applyTooltip(
-			bookSection,
+		// A large figure followed by a small unit; the unit is dropped on narrow panes.
+		const stat = (value: number, unit: string, short: string, tooltip: string, cls = ''): void => {
+			const item = card.createDiv({ cls: `weread-bookshelf-summary-item ${cls}`.trim() });
+			const text = item.createDiv({ cls: 'weread-bookshelf-summary-value' });
+			text.createSpan({ cls: 'weread-bookshelf-summary-num', text: String(value) });
+			text.createSpan({ cls: 'weread-bookshelf-summary-unit', text: unit, attr: { 'data-short': short } });
+			applyTooltip(item, tooltip);
+		};
+		const remoteCount = this.collection.books.filter((book) => book.remoteExists).length;
+		stat(
+			this.sourceMode === 'bookshelf' ? remoteCount : filteredBooks.length,
+			'本书',
+			'本',
 			this.sourceMode === 'bookshelf'
-				? `书籍 ${this.collection.books.filter((book) => book.remoteExists).length} · 文件夹 ${this.collection.folders.length}；本地笔记 ${this.shelfBooks.filter((book) => book.isLocalOnly).length}；筛选匹配 ${filteredBooks.length} 本`
+				? `书籍 ${remoteCount} · 文件夹 ${this.collection.folders.length}；本地笔记 ${this.shelfBooks.filter((book) => book.isLocalOnly).length}；筛选匹配 ${filteredBooks.length} 本`
 				: `展示书籍: ${filteredBooks.length} 本`
 		);
-
-		// Notes count section (noteCount + reviewCount)
 		const totalNotes = filteredBooks.reduce(
 			(sum, book) => sum + book.noteCount + book.reviewCount,
 			0
 		);
-		const noteSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
-		const noteIcon = noteSection.createDiv({ cls: 'weread-bookshelf-summary-icon' });
-		setIcon(noteIcon, 'pencil');
-		noteSection.createDiv({
-			cls: 'weread-bookshelf-summary-value',
-			text:
-				this.sourceMode === 'bookshelf'
-					? `${totalNotes} 条本地笔记`
-					: `${totalNotes} 条笔记`
-		});
-		applyTooltip(noteSection, `笔记总数: ${totalNotes}`);
+		stat(
+			totalNotes,
+			this.sourceMode === 'bookshelf' ? '条本地笔记' : '条笔记',
+			'笔记',
+			`笔记总数: ${totalNotes}`
+		);
 
+		let syncText: string;
+		let syncTooltip: string;
+		if (settings.lastSyncTime > 0) {
+			syncText = `${getRelativeTimeInChinese(settings.lastSyncTime)}同步`;
+			syncTooltip = `上次同步: ${new Date(settings.lastSyncTime).toLocaleString()}，更新 ${settings.lastSyncBookCount} 本`;
+		} else {
+			syncText = '尚未同步';
+			syncTooltip = '尚未同步';
+		}
+		const syncSection = card.createDiv({ cls: 'weread-bookshelf-summary-item is-sync' });
+		syncSection.createDiv({ cls: 'weread-bookshelf-summary-value', text: syncText });
+		applyTooltip(syncSection, syncTooltip);
+		// The sync time also lives in the sync button tooltip, so it can hide when narrow.
+		this.summaryEl.setAttr('data-sync', syncTooltip);
 
 		// Matched count, only while a filter or search narrows the shelf.
 		const narrowed =
@@ -1092,26 +1148,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 				text: `筛选出 ${filteredBooks.length} 本`
 			});
 		}
-
-		// Last sync time section
-		const syncSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
-		const syncIcon = syncSection.createDiv({ cls: 'weread-bookshelf-summary-icon' });
-		setIcon(syncIcon, 'clock');
-		let syncText: string;
-		let syncTooltip: string;
-		if (settings.lastSyncTime > 0) {
-			syncText = `${getRelativeTimeInChinese(settings.lastSyncTime)}同步`;
-			syncTooltip = `上次同步: ${new Date(settings.lastSyncTime).toLocaleString()}，更新 ${settings.lastSyncBookCount} 本`;
-		} else {
-			syncText = '尚未同步';
-			syncTooltip = '尚未同步';
-		}
-		syncSection.createDiv({
-			cls: 'weread-bookshelf-summary-value',
-			text: syncText
-		});
-		applyTooltip(syncSection, syncTooltip);
-
 	}
 
 	private renderCoverCard(book: BookshelfBook, container: HTMLElement): void {

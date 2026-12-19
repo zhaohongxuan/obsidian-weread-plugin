@@ -725,85 +725,231 @@
 	}
 }
 
-/* ---------- 书架工具栏（一行精简） ----------
-   search · 筛选 (badge + grouped chip panel) · 排序 … 视图分段 · 同步日志 · 同步.
+/* ---------- 书架工具栏：统计在左，图标在右，单行 ----------
    Selectors are prefixed with .weread-bookshelf-view to override the legacy style.css. */
 .weread-bookshelf-view .weread-bookshelf-toolbar {
-	flex-wrap: nowrap;
-	gap: 8px;
-	margin: 0 0 4px;
-}
-.weread-bookshelf-view .weread-bookshelf-toolbar-filters {
-	flex: 1 1 auto;
-	flex-wrap: nowrap;
-	gap: 8px;
-	min-width: 0;
-}
-.weread-bookshelf-view .weread-bookshelf-search {
-	flex: 0 1 320px;
-	min-width: 100px;
-	height: 32px;
-	border-radius: 8px;
-}
-.weread-bookshelf-filter-anchor {
 	position: relative;
-	flex: none;
-}
-.weread-bookshelf-view .weread-bookshelf-filter-toggle,
-.weread-bookshelf-view .weread-bookshelf-sort-button {
-	display: inline-flex;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 6px;
+	min-height: 44px;
+	margin: 0 0 6px;
+}
+/* Stats */
+.weread-bookshelf-view .weread-bookshelf-summary {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-card {
+	flex-wrap: nowrap;
+	align-items: baseline;
+	gap: 0;
+	margin: 0;
+	padding: 0 2px;
+	white-space: nowrap;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item {
+	gap: 0;
+	margin: 0;
+	min-width: 0;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
+	content: '·';
+	display: inline;
+	width: auto;
+	height: auto;
+	margin: 0 8px;
+	background: none;
+	color: var(--text-faint);
+}
+.weread-bookshelf-view .weread-bookshelf-summary-icon {
+	display: none;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-value {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	color: var(--text-muted);
+	font-size: 12.5px;
+	font-weight: 400;
+	line-height: 1.2;
+}
+.weread-bookshelf-summary-num {
+	color: var(--text-normal);
+	font-size: 17px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item.is-sync .weread-bookshelf-summary-value {
+	color: var(--text-faint);
+	font-size: 12px;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item.is-match .weread-bookshelf-summary-value {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-loading {
+	padding: 0;
+	margin: 0;
+	text-align: left;
+	font-size: 12.5px;
+}
+.weread-bookshelf-notice:empty {
+	display: none;
+}
+.weread-bookshelf-notice .weread-bookshelf-summary-error {
+	padding: 4px 2px 8px;
+	text-align: left;
+	font-size: 12.5px;
+}
+/* Tools */
+.weread-bookshelf-view .weread-bookshelf-toolbar-filters {
+	flex: none;
+	flex-wrap: nowrap;
+	gap: 2px;
+	margin-left: auto;
+}
+.weread-bookshelf-view .weread-bookshelf-toolbar-actions {
+	flex: none;
+	flex-wrap: nowrap;
+	gap: 2px;
+	margin-left: 0;
+}
+.weread-bookshelf-view .weread-bookshelf-tool,
+.weread-bookshelf-view .weread-bookshelf-toolbar-actions .weread-toolbar-icon-button {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
 	height: 32px;
-	padding: 0 12px;
+	padding: 0;
 	border: 0;
 	border-radius: 8px;
-	background: var(--background-primary);
-	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
-	color: var(--text-normal);
-	font-size: 13px;
-	font-weight: 500;
-	white-space: nowrap;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
 	cursor: pointer;
 }
-.weread-bookshelf-view .weread-bookshelf-filter-toggle:hover,
-.weread-bookshelf-view .weread-bookshelf-sort-button:hover {
+.weread-bookshelf-view .weread-bookshelf-tool:hover {
 	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
-.weread-bookshelf-view .weread-bookshelf-filter-toggle.is-filtered {
-	box-shadow: inset 0 0 0 1px var(--interactive-accent);
+.weread-bookshelf-view .weread-bookshelf-toolbar-actions .weread-toolbar-icon-button.mod-cta {
+	margin-left: 4px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.weread-bookshelf-view .weread-bookshelf-tool svg {
+	width: 16px;
+	height: 16px;
+}
+.weread-bookshelf-tool-divider {
+	width: 1px;
+	height: 18px;
+	margin: 0 6px;
+	background: var(--background-modifier-border);
+}
+/* Labels stay for assistive tech and tooltips, but tools are icon-only. */
+.weread-bookshelf-view .weread-bookshelf-filter-toggle-label,
+.weread-bookshelf-view .weread-bookshelf-sort-label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
 }
 .weread-bookshelf-filter-toggle-icon,
 .weread-bookshelf-sort-icon {
 	display: inline-flex;
 }
-.weread-bookshelf-filter-toggle-icon svg,
-.weread-bookshelf-sort-icon svg {
-	width: 15px;
-	height: 15px;
+.weread-bookshelf-view .weread-bookshelf-filter-toggle.is-filtered {
+	color: var(--interactive-accent);
 }
 .weread-bookshelf-filter-badge {
+	position: absolute;
+	top: 2px;
+	right: 1px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 18px;
-	height: 18px;
-	padding: 0 5px;
+	min-width: 15px;
+	height: 15px;
+	padding: 0 4px;
 	box-sizing: border-box;
-	border-radius: 9px;
+	border-radius: 8px;
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
-	font-size: 11px;
-	font-weight: 600;
+	font-size: 9.5px;
+	font-weight: 700;
+	box-shadow: 0 0 0 2px var(--shelf-wall, var(--background-primary));
 }
 .weread-bookshelf-filter-badge[hidden] {
 	display: none;
 }
-/* The grouped panel: hidden until opened on every width. */
+/* Search: icon that expands into the input to its left. */
+.weread-bookshelf-search-box {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: none;
+}
+.weread-bookshelf-view .weread-bookshelf-search-box .weread-bookshelf-search {
+	width: 0;
+	min-width: 0;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	opacity: 0;
+	pointer-events: none;
+	/* Collapsed: out of layout entirely (a search input keeps an intrinsic width). */
+	display: none;
+}
+@keyframes weread-bookshelf-search-in {
+	from {
+		opacity: 0;
+		transform: scaleX(0.6);
+	}
+}
+.weread-bookshelf-view .weread-bookshelf-search-box.is-open .weread-bookshelf-search,
+.weread-bookshelf-view .weread-bookshelf-search-box.has-query .weread-bookshelf-search {
+	display: block;
+	width: min(240px, 46cqw);
+	padding: 0 10px 0 30px;
+	opacity: 1;
+	pointer-events: auto;
+	transform-origin: right center;
+	animation: weread-bookshelf-search-in 0.18s ease;
+	background: var(--background-primary);
+	box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+.weread-bookshelf-view .weread-bookshelf-search-box.is-open .weread-bookshelf-search-toggle,
+.weread-bookshelf-view .weread-bookshelf-search-box.has-query .weread-bookshelf-search-toggle {
+	position: absolute;
+	left: 0;
+	z-index: 1;
+	color: var(--interactive-accent);
+	background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+	.weread-bookshelf-view .weread-bookshelf-search-box .weread-bookshelf-search {
+		animation: none;
+	}
+}
+/* Filter panel: anchored under the 筛选 icon, aligned to the right edge. */
+.weread-bookshelf-filter-anchor {
+	position: relative;
+	flex: none;
+}
 .weread-bookshelf-view .weread-bookshelf-filter-dropdowns.weread-bookshelf-filter-panel {
 	position: absolute;
 	top: calc(100% + 6px);
-	left: 0;
+	right: -80px;
+	left: auto;
 	z-index: 30;
 	display: none;
 	flex-direction: column;
@@ -864,7 +1010,6 @@
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 1px;
 }
-/* Native selects remain as the state source but are visually hidden. */
 .weread-bookshelf-view .weread-bookshelf-native-select {
 	position: absolute;
 	width: 1px;
@@ -890,13 +1035,7 @@
 .weread-bookshelf-filter-reset[hidden] {
 	display: none;
 }
-/* Right side: uniform 32px icon buttons; sync stays the only accent. */
-.weread-bookshelf-view .weread-bookshelf-toolbar-actions {
-	flex: none;
-	flex-wrap: nowrap;
-	gap: 6px;
-	margin-left: auto;
-}
+/* View segment */
 .weread-bookshelf-view .weread-bookshelf-view-toggle {
 	display: inline-flex;
 	gap: 2px;
@@ -920,47 +1059,30 @@
 	width: 16px;
 	height: 16px;
 }
-/* 统计条：one quiet line under the toolbar instead of a card. */
-.weread-bookshelf-view .weread-bookshelf-summary {
-	margin: 0 0 8px;
-}
-.weread-bookshelf-view .weread-bookshelf-summary-card {
-	gap: 0;
-	margin: 0;
-	padding: 0 2px;
-}
-.weread-bookshelf-view .weread-bookshelf-summary-item {
-	gap: 0;
-	margin: 0;
-}
-.weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
-	content: '·';
-	display: inline;
-	width: auto;
-	height: auto;
-	margin: 0 6px;
-	background: none;
-	color: var(--text-faint);
-}
-.weread-bookshelf-view .weread-bookshelf-summary-icon {
+/* While searching, the stats give way: sync time first. */
+.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.is-open) .weread-bookshelf-summary-item.is-sync,
+.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.has-query) .weread-bookshelf-summary-item.is-sync {
 	display: none;
 }
-.weread-bookshelf-view .weread-bookshelf-summary-value {
-	color: var(--text-muted);
-	font-size: 12px;
-	font-weight: 400;
-}
-.weread-bookshelf-view .weread-bookshelf-summary-item.is-match .weread-bookshelf-summary-value {
-	color: var(--interactive-accent);
-}
-@container (max-width: 520px) {
-	.weread-bookshelf-view .weread-bookshelf-search {
-		flex: 1 1 auto;
+@container (max-width: 620px) {
+	.weread-bookshelf-summary-item.is-sync,
+	.weread-bookshelf-tool-divider {
+		display: none;
 	}
-	/* Narrow panes: the panel spans the toolbar instead of hanging off the button. */
-	.weread-bookshelf-view .weread-bookshelf-toolbar {
-		position: relative;
+	.weread-bookshelf-summary-unit {
+		font-size: 0;
 	}
+	.weread-bookshelf-summary-unit::after {
+		content: attr(data-short);
+		font-size: 12px;
+	}
+	.weread-bookshelf-summary-num {
+		font-size: 15px;
+	}
+	.weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
+		margin: 0 5px;
+	}
+	/* Narrow panes: the filter panel spans the toolbar; open search covers the stats. */
 	.weread-bookshelf-filter-anchor {
 		position: static;
 	}
@@ -970,13 +1092,33 @@
 		width: auto;
 		max-width: none;
 	}
-	.weread-bookshelf-sort-label,
-	.weread-bookshelf-filter-toggle-label {
+	.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.is-open) .weread-bookshelf-summary,
+	.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.has-query) .weread-bookshelf-summary {
 		display: none;
 	}
-	.weread-bookshelf-view .weread-bookshelf-filter-toggle,
-	.weread-bookshelf-view .weread-bookshelf-sort-button {
-		padding: 0 9px;
+	/* Open search takes whatever space the icons leave instead of a fixed width. */
+	.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.is-open) .weread-bookshelf-toolbar-filters,
+	.weread-bookshelf-toolbar:has(.weread-bookshelf-search-box.has-query) .weread-bookshelf-toolbar-filters {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.weread-bookshelf-view .weread-bookshelf-search-box.is-open,
+	.weread-bookshelf-view .weread-bookshelf-search-box.has-query {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.weread-bookshelf-view .weread-bookshelf-search-box.is-open .weread-bookshelf-search,
+	.weread-bookshelf-view .weread-bookshelf-search-box.has-query .weread-bookshelf-search {
+		width: 100%;
+	}
+}
+@container (max-width: 380px) {
+	.weread-bookshelf-view .weread-bookshelf-summary-item:nth-child(2) {
+		display: none;
+	}
+	.weread-bookshelf-view .weread-bookshelf-tool,
+	.weread-bookshelf-view .weread-bookshelf-toolbar-actions .weread-toolbar-icon-button {
+		width: 28px;
 	}
 	.weread-bookshelf-view .weread-bookshelf-view-option {
 		width: 26px;

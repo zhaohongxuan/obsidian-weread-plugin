@@ -198,8 +198,8 @@ test('bookshelf batches 150 items by 60, preserves folder counts, and enables la
 	const view = bookshelfFixture(books, folders);
 	view.renderBooks();
 
-	const summaryValues = findAll(view.summaryEl, (n) => hasCls(n, 'weread-bookshelf-summary-value'));
-	assert.equal(summaryValues[0].options.text, '150 本书');
+	const summaryNums = findAll(view.summaryEl, (n) => hasCls(n, 'weread-bookshelf-summary-num'));
+	assert.equal(summaryNums[0].options.text, '150');
 
 	const mixedGrid = findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-mixed-grid'))[0];
 	assert.ok(mixedGrid);
