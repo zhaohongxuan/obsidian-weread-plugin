@@ -1124,3 +1124,9 @@
 		width: 26px;
 	}
 }
+
+/* 平铺（封面）视图：书单只显示封面拼贴和本数；名称在悬停提示和读屏文字里。 */
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-title,
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-mark {
+	display: none;
+}

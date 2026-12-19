@@ -144,6 +144,9 @@ window.bookshelfSmoke={assertions,errors,mount,
   check(!root.querySelector('.weread-bookshelf-filter-panel').classList.contains('is-open')&&getComputedStyle(root.querySelector('.weread-bookshelf-filter-panel')).display==='none','Filter panel starts closed');
   check(root.querySelector('.weread-bookshelf-sort-button')?.textContent==='书名','Sort button names the current order');
   check(cards().length>0&&noTitles(),'Cover view shows covers without titles underneath');
+  const tiles=[...root.querySelectorAll('.weread-bookshelf-folder-card')];
+  check(tiles.length>0&&tiles.every(tile=>getComputedStyle(tile.querySelector('.weread-bookshelf-folder-title')).display==='none'&&getComputedStyle(tile.querySelector('.weread-bookshelf-folder-mark')).display==='none'),'Cover view folders show neither a name nor the folder icon');
+  check(tiles.every(tile=>tile.getAttribute('title')&&tile.getAttribute('aria-label').startsWith('打开文件夹')),'Folder names stay in the tooltip and accessible name');
   check(syncAction().getAttribute('aria-label')?.includes('同步'),'Sync icon has an accessible action name');
   check(root.querySelectorAll('.weread-bookshelf-toolbar select').length===4,'One category dropdown is added alongside the original three');
   same([...control('genre').options].map(option=>option.textContent),['全部分类','小说','历史','哲学宗教','暂未获取分类'],'Category dropdown uses official primary categories and an honest unknown label');
