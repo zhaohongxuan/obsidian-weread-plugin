@@ -332,12 +332,12 @@
 	/* Books and boxes stand this far behind the front edge, on the top face. */
 	--shelf-setback: 10px;
 	--shelf-lip: 14px;
-	--shelf-top-back: #e6e6ea;
-	--shelf-top-front: #f6f6f8;
-	--shelf-front-a: #ffffff;
-	--shelf-front-b: #f1f1f4;
-	--shelf-edge: rgba(0, 0, 0, 0.1);
-	--shelf-shadow: rgba(0, 0, 0, 0.13);
+	--shelf-top-back: #d8d8de;
+	--shelf-top-front: #e9e9ee;
+	--shelf-front-a: #f1f1f5;
+	--shelf-front-b: #dedee4;
+	--shelf-edge: rgba(0, 0, 0, 0.14);
+	--shelf-shadow: rgba(0, 0, 0, 0.15);
 	padding: 28px 0 4px;
 	background: transparent;
 }
