@@ -23,7 +23,7 @@ export function moment(value){const d=new Date(value);return {isValid:()=>Number
 const settings = String.raw`
 const value={wereadApiKey:'synthetic-not-a-real-key',cookies:[],isCookieValid:false,bookshelfSourceMode:'bookshelf',bookshelfDefaultSyncStatusFilter:'all',bookshelfViewMode:'list',bookshelfSortMode:'title',bookshelfGroupByYear:false,bookshelfShowCoverTitle:true,saveArticleToggle:true,lastSyncTime:0,lastSyncBookCount:0};
 const listeners=new Set();
-export const settingsStore={subscribe(fn){listeners.add(fn);fn(value);return ()=>listeners.delete(fn);},listenerCount:()=>listeners.size,current:()=>value,actions:{setBookshelfViewMode(mode){value.bookshelfViewMode=mode;}}};
+export const settingsStore={subscribe(fn){listeners.add(fn);fn(value);return ()=>listeners.delete(fn);},listenerCount:()=>listeners.size,current:()=>value,actions:{setBookshelfViewMode(mode){value.bookshelfViewMode=mode;},setBookshelfSortMode(mode){value.bookshelfSortMode=mode;}}};
 `;
 async function bundle() {
 	const output = await build({
@@ -115,7 +115,10 @@ const service={async getCollection(){loadCalls++;return collection;},getLocalCol
 const mount=async()=>{if(panel){await panel.onClose();panel.unload();}root?.remove();detail?.remove();root=document.body.createEl('main');panel=new WereadBookshelfPanel(root,plugin,service,undefined,async value=>{selection=value;root.hidden=true;detail=document.body.createEl('section',{text:'合成详情'});detail.createEl('button',{text:'返回书架'}).onclick=()=>{detail.remove();root.hidden=false;};});await panel.onOpen();await tick();};
 const search=()=>root.querySelector('.weread-bookshelf-search');
 const actions=()=>[...root.querySelectorAll('.weread-bookshelf-toolbar-actions button')];
-const syncAction=()=>actions()[0];
+const syncAction=()=>root.querySelector('.weread-bookshelf-sync-button');
+const historyAction=()=>actions().find(button=>button.getAttribute('aria-label')==='同步日志');
+const chipGroup=key=>control(key).parentElement.querySelector('.weread-bookshelf-filter-chips');
+const openFilters=()=>{const panel=root.querySelector('.weread-bookshelf-filter-panel');if(!panel.classList.contains('is-open'))root.querySelector('.weread-bookshelf-filter-toggle').click();return panel;};
 const labels={genre:'筛选书籍分类',kind:'筛选书籍类型',sync:'筛选同步状态',reading:'筛选阅读状态'};
 const control=key=>root.querySelector('select[aria-label="'+labels[key]+'"]');
 const select=(key,value)=>{const node=control(key);check(node&&[...node.options].some(option=>option.value===value),'Native select option available: '+key+' / '+value);node.value=value;node.dispatchEvent(new Event('change',{bubbles:true}));check(node.value===value&&!node.multiple&&node.selectedOptions.length===1,'Native dropdown stays single-select: '+key+' / '+value);};
@@ -131,16 +134,21 @@ const backFromFolder=()=>{const button=root.querySelector('.weread-bookshelf-fol
 window.bookshelfSmoke={assertions,errors,mount,
  header(){
   check(root.querySelector('.weread-bookshelf-toolbar')&&search().type==='search','Original toolbar and accessible search are retained');
-  check(actions().length===3,'Toolbar has sync, sync-history and view-toggle icon actions');
-  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['refresh-ccw','history','layout-grid'],'Sync and history keep their icons; the view toggle shows the current cover view');
+  check(actions().length===4,'Toolbar actions: two view options, sync history and sync');
+  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['layout-grid','library','history','refresh-ccw'],'View segment, history, then sync as the last (primary) action');
   check(actions().every(button=>button.textContent===''),'Toolbar actions keep icon-button presentation');
+  check(syncAction().classList.contains('mod-cta')&&actions().filter(button=>button.classList.contains('mod-cta')).length===1,'Sync is the only accent action');
+  const filterToggle=root.querySelector('.weread-bookshelf-filter-toggle');
+  check(getComputedStyle(filterToggle).display!=='none'&&filterToggle.textContent.includes('筛选'),'One 筛选 button replaces the four dropdowns on every width');
+  check(!root.querySelector('.weread-bookshelf-filter-panel').classList.contains('is-open')&&getComputedStyle(root.querySelector('.weread-bookshelf-filter-panel')).display==='none','Filter panel starts closed');
+  check(root.querySelector('.weread-bookshelf-sort-button')?.textContent==='书名','Sort button names the current order');
   check(syncAction().getAttribute('aria-label')?.includes('同步'),'Sync icon has an accessible action name');
   check(root.querySelectorAll('.weread-bookshelf-toolbar select').length===4,'One category dropdown is added alongside the original three');
   same([...control('genre').options].map(option=>option.textContent),['全部分类','小说','历史','哲学宗教','暂未获取分类'],'Category dropdown uses official primary categories and an honest unknown label');
   for(const key of Object.keys(labels))check(control(key)&&!control(key).multiple&&control(key).value==='all','Named native dropdown starts with ALL: '+key);
   check(root.querySelector('.weread-bookshelf-summary-card'),'Original summary-card layout is retained');
   check(syncCalls.length===0,'Opening the panel never synchronizes notes implicitly');
-  actions()[1].click();check(window.historyOpened===1,'Retained history icon opens the mocked sync-history modal');
+  historyAction().click();check(window.historyOpened===1,'Retained history icon opens the mocked sync-history modal');
  },
  startSync(){syncAction().click();check(syncCalls.length===1&&!syncCalls[0].force,'Sync icon starts normal synchronization');check(syncAction().querySelector('[data-icon="square"]')&&syncAction().getAttribute('aria-label')?.includes('取消'),'Pending sync exposes its original cancellation icon and accessible name');},
  cancelSync(){syncAction().click();check(syncCalls[0].signal.cancelled,'Cancellation reaches the original sync signal');check(syncCalls.length===1,'Cancel never starts another sync');},
@@ -149,25 +157,24 @@ window.bookshelfSmoke={assertions,errors,mount,
  async finishForce(){resolveSync(0);await tick();check(syncAction().querySelector('[data-icon="refresh-ccw"]')&&loadCalls===1,'Zero-change sync completion preserves the shelf without native file work');},
  layout(width){
   root.scrollTop=0;
-  const toggle=root.querySelector('.weread-bookshelf-filter-toggle');
-  const narrow=getComputedStyle(toggle).display!=='none';
-  const dropdowns=root.querySelector('.weread-bookshelf-filter-dropdowns');
-  if(narrow&&!dropdowns.classList.contains('is-open'))toggle.click();
+  const panel=openFilters();
+  check(panel.classList.contains('is-open')&&getComputedStyle(panel).display==='flex','Filter panel opens at '+width);
+  const panelRect=panel.getBoundingClientRect();check(panelRect.left>=-1&&panelRect.right<=width+1,'Filter panel stays inside the pane at '+width);
   check(document.documentElement.scrollWidth<=width+1&&document.body.scrollWidth<=width+1,'Page has no horizontal overflow at '+width);
   check(root.scrollWidth<=root.clientWidth+1,'Production pane has no horizontal overflow at '+width);
-  for(const node of [search(),...actions(),...Object.keys(labels).map(control)]){node.scrollIntoView({block:'nearest',inline:'nearest'});const rect=node.getBoundingClientRect();const css=getComputedStyle(node);check(rect.width>0&&rect.height>=24&&rect.left>=-1&&rect.right<=width+1,'Original control is visible and contained at '+width+': '+(node.getAttribute('aria-label')||node.tagName));check(parseFloat(css.fontSize)>=12,'Original control stays readable at '+width);}
-  check(!control('genre').multiple&&control('genre').getAttribute('aria-label')===labels.genre,'Category dropdown preserves native keyboard and accessible semantics at '+width);
+  for(const node of [search(),...actions(),root.querySelector('.weread-bookshelf-filter-toggle'),root.querySelector('.weread-bookshelf-sort-button'),...Object.keys(labels).flatMap(key=>[...chipGroup(key).children])]){node.scrollIntoView({block:'nearest',inline:'nearest'});const rect=node.getBoundingClientRect();const css=getComputedStyle(node);check(rect.width>0&&rect.height>=24&&rect.left>=-1&&rect.right<=width+1,'Original control is visible and contained at '+width+': '+(node.getAttribute('aria-label')||node.tagName));check(parseFloat(css.fontSize)>=12,'Original control stays readable at '+width);}
+  check(Object.keys(labels).every(key=>chipGroup(key).getAttribute('role')==='group'&&[...chipGroup(key).children].some(chip=>chip.getAttribute('aria-pressed')==='true')),'Every filter group exposes pressed-state chips at '+width);
  },
  resetScroll(){root.scrollTop=0;root.scrollLeft=0;},
  async shelfView(width){
-  const toggle=()=>root.querySelector('.weread-bookshelf-view-toggle');
-  const icon=()=>toggle().querySelector('svg')?.getAttribute('data-icon');
+  const option=mode=>root.querySelector('.weread-bookshelf-view-option[data-view="'+mode+'"]');
+  const current=()=>root.querySelector('.weread-bookshelf-view-option.is-active')?.dataset.view;
   const cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#3a6"/></svg>');
   const palette=[['#d23b2a',60,90],['#f2f0e8',62,88],['#1d1d1f',58,90],['#e9c341',64,86],['#2456c8',60,92],['#ef5a24',60,90],['#7b8a92',66,84]];
   books.forEach((entry,i)=>{const [fill,w,h]=palette[i%palette.length];entry.cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="'+fill+'"/><rect x="8" y="14" width="'+(w-16)+'" height="6" fill="#fff" opacity=".7"/></svg>');});
-  check(icon()==='layout-grid'&&toggle().getAttribute('aria-label')==='视图：封面（点击切换为拟物书架）','A saved list view opens as covers and the toggle names both views');
+  check(current()==='cover'&&option('cover').getAttribute('aria-pressed')==='true'&&option('shelf').getAttribute('aria-label')==='拟物书架视图','A saved list view opens as covers and both view options are named');
   check(cards().length>0&&!root.querySelector('.weread-bookshelf-card'),'No list cards are rendered anymore');
-  toggle().click();check(icon()==='library'&&settingsStore.current().bookshelfViewMode==='shelf','Click switches to 拟物书架 and saves it');
+  option('shelf').click();check(current()==='shelf'&&settingsStore.current().bookshelfViewMode==='shelf','Click switches to 拟物书架 and saves it');
   check(root.classList.contains('weread-bookshelf-shelf-view'),'The whole panel takes the shelf wall');
   const grid=root.querySelector('.weread-bookshelf-grid');
   check(grid.classList.contains('weread-bookshelf-shelf-mode'),'Shelf class is applied');
@@ -202,11 +209,18 @@ window.bookshelfSmoke={assertions,errors,mount,
   openFolder('思考书单');m=measure();
   check(m.items.length===3&&m.off===0,'Folder contents stay on shelves at '+width);
   backFromFolder();
-  toggle().click();check(icon()==='layout-grid'&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&!root.classList.contains('weread-bookshelf-shelf-view')&&settingsStore.current().bookshelfViewMode==='cover','Second click returns to the cover view');
+  option('cover').click();check(current()==='cover'&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&!root.classList.contains('weread-bookshelf-shelf-view')&&settingsStore.current().bookshelfViewMode==='cover','Second click returns to the cover view');
   check(cards().length>0,'Cover view renders cover cards again');
  },
- prepareKeyboard(){select('genre','all');control('genre').focus();check(document.activeElement===control('genre'),'Native category select accepts keyboard focus');},
- verifyTab(){check(document.activeElement instanceof HTMLSelectElement&&document.activeElement!==control('genre'),'Tab advances to another original native dropdown');},
+ prepareKeyboard(){select('genre','all');openFilters();const first=chipGroup('genre').children[0];first.focus();check(document.activeElement===first,'Category chip accepts keyboard focus');},
+ verifyTab(){const active=document.activeElement;check(active.classList.contains('weread-bookshelf-filter-chip')&&active!==chipGroup('genre').children[0],'Tab advances to the next filter chip, skipping hidden selects');
+  active.click();check(control('genre').value===active.dataset.value,'Clicking a chip drives the native select');
+  const badge=root.querySelector('.weread-bookshelf-filter-badge');check(!badge.hidden&&badge.textContent==='1','Badge counts active filters');
+  check(root.querySelector('.weread-bookshelf-summary').textContent.includes('筛选出'),'Meta line shows the matched count while filtering');
+  const reset=root.querySelector('.weread-bookshelf-filter-reset');check(!reset.hidden,'Reset appears while filtering');reset.click();
+  check(control('genre').value==='all'&&root.querySelector('.weread-bookshelf-filter-badge').hidden,'Reset clears every filter');
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));check(!root.querySelector('.weread-bookshelf-filter-panel').classList.contains('is-open'),'Escape closes the filter panel');
+  const sort=root.querySelector('.weread-bookshelf-sort-button');sort.click();check(sort.textContent==='最近阅读'&&settingsStore.current().bookshelfSortMode==='recent','Sort button toggles and saves the order');},
  async close(){await panel.onClose();panel.unload();check(settingsStore.listenerCount()===0&&root.children.length===0,'Closing production panel unsubscribes and clears its DOM');},
  async filters(){
   same(folderNames(),['周末阅读','思考书单'],'Unfiltered shelf preserves original folder tiles');
@@ -323,7 +337,7 @@ for (const width of [1100, 390]) {
 			await browser.evaluate(`bookshelfSmoke.shelfView(${width})`);
 			if (process.env.BOOKSHELF_FILTER_SCREENSHOTS) {
 				await mkdir(process.env.BOOKSHELF_FILTER_SCREENSHOTS, { recursive: true });
-				await browser.evaluate(`document.querySelector('.weread-bookshelf-view-toggle').click()`);
+				await browser.evaluate(`document.querySelector('.weread-bookshelf-view-option[data-view="shelf"]').click()`);
 				await browser.evaluate('new Promise((r) => setTimeout(r, 150))');
 				await browser.screenshot(path.join(process.env.BOOKSHELF_FILTER_SCREENSHOTS, `shelf-${width}.png`));
 			}

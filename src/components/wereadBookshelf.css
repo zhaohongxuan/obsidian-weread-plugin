@@ -724,3 +724,261 @@
 		transition: none;
 	}
 }
+
+/* ---------- 书架工具栏（一行精简） ----------
+   search · 筛选 (badge + grouped chip panel) · 排序 … 视图分段 · 同步日志 · 同步.
+   Selectors are prefixed with .weread-bookshelf-view to override the legacy style.css. */
+.weread-bookshelf-view .weread-bookshelf-toolbar {
+	flex-wrap: nowrap;
+	gap: 8px;
+	margin: 0 0 4px;
+}
+.weread-bookshelf-view .weread-bookshelf-toolbar-filters {
+	flex: 1 1 auto;
+	flex-wrap: nowrap;
+	gap: 8px;
+	min-width: 0;
+}
+.weread-bookshelf-view .weread-bookshelf-search {
+	flex: 0 1 320px;
+	min-width: 100px;
+	height: 32px;
+	border-radius: 8px;
+}
+.weread-bookshelf-filter-anchor {
+	position: relative;
+	flex: none;
+}
+.weread-bookshelf-view .weread-bookshelf-filter-toggle,
+.weread-bookshelf-view .weread-bookshelf-sort-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--background-primary);
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+	color: var(--text-normal);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.weread-bookshelf-view .weread-bookshelf-filter-toggle:hover,
+.weread-bookshelf-view .weread-bookshelf-sort-button:hover {
+	background: var(--background-modifier-hover);
+}
+.weread-bookshelf-view .weread-bookshelf-filter-toggle.is-filtered {
+	box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+.weread-bookshelf-filter-toggle-icon,
+.weread-bookshelf-sort-icon {
+	display: inline-flex;
+}
+.weread-bookshelf-filter-toggle-icon svg,
+.weread-bookshelf-sort-icon svg {
+	width: 15px;
+	height: 15px;
+}
+.weread-bookshelf-filter-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	box-sizing: border-box;
+	border-radius: 9px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: 11px;
+	font-weight: 600;
+}
+.weread-bookshelf-filter-badge[hidden] {
+	display: none;
+}
+/* The grouped panel: hidden until opened on every width. */
+.weread-bookshelf-view .weread-bookshelf-filter-dropdowns.weread-bookshelf-filter-panel {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 30;
+	display: none;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 12px;
+	width: 320px;
+	max-width: calc(100cqw - 8px);
+	max-height: 60vh;
+	margin: 0;
+	padding: 14px 16px;
+	overflow: auto;
+	box-sizing: border-box;
+	border: 0;
+	border-radius: 12px;
+	background: var(--background-primary);
+	box-shadow:
+		0 12px 32px rgba(0, 0, 0, 0.16),
+		0 0 0 1px var(--background-modifier-border);
+}
+.weread-bookshelf-view .weread-bookshelf-filter-dropdowns.weread-bookshelf-filter-panel.is-open {
+	display: flex;
+}
+.weread-bookshelf-filter-group {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+.weread-bookshelf-filter-group-title {
+	color: var(--text-muted);
+	font-size: 11px;
+	font-weight: 500;
+}
+.weread-bookshelf-filter-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.weread-bookshelf-view .weread-bookshelf-filter-chip {
+	height: 28px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--background-secondary);
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+	color: var(--text-normal);
+	font-size: 12.5px;
+	cursor: pointer;
+}
+.weread-bookshelf-view .weread-bookshelf-filter-chip:hover {
+	background: var(--background-modifier-hover);
+}
+.weread-bookshelf-view .weread-bookshelf-filter-chip.is-active {
+	background: var(--text-normal);
+	box-shadow: none;
+	color: var(--background-primary);
+}
+.weread-bookshelf-view .weread-bookshelf-filter-chip:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+/* Native selects remain as the state source but are visually hidden. */
+.weread-bookshelf-view .weread-bookshelf-native-select {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	border: 0;
+	white-space: nowrap;
+}
+.weread-bookshelf-view .weread-bookshelf-filter-reset {
+	align-self: flex-start;
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--interactive-accent);
+	font-size: 12px;
+	cursor: pointer;
+}
+.weread-bookshelf-filter-reset[hidden] {
+	display: none;
+}
+/* Right side: uniform 32px icon buttons; sync stays the only accent. */
+.weread-bookshelf-view .weread-bookshelf-toolbar-actions {
+	flex: none;
+	flex-wrap: nowrap;
+	gap: 6px;
+	margin-left: auto;
+}
+.weread-bookshelf-view .weread-bookshelf-view-toggle {
+	display: inline-flex;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 9px;
+	background: var(--background-modifier-hover);
+}
+.weread-bookshelf-view .weread-bookshelf-view-option {
+	width: 30px;
+	height: 28px;
+	padding: 0;
+	border-radius: 7px;
+	color: var(--text-muted);
+}
+.weread-bookshelf-view .weread-bookshelf-view-option.is-active {
+	background: var(--background-primary);
+	color: var(--text-normal);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.weread-bookshelf-view .weread-bookshelf-view-option svg {
+	width: 16px;
+	height: 16px;
+}
+/* 统计条：one quiet line under the toolbar instead of a card. */
+.weread-bookshelf-view .weread-bookshelf-summary {
+	margin: 0 0 8px;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-card {
+	gap: 0;
+	margin: 0;
+	padding: 0 2px;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item {
+	gap: 0;
+	margin: 0;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item:not(:first-child)::before {
+	content: '·';
+	display: inline;
+	width: auto;
+	height: auto;
+	margin: 0 6px;
+	background: none;
+	color: var(--text-faint);
+}
+.weread-bookshelf-view .weread-bookshelf-summary-icon {
+	display: none;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-value {
+	color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 400;
+}
+.weread-bookshelf-view .weread-bookshelf-summary-item.is-match .weread-bookshelf-summary-value {
+	color: var(--interactive-accent);
+}
+@container (max-width: 520px) {
+	.weread-bookshelf-view .weread-bookshelf-search {
+		flex: 1 1 auto;
+	}
+	/* Narrow panes: the panel spans the toolbar instead of hanging off the button. */
+	.weread-bookshelf-view .weread-bookshelf-toolbar {
+		position: relative;
+	}
+	.weread-bookshelf-filter-anchor {
+		position: static;
+	}
+	.weread-bookshelf-view .weread-bookshelf-filter-dropdowns.weread-bookshelf-filter-panel {
+		left: 0;
+		right: 0;
+		width: auto;
+		max-width: none;
+	}
+	.weread-bookshelf-sort-label,
+	.weread-bookshelf-filter-toggle-label {
+		display: none;
+	}
+	.weread-bookshelf-view .weread-bookshelf-filter-toggle,
+	.weread-bookshelf-view .weread-bookshelf-sort-button {
+		padding: 0 9px;
+	}
+	.weread-bookshelf-view .weread-bookshelf-view-option {
+		width: 26px;
+	}
+}

@@ -199,7 +199,7 @@ test('bookshelf batches 150 items by 60, preserves folder counts, and enables la
 	view.renderBooks();
 
 	const summaryValues = findAll(view.summaryEl, (n) => hasCls(n, 'weread-bookshelf-summary-value'));
-	assert.equal(summaryValues[0].options.text, '书籍 150 本');
+	assert.equal(summaryValues[0].options.text, '150 本书');
 
 	const mixedGrid = findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-mixed-grid'))[0];
 	assert.ok(mixedGrid);

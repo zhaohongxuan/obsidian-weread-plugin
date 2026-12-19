@@ -157,6 +157,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private sortMode: BookshelfSort = 'recent';
 	private viewMode: BookshelfViewMode = normalizeViewMode(get(settingsStore).bookshelfViewMode);
 	private updateViewButton?: () => void;
+	private syncFilterControls?: () => void;
 	private loading = false;
 	private emptyStateEl: HTMLElement;
 	private summaryEl: HTMLElement;
@@ -220,49 +221,56 @@ export class WereadBookshelfPanel extends WereadPanel {
 			this.renderBooks();
 		});
 
-		// 筛选按钮（窄屏时显示）
-		const filterToggle = toolbarFilters.createEl('button', {
+		// One 筛选 button opens a grouped panel of chips. The native selects stay in the DOM
+		// as the single source of truth (their change handlers drive filtering) but are
+		// visually hidden; chips set the select value and dispatch its change event.
+		const filterAnchor = toolbarFilters.createDiv({ cls: 'weread-bookshelf-filter-anchor' });
+		const filterToggle = filterAnchor.createEl('button', {
 			cls: 'weread-bookshelf-filter-toggle',
-			attr: { 'aria-label': '显示筛选选项' }
+			attr: { type: 'button', 'aria-label': '筛选', 'aria-expanded': 'false' }
 		});
-		filterToggle.textContent = '筛选';
-		setIcon(filterToggle, 'chevron-down');
+		setIcon(
+			filterToggle.createSpan({ cls: 'weread-bookshelf-filter-toggle-icon', attr: { 'aria-hidden': 'true' } }),
+			'sliders-horizontal'
+		);
+		filterToggle.createSpan({ cls: 'weread-bookshelf-filter-toggle-label', text: '筛选' });
+		const filterBadge = filterToggle.createSpan({ cls: 'weread-bookshelf-filter-badge' });
+		filterBadge.hidden = true;
 
-		// 筛选下拉菜单容器（包含3个select）
-		const filterDropdowns = toolbarFilters.createDiv({
-			cls: 'weread-bookshelf-filter-dropdowns'
+		const filterDropdowns = filterAnchor.createDiv({
+			cls: 'weread-bookshelf-filter-dropdowns weread-bookshelf-filter-panel'
 		});
-
-		this.genreSelect = filterDropdowns.createEl('select', {
-			cls: 'dropdown weread-bookshelf-genre-filter',
-			attr: { 'aria-label': '筛选书籍分类' }
-		});
-		this.genreSelect.onchange = () => {
-			this.genreFilter = this.genreSelect.value;
-			this.activeFolderId = null;
-			this.renderBooks();
+		const chipGroups: { select: HTMLSelectElement; chips: HTMLElement }[] = [];
+		const addGroup = (title: string, label: string, cls = 'dropdown'): HTMLSelectElement => {
+			const group = filterDropdowns.createDiv({ cls: 'weread-bookshelf-filter-group' });
+			group.createDiv({ cls: 'weread-bookshelf-filter-group-title', text: title });
+			const chips = group.createDiv({
+				cls: 'weread-bookshelf-filter-chips',
+				attr: { role: 'group', 'aria-label': title }
+			});
+			const select = group.createEl('select', {
+				cls: `${cls} weread-bookshelf-native-select`,
+				attr: { 'aria-label': label, tabindex: '-1', 'aria-hidden': 'true' }
+			});
+			chipGroups.push({ select, chips });
+			return select;
 		};
 
-		const categorySelect = filterDropdowns.createEl('select', {
-			cls: 'dropdown',
-			attr: { 'aria-label': '筛选书籍类型' }
-		});
+		const readingStatusSelect = addGroup('阅读状态', '筛选阅读状态');
 		[
-			['all', '全部类型'],
-			['book', '图书'],
-			['article', '公众号']
+			['all', '在读+已读'],
+			['reading', '在读'],
+			['finished', '已读']
 		].forEach(([value, label]) => {
-			categorySelect.createEl('option', { value, text: label });
+			const option = readingStatusSelect.createEl('option', { value, text: label });
+			option.selected = value === this.readingStatusFilter;
 		});
-		categorySelect.onchange = () => {
-			this.categoryFilter = categorySelect.value as CategoryFilter;
+		readingStatusSelect.onchange = () => {
+			this.readingStatusFilter = readingStatusSelect.value as ReadingStatusFilter;
 			this.renderBooks();
 		};
 
-		const syncStatusSelect = filterDropdowns.createEl('select', {
-			cls: 'dropdown',
-			attr: { 'aria-label': '筛选同步状态' }
-		});
+		const syncStatusSelect = addGroup('同步状态', '筛选同步状态');
 		[
 			['all', '全部状态', ''],
 			['remoteOnly', '仅远程', '只在微信读书有，本地还没同步'],
@@ -280,39 +288,127 @@ export class WereadBookshelfPanel extends WereadPanel {
 			this.renderBooks();
 		};
 
-		const readingStatusSelect = filterDropdowns.createEl('select', {
-			cls: 'dropdown',
-			attr: { 'aria-label': '筛选阅读状态' }
-		});
+		const categorySelect = addGroup('类型', '筛选书籍类型');
 		[
-			['all', '在读+已读'],
-			['reading', '在读'],
-			['finished', '已读']
+			['all', '全部类型'],
+			['book', '图书'],
+			['article', '公众号']
 		].forEach(([value, label]) => {
-			const option = readingStatusSelect.createEl('option', { value, text: label });
-			option.selected = value === this.readingStatusFilter;
+			categorySelect.createEl('option', { value, text: label });
 		});
-		readingStatusSelect.onchange = () => {
-			this.readingStatusFilter = readingStatusSelect.value as ReadingStatusFilter;
+		categorySelect.onchange = () => {
+			this.categoryFilter = categorySelect.value as CategoryFilter;
 			this.renderBooks();
+		};
+
+		this.genreSelect = addGroup('分类', '筛选书籍分类', 'dropdown weread-bookshelf-genre-filter');
+		this.genreSelect.onchange = () => {
+			this.genreFilter = this.genreSelect.value;
+			this.activeFolderId = null;
+			this.renderBooks();
+		};
+
+		const resetFilters = filterDropdowns.createEl('button', {
+			cls: 'weread-bookshelf-filter-reset',
+			text: '清除筛选',
+			attr: { type: 'button' }
+		});
+		resetFilters.onclick = () => {
+			for (const { select } of chipGroups) select.value = 'all';
+			this.readingStatusFilter = 'all';
+			this.syncStatusFilter = 'all';
+			this.categoryFilter = 'all';
+			this.genreFilter = 'all';
+			this.activeFolderId = null;
+			this.renderBooks();
+		};
+
+		const sortButton = toolbarFilters.createEl('button', {
+			cls: 'weread-bookshelf-sort-button',
+			attr: { type: 'button' }
+		});
+		const sortIcon = sortButton.createSpan({ cls: 'weread-bookshelf-sort-icon', attr: { 'aria-hidden': 'true' } });
+		setIcon(sortIcon, 'arrow-down-wide-narrow');
+		const sortLabel = sortButton.createSpan({ cls: 'weread-bookshelf-sort-label' });
+		sortButton.onclick = () => {
+			this.sortMode = this.sortMode === 'recent' ? 'title' : 'recent';
+			settingsStore.actions.setBookshelfSortMode(this.sortMode);
+			this.renderBooks();
+		};
+
+		this.syncFilterControls = () => {
+			for (const { select, chips } of chipGroups) {
+				const options = Array.from(select.options).map((option) => [
+					option.value,
+					option.value === 'all' ? '全部' : option.text,
+					option.title
+				]);
+				const key = JSON.stringify(options);
+				if (chips.dataset.options !== key) {
+					const focused = chips.contains(activeDocument.activeElement)
+						? (activeDocument.activeElement as HTMLElement).dataset.value
+						: undefined;
+					chips.dataset.options = key;
+					chips.empty();
+					for (const [value, text, title] of options) {
+						const chip = chips.createEl('button', {
+							cls: 'weread-bookshelf-filter-chip',
+							text,
+							attr: { type: 'button', 'data-value': value }
+						});
+						if (title) chip.setAttr('title', title);
+						chip.onclick = (event) => {
+							event.stopPropagation();
+							select.value = value;
+							select.dispatchEvent(new Event('change'));
+							chip.focus();
+						};
+						if (value === focused) chip.focus();
+					}
+				}
+				for (const chip of Array.from(chips.children) as HTMLElement[]) {
+					const selected = chip.dataset.value === select.value;
+					chip.classList.toggle('is-active', selected);
+					chip.setAttr('aria-pressed', String(selected));
+				}
+			}
+			const active = chipGroups.filter(({ select }) => select.value !== 'all').length;
+			filterBadge.setText(active ? String(active) : '');
+			filterBadge.hidden = !active;
+			filterToggle.classList.toggle('is-filtered', active > 0);
+			filterToggle.setAttr('aria-label', active ? `筛选（已启用 ${active} 项）` : '筛选');
+			resetFilters.hidden = !active;
+			const sortText = this.sortMode === 'title' ? '书名' : '最近阅读';
+			sortLabel.setText(sortText);
+			sortButton.setAttr('aria-label', `排序：${sortText}（点击切换为${this.sortMode === 'title' ? '最近阅读' : '书名'}）`);
+			applyTooltip(sortButton, `排序：${sortText}`);
 		};
 
 		// 筛选按钮点击事件
 		filterToggle.addEventListener('click', (event) => {
 			event.stopPropagation();
-			filterDropdowns.classList.toggle('is-open');
+			const open = filterDropdowns.classList.toggle('is-open');
+			filterToggle.setAttr('aria-expanded', String(open));
+		});
+		this.registerDomEvent(activeDocument, 'keydown', (event: KeyboardEvent) => {
+			if (event.key === 'Escape' && filterDropdowns.classList.contains('is-open')) {
+				filterDropdowns.classList.remove('is-open');
+				filterToggle.setAttr('aria-expanded', 'false');
+				filterToggle.focus();
+			}
 		});
 
 		// 点击外部关闭popover
 		this.registerDomEvent(activeDocument, 'click', (event) => {
-			if (!toolbarFilters.contains(event.target as Node)) {
+			if (!filterAnchor.contains(event.target as Node)) {
 				filterDropdowns.classList.remove('is-open');
+				filterToggle.setAttr('aria-expanded', 'false');
 			}
 		});
 
 		const toolbarActions = toolbar.createDiv({ cls: 'weread-bookshelf-toolbar-actions' });
 		const syncButton = toolbarActions.createEl('button', {
-			cls: 'clickable-icon weread-bookshelf-icon-button weread-toolbar-icon-button mod-cta'
+			cls: 'clickable-icon weread-bookshelf-icon-button weread-toolbar-icon-button weread-bookshelf-sync-button mod-cta'
 		});
 		setIcon(syncButton, 'refresh-ccw');
 
@@ -364,31 +460,38 @@ export class WereadBookshelfPanel extends WereadPanel {
 		});
 		setIcon(syncLogButton, 'history');
 
-		// One icon toggles 封面 ↔ 拟物书架; the choice is saved as the default view.
-		const viewButton = toolbarActions.createEl('button', {
-			cls: 'clickable-icon weread-bookshelf-icon-button weread-toolbar-icon-button weread-bookshelf-view-toggle'
+		// Segmented 封面 | 拟物书架 control; the choice is saved as the default view.
+		const viewGroup = toolbarActions.createDiv({
+			cls: 'weread-bookshelf-view-toggle',
+			attr: { role: 'group', 'aria-label': '书架视图' }
+		});
+		const viewButtons = VIEW_MODES.map((entry) => {
+			const button = viewGroup.createEl('button', {
+				cls: 'clickable-icon weread-bookshelf-view-option',
+				attr: { type: 'button', 'data-view': entry.mode, 'aria-label': `${entry.label}视图` }
+			});
+			setIcon(button, entry.icon);
+			applyTooltip(button, `${entry.label}视图`);
+			button.onclick = () => {
+				if (this.viewMode === entry.mode) return;
+				this.viewMode = entry.mode;
+				settingsStore.actions.setBookshelfViewMode(this.viewMode);
+				updateViewButton();
+				this.renderBooks();
+			};
+			return button;
 		});
 		const updateViewButton = () => {
-			const index = Math.max(
-				0,
-				VIEW_MODES.findIndex((entry) => entry.mode === this.viewMode)
-			);
-			const current = VIEW_MODES[index];
-			const next = VIEW_MODES[(index + 1) % VIEW_MODES.length];
-			setIcon(viewButton, current.icon);
-			viewButton.dataset.view = current.mode;
-			viewButton.setAttribute('aria-label', `视图：${current.label}（点击切换为${next.label}）`);
-			applyTooltip(viewButton, `视图：${current.label}（点击切换为${next.label}）`);
+			for (const button of viewButtons) {
+				const selected = button.dataset.view === this.viewMode;
+				button.classList.toggle('is-active', selected);
+				button.setAttr('aria-pressed', String(selected));
+			}
 		};
 		updateViewButton();
-		viewButton.onclick = () => {
-			const index = VIEW_MODES.findIndex((entry) => entry.mode === this.viewMode);
-			this.viewMode = VIEW_MODES[(index + 1) % VIEW_MODES.length].mode;
-			settingsStore.actions.setBookshelfViewMode(this.viewMode);
-			updateViewButton();
-			this.renderBooks();
-		};
 		this.updateViewButton = updateViewButton;
+		// Order: view, history, then the primary sync action last.
+		toolbarActions.append(viewGroup, syncLogButton, syncButton);
 
 		syncButton.onclick = async () => {
 			if (isSyncing) return;
@@ -688,6 +791,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 	private renderBooks(): void {
 		const epoch = this.nextRenderEpoch();
 		this.updateGenreFilter();
+		this.syncFilterControls?.();
 		const filteredBooks = this.getFilteredBooks();
 		this.gridEl.empty();
 		this.emptyStateEl.empty();
@@ -947,7 +1051,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 			cls: 'weread-bookshelf-summary-value',
 			text:
 				this.sourceMode === 'bookshelf'
-					? `书籍 ${this.collection.books.filter((book) => book.remoteExists).length} 本`
+					? `${this.collection.books.filter((book) => book.remoteExists).length} 本书`
 					: `${filteredBooks.length} 本书`
 		});
 		applyTooltip(
@@ -969,11 +1073,25 @@ export class WereadBookshelfPanel extends WereadPanel {
 			cls: 'weread-bookshelf-summary-value',
 			text:
 				this.sourceMode === 'bookshelf'
-					? `${totalNotes} 个本地笔记`
-					: `${totalNotes} 个笔记`
+					? `${totalNotes} 条本地笔记`
+					: `${totalNotes} 条笔记`
 		});
 		applyTooltip(noteSection, `笔记总数: ${totalNotes}`);
 
+
+		// Matched count, only while a filter or search narrows the shelf.
+		const narrowed =
+			Boolean(this.searchKeyword) ||
+			this.categoryFilter !== 'all' ||
+			this.genreFilter !== 'all' ||
+			this.syncStatusFilter !== 'all' ||
+			this.readingStatusFilter !== 'all';
+		if (this.sourceMode === 'bookshelf' && narrowed) {
+			card.createDiv({ cls: 'weread-bookshelf-summary-item is-match' }).createDiv({
+				cls: 'weread-bookshelf-summary-value',
+				text: `筛选出 ${filteredBooks.length} 本`
+			});
+		}
 
 		// Last sync time section
 		const syncSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
@@ -982,8 +1100,8 @@ export class WereadBookshelfPanel extends WereadPanel {
 		let syncText: string;
 		let syncTooltip: string;
 		if (settings.lastSyncTime > 0) {
-			syncText = getRelativeTimeInChinese(settings.lastSyncTime);
-			syncTooltip = `上次同步: ${new Date(settings.lastSyncTime).toLocaleString()}`;
+			syncText = `${getRelativeTimeInChinese(settings.lastSyncTime)}同步`;
+			syncTooltip = `上次同步: ${new Date(settings.lastSyncTime).toLocaleString()}，更新 ${settings.lastSyncBookCount} 本`;
 		} else {
 			syncText = '尚未同步';
 			syncTooltip = '尚未同步';
@@ -994,15 +1112,6 @@ export class WereadBookshelfPanel extends WereadPanel {
 		});
 		applyTooltip(syncSection, syncTooltip);
 
-		// Updated books count section
-		const updateSection = card.createDiv({ cls: 'weread-bookshelf-summary-item' });
-		const updateIcon = updateSection.createDiv({ cls: 'weread-bookshelf-summary-icon' });
-		setIcon(updateIcon, 'refresh-ccw');
-		updateSection.createDiv({
-			cls: 'weread-bookshelf-summary-value',
-			text: `${settings.lastSyncBookCount} 本`
-		});
-		applyTooltip(updateSection, `更新数量: ${settings.lastSyncBookCount} 本`);
 	}
 
 	private renderCoverCard(book: BookshelfBook, container: HTMLElement): void {
