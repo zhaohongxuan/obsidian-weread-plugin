@@ -1,0 +1,322 @@
+// Run: node --test tests/readingWall.mjs
+// Synthetic shelf data only; no WeRead credentials, network or Obsidian vault.
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { build, transformSync } from 'esbuild';
+import { browserHarness, chromeAvailable } from './helpers/detailBrowserHarness.mjs';
+
+const module = { exports: {} };
+new Function(
+	'module',
+	'exports',
+	transformSync(readFileSync('src/readingWall.ts', 'utf8'), {
+		loader: 'ts',
+		format: 'cjs',
+		target: 'es2020'
+	}).code
+)(module, module.exports);
+const wall = module.exports;
+
+const sec = (y, m, d) => new Date(y, m - 1, d, 12).getTime() / 1000;
+const book = (id, overrides = {}) => ({
+	bookId: id,
+	title: `书${id}`,
+	author: '作者',
+	category: '文学',
+	isArticle: false,
+	remoteExists: true,
+	finished: true,
+	lastReadTime: sec(2026, 6, 1),
+	progress: { state: 'idle' },
+	...overrides
+});
+const loaded = (finish, readingTime = 3600) => ({
+	state: 'loaded',
+	finishedDate: finish,
+	readingTime
+});
+
+test('year attribution uses finish time, then last read time with status', () => {
+	const books = [
+		book('a', { progress: loaded(sec(2026, 3, 5)), lastReadTime: sec(2026, 9, 1) }),
+		book('b', { progress: loaded(sec(2025, 12, 30)), lastReadTime: sec(2026, 2, 1) }),
+		book('c', { finished: false, progress: loaded(0), lastReadTime: sec(2026, 11, 2) }),
+		book('d', { progress: loaded(sec(2026, 1, 9)), lastReadTime: sec(2027, 1, 3) }),
+		book('e', { isArticle: true, progress: loaded(sec(2026, 4, 1)) }),
+		book('f', { remoteExists: false, progress: loaded(sec(2026, 4, 1)) }),
+		book('g', { lastReadTime: sec(2026, 7, 7) })
+	];
+	const read = wall.readingWallBooks(books, 2026, 'read');
+	assert.deepEqual(
+		read.map((entry) => [entry.bookId, entry.status, entry.month]),
+		[
+			['d', 'finished', 0],
+			['b', 'revisited', 1],
+			['a', 'finished', 2],
+			['g', 'finished', 6],
+			['c', 'reading', 10]
+		]
+	);
+	assert.deepEqual(
+		wall.readingWallBooks(books, 2026, 'finished').map((entry) => entry.bookId),
+		['d', 'a', 'g']
+	);
+	assert.deepEqual(
+		wall.readingWallBooks(books, 2025, 'finished').map((entry) => entry.bookId),
+		['b']
+	);
+	assert.equal(read.find((entry) => entry.bookId === 'g').readingTime, 0, 'unloaded time is unknown');
+});
+
+test('candidates limit progress requests to books that can belong to the year', () => {
+	const books = [
+		book('this-year', { finished: false, lastReadTime: sec(2026, 2, 1) }),
+		book('later-finished', { lastReadTime: sec(2027, 2, 1) }),
+		book('later-unfinished', { finished: false, lastReadTime: sec(2027, 2, 1) }),
+		book('older', { lastReadTime: sec(2024, 2, 1) }),
+		book('article', { isArticle: true }),
+		book('no-time', { lastReadTime: undefined })
+	];
+	assert.deepEqual(wall.readingWallCandidates(books, 2026), ['this-year', 'later-finished']);
+	assert.deepEqual(wall.readingWallYears(books, new Date(2026, 5, 1)), [2027, 2026, 2024]);
+});
+
+test('ranking, summary, poster packing and labels', () => {
+	const books = Array.from({ length: 14 }, (_, i) =>
+		book(String(i), {
+			category: i % 3 ? '历史' : '文学',
+			progress: loaded(sec(2026, (i % 12) + 1, 2), (i + 1) * 3600)
+		})
+	);
+	const list = wall.readingWallBooks(books, 2026, 'finished');
+	assert.deepEqual(
+		wall.rankReadingWall(list, 3).map((entry) => entry.bookId),
+		['13', '12', '11']
+	);
+	const summary = wall.readingWallSummary(list);
+	assert.equal(summary.count, 14);
+	assert.equal(summary.readingTime, 105 * 3600);
+	assert.equal(summary.topCategory, '历史');
+	const layout = wall.posterLayout(list);
+	assert.equal(layout.cells.length, 14);
+	assert.equal(layout.cells.filter((cell) => cell.big).length, 3);
+	const occupied = new Set();
+	for (const cell of layout.cells) {
+		const size = cell.big ? 2 : 1;
+		assert(cell.col + size <= wall.POSTER_COLUMNS);
+		for (let r = cell.row; r < cell.row + size; r++)
+			for (let c = cell.col; c < cell.col + size; c++) {
+				assert(!occupied.has(`${r}:${c}`), 'poster cells never overlap');
+				occupied.add(`${r}:${c}`);
+			}
+	}
+	assert.equal(layout.cells[0].big, true, 'longest book opens the poster');
+	assert.equal(wall.posterLayout(list, 6, 5).hidden, 9);
+	assert.equal(wall.topTitle(10), '年度十本');
+	assert.equal(wall.topTitle(3), '年度三本');
+	assert.equal(wall.formatReadingHours(0), '—');
+	assert.equal(wall.formatReadingHours(1800), '30 分钟');
+	assert.equal(wall.formatReadingHours(5400), '1.5 小时');
+	assert.equal(wall.resolveReadingWallTemplate('nope'), 'calendar');
+});
+
+const obsidianMock = `
+export class Component { constructor(){this.children=new Set();} addChild(c){this.children.add(c);return c;} removeChild(c){this.children.delete(c);c.onunload?.();return c;} onunload(){} }
+export class Modal { constructor(app){this.app=app;this.modalEl=document.createElement('div');this.contentEl=document.createElement('div');this.modalEl.append(this.contentEl);}
+  open(){document.body.append(this.modalEl);window.wallModal=this;this.onOpen();} close(){this.onClose();this.modalEl.remove();} }
+export class Notice { constructor(text){window.wallNotices.push(text);} }
+export const requestUrl = async () => { throw new Error('offline'); };
+export function setIcon(el){ el.textContent='↻'; }`;
+const settingsMock = `export const settingsStore = { subscribe(fn){fn(window.wallSettings);return()=>{};} };`;
+
+async function bundle() {
+	const output = await build({
+		stdin: {
+			resolveDir: process.cwd(),
+			loader: 'ts',
+			contents: `
+import { WereadReadingWallPanel } from './src/components/wereadReadingWall';
+import { renderReadingWallCanvas } from './src/readingWallCanvas';
+import * as wall from './src/readingWall';
+const proto = HTMLElement.prototype;
+proto.createEl = function(tag, o = {}) { const n = document.createElement(tag); if (o.cls) n.className = o.cls; if (o.text !== undefined) n.textContent = o.text; for (const [k, v] of Object.entries(o.attr || {})) n.setAttribute(k, v); this.append(n); return n; };
+proto.createDiv = function(o) { return this.createEl('div', o); };
+proto.createSpan = function(o) { return this.createEl('span', o); };
+proto.empty = function() { this.replaceChildren(); };
+proto.addClass = function(...c) { this.classList.add(...c); };
+proto.setText = function(t) { this.textContent = t; };
+window.createEl = (tag) => document.createElement(tag);
+window.wallNotices = [];
+window.wallSettings = { wereadApiKey: 'synthetic', cookies: [], isCookieValid: false };
+window.WallFixture = { WereadReadingWallPanel, renderReadingWallCanvas, wall };`
+		},
+		bundle: true,
+		platform: 'browser',
+		format: 'iife',
+		write: false,
+		plugins: [
+			{
+				name: 'wall-mocks',
+				setup(b) {
+					b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'mock' }));
+					b.onResolve({ filter: /^svelte\/store$/ }, () => ({ path: 'store', namespace: 'mock' }));
+					b.onResolve({ filter: /(?:^|\/)settings$/ }, () => ({ path: 'settings', namespace: 'mock' }));
+					b.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path: name }) => ({
+						contents:
+							name === 'obsidian'
+								? obsidianMock
+								: name === 'store'
+									? 'export const get = (s) => { let v; s.subscribe((x) => (v = x))(); return v; };'
+									: settingsMock,
+						loader: 'js'
+					}));
+					b.onLoad({ filter: /\.css$/ }, ({ path: file }) => ({
+						contents: `const s=document.createElement('style');s.textContent=${JSON.stringify(readFileSync(file, 'utf8'))};document.head.append(s);`,
+						loader: 'js'
+					}));
+				}
+			}
+		]
+	});
+	return output.outputFiles[0].text;
+}
+
+const TITLES = ['置身事内', '人类简史', '三体', '被讨厌的勇气', '长安的荔枝', '乡土中国', '原则', '百年孤独', '思考，快与慢', '明朝那些事儿', '额尔古纳河右岸', '枪炮、病菌与钢铁', '活着', '黑客与画家', '苏菲的世界', '我与地坛', '深度学习入门', '万历十五年', '穷查理宝典', '小王子', '白夜行', '鼠疫'];
+const CATEGORIES = ['文学', '历史', '社科', '科技', '哲学', '经管'];
+
+async function setup(t, width) {
+	const browser = await browserHarness(t);
+	await browser.viewport(width, 1000);
+	await browser.evaluate(`(() => { const s = document.createElement('script'); s.textContent = ${JSON.stringify(await bundle())}; document.head.append(s); })()`);
+	await browser.evaluate(`(async () => {
+		const sec = (m, d) => new Date(2026, m, d, 12).getTime() / 1000;
+		const titles = ${JSON.stringify(TITLES)}, cats = ${JSON.stringify(CATEGORIES)};
+		const books = titles.map((title, i) => ({ bookId: 'b' + i, title, author: '作者' + i, category: cats[i % cats.length],
+			isArticle: false, remoteExists: true, finished: i % 7 !== 3, lastReadTime: sec(i % 11, 20),
+			progress: { state: 'idle' } }));
+		books.push({ bookId: 'old', title: '旧书', author: '旧作者', isArticle: false, remoteExists: true, finished: false,
+			lastReadTime: new Date(2024, 4, 1).getTime() / 1000, progress: { state: 'idle' } });
+		const progress = new Map();
+		window.wallOpened = [];
+		window.wallService = {
+			calls: [],
+			async getCollection(source) { this.calls.push(source); return { books: books.map((b) => ({ ...b })), folders: [], albums: [] }; },
+			getProgress(id, fallback) { return progress.get(id) ?? fallback ?? { state: 'idle' }; },
+			clearProgressCache(id) { progress.delete(id); },
+			async loadProgressForBooks(ids, onUpdate) { this.loaded = ids.length; for (const id of ids) { const i = id === 'old' ? 3 : Number(id.slice(1));
+				const p = { state: 'loaded', finishedDate: i % 7 === 3 ? 0 : sec(i % 11, 10), readingTime: (30 - i) * 3600 + i * 60 };
+				progress.set(id, p); onUpdate(id, p); } }
+		};
+		const host = document.createElement('div'); host.className = 'weread-library-panel'; host.id = 'host';
+		host.style.cssText = 'height:1000px;overflow:auto'; document.body.style.margin = '0'; document.body.append(host);
+		window.panel = new WallFixture.WereadReadingWallPanel(host, {}, wallService, async (selection) => { wallOpened.push(selection.bookId); });
+		await panel.onOpen();
+	})()`);
+	return browser;
+}
+
+const geometry = `(() => {
+	const host = document.getElementById('host');
+	const covers = [...host.querySelectorAll('.weread-wall-cover')];
+	const overflow = host.scrollWidth - host.clientWidth;
+	const tiny = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.width < 30 || r.height < 40; }).length;
+	const outside = covers.filter((c) => { const r = c.getBoundingClientRect(); return r.right > host.getBoundingClientRect().right + 1 || r.left < -1; }).length;
+	const badges = [...host.querySelectorAll('.weread-wall-cover.is-big')].filter((c) => {
+		const a = c.querySelector('.weread-wall-rank')?.getBoundingClientRect(), b = c.querySelector('.weread-wall-hours')?.getBoundingClientRect();
+		return a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+	}).length;
+	return { covers: covers.length, overflow, tiny, outside, badges };
+})()`;
+
+for (const width of [1100, 420]) {
+	test(`reading wall templates render without overflow at ${width}px`, { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+		const browser = await setup(t, width);
+		const shots = process.env.READING_WALL_SCREENSHOTS;
+		if (shots) await mkdir(shots, { recursive: true });
+		const state = await browser.evaluate(`({
+			calls: wallService.calls, loaded: wallService.loaded,
+			status: document.querySelector('.weread-wall-status').hidden,
+			finished: document.querySelector('.weread-wall-cal-num').textContent,
+			months: document.querySelectorAll('.weread-wall-month').length,
+			year: document.querySelector('.weread-wall-year').value
+		})`);
+		assert.deepEqual(state.calls, ['bookshelf']);
+		assert.equal(state.loaded, TITLES.length, 'progress is requested only for candidate books');
+		assert.equal(state.status, true, 'loading status hides when done');
+		assert.equal(state.months, 12);
+		assert.equal(state.year, '2026');
+		const finishedCount = Number(state.finished);
+		for (const template of ['calendar', 'poster', 'top10']) {
+			await browser.evaluate(`document.querySelector('[data-template="${template}"]').click()`);
+			const g = await browser.evaluate(geometry);
+			assert(g.covers > 0, `${template} renders covers`);
+			assert(g.overflow <= 1, `${template} has no horizontal overflow (${g.overflow})`);
+			assert.equal(g.tiny, 0, `${template} covers stay readable`);
+			assert.equal(g.outside, 0, `${template} covers stay inside the pane`);
+			assert.equal(g.badges, 0, `${template} rank and hours badges do not overlap`);
+			if (template === 'top10') assert.equal(g.covers, 10);
+			if (shots) await browser.screenshot(path.join(shots, `wall-${template}-${width}.png`));
+		}
+		await browser.evaluate(`document.querySelector('[data-scope="read"]').click()`);
+		await browser.evaluate(`document.querySelector('[data-template="calendar"]').click()`);
+		const readCount = Number(await browser.evaluate(`document.querySelector('.weread-wall-cal-num').textContent`));
+		assert(readCount > finishedCount, '读过 includes unfinished books');
+		assert(await browser.evaluate(`!!document.querySelector('.weread-wall-cover-badge')`), 'unfinished books are badged');
+		await browser.evaluate(`document.querySelector('.weread-wall-cover').click()`);
+		assert.equal((await browser.evaluate('wallOpened')).length, 1, 'cover opens in-library book detail');
+		await browser.evaluate(`(() => { const s = document.querySelector('.weread-wall-year'); s.value = [...s.options].at(-1).value; s.dispatchEvent(new Event('change')); })()`);
+		assert.equal(await browser.evaluate(`document.querySelectorAll('.weread-wall-cover').length`), 1, '2024 shows its unfinished book under 读过');
+		await browser.evaluate(`document.querySelector('[data-scope="finished"]').click()`);
+		const empty = await browser.evaluate(`document.querySelector('.weread-wall-empty')?.textContent ?? ''`);
+		assert.match(empty, /2024 年还没有读完的书/);
+		assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-export').disabled`), true);
+		await browser.evaluate('panel.onClose()');
+		assert.equal(await browser.evaluate(`document.getElementById('host').children.length`), 0);
+	});
+}
+
+test('PNG export renders every template with text fallbacks and opens the modal', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const shots = process.env.READING_WALL_SCREENSHOTS;
+	const sizes = await browser.evaluate(`(async () => {
+		const result = {};
+		for (const template of ['calendar', 'poster', 'top10']) {
+			const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026, 'finished');
+			const canvas = WallFixture.renderReadingWallCanvas({ template, year: 2026, scope: 'finished', books, summary: WallFixture.wall.readingWallSummary(books) });
+			const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+			let ink = 0; for (let i = 0; i < data.length; i += 4 * 97) if (data[i] !== data[0] || data[i + 1] !== data[1]) ink++;
+			result[template] = { width: canvas.width, height: canvas.height, ink, url: ${shots ? 'canvas.toDataURL()' : "''"} };
+		}
+		return result;
+	})()`);
+	for (const [template, size] of Object.entries(sizes)) {
+		assert.equal(size.width, 1080, template);
+		assert(size.height > 800 && size.height < 16000, `${template} height ${size.height}`);
+		assert(size.ink > 500, `${template} paints content`);
+		if (shots) {
+			const { writeFile } = await import('node:fs/promises');
+			await writeFile(path.join(shots, `export-${template}.png`), Buffer.from(size.url.split(',')[1], 'base64'));
+		}
+	}
+	await browser.evaluate(`document.querySelector('[data-template="top10"]').click()`);
+	await browser.evaluate(`document.querySelector('.weread-wall-export').click()`);
+	const modal = await browser.evaluate(`new Promise((resolve) => { const start = Date.now(); const tick = () => {
+		const img = document.querySelector('.weread-wall-export-preview img');
+		if (img || Date.now() - start > 8000) resolve({ img: !!img, status: document.querySelector('.weread-wall-export-status').textContent,
+			disabled: [...document.querySelectorAll('.weread-wall-export-actions button')].map((b) => b.disabled) });
+		else setTimeout(tick, 50); }; tick(); })`);
+	assert.equal(modal.img, true);
+	assert.match(modal.status, /1080 × \d+ · PNG/);
+	assert.deepEqual(modal.disabled, [false, false, false]);
+	await browser.evaluate('wallModal.close()');
+	assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-export-preview')`), false);
+});
+
+test('reading wall source stays read-only', () => {
+	const source = readFileSync('src/components/wereadReadingWall.ts', 'utf8');
+	assert(!/vault\.(modify|process|delete|rename)|favoritesService|syncNotebooks/.test(source));
+	assert(existsSync('src/components/wereadReadingWall.css'));
+});

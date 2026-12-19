@@ -72,6 +72,11 @@ export default class WereadPlugin extends Plugin {
 			callback: () => { void this.activateLibraryTab('favorites'); }
 		});
 		this.addCommand({
+			id: 'open-weread-reading-wall',
+			name: '打开微信读书书墙',
+			callback: () => { void this.activateLibraryTab('wall'); }
+		});
+		this.addCommand({
 			id: 'open-weread-favorites-canvas',
 			name: '打开微信读书收藏画布',
 			callback: async () => {

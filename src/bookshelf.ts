@@ -84,6 +84,8 @@ export default class WereadBookshelfService {
 						Number(raw.readUpdateTime) > 0
 							? formatTimestampToDate(Number(raw.readUpdateTime))
 							: undefined,
+					lastReadTime:
+						Number(raw.readUpdateTime) > 0 ? Number(raw.readUpdateTime) : undefined,
 					isArticle: Number(raw.type ?? raw.bookType) === 3,
 					finished:
 						raw.finishReading === undefined

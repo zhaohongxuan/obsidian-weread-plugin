@@ -1,0 +1,570 @@
+/* Reading wall tab. The calendar follows the Obsidian theme; poster and top10 keep
+   fixed export colors so the panel matches the saved PNG. */
+.weread-wall {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 18px 24px 32px;
+	container-type: inline-size;
+}
+
+.weread-wall-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+.weread-wall-spacer {
+	flex: 1 1 0;
+}
+.weread-wall-seg {
+	display: inline-flex;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	overflow: hidden;
+}
+.weread-wall .weread-wall-seg button {
+	height: 30px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 0;
+	border-right: 1px solid var(--background-modifier-border);
+	box-shadow: none;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall .weread-wall-seg button:last-child {
+	border-right: 0;
+}
+.weread-wall .weread-wall-seg button:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.weread-wall .weread-wall-seg button.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.weread-wall-refresh {
+	width: 30px;
+	height: 30px;
+	padding: 6px;
+}
+.weread-wall-status {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 80px 16px;
+	color: var(--text-muted);
+	text-align: center;
+}
+.weread-wall-empty small {
+	color: var(--text-faint);
+}
+
+/* ---------- shared cover ---------- */
+.weread-wall .weread-wall-cover {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 74px;
+	height: auto;
+	aspect-ratio: 3 / 4.1;
+	padding: 0;
+	border: 0;
+	border-radius: 5px;
+	overflow: hidden;
+	background: var(--background-modifier-border);
+	box-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.18),
+		0 4px 10px rgba(0, 0, 0, 0.08);
+	cursor: pointer;
+	transition: transform 0.15s ease;
+}
+.weread-wall .weread-wall-cover:hover {
+	transform: translateY(-2px);
+}
+.weread-wall .weread-wall-cover:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+.weread-wall-cover img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.weread-wall-cover-title {
+	position: absolute;
+	inset: 12% 10% auto;
+	color: #fff;
+	font-family: var(--font-text-theme, serif);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.weread-wall-cover-badge {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	padding: 1px 5px;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.55);
+	color: #fff;
+	font-size: 10px;
+	line-height: 1.5;
+}
+
+/* ---------- 月历墙 ---------- */
+.weread-wall-calendar {
+	padding: 22px 24px 24px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 16px;
+	background: var(--background-primary);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
+}
+.weread-wall-cal-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px 20px;
+	margin-bottom: 18px;
+}
+.weread-wall-cal-title {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+.weread-wall-cal-year {
+	font-size: 30px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.weread-wall-cal-sub,
+.weread-wall-cal-unit {
+	color: var(--text-muted);
+}
+.weread-wall-cal-sub {
+	font-size: 15px;
+}
+.weread-wall-cal-count {
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+}
+.weread-wall-cal-num {
+	color: var(--interactive-accent);
+	font-size: 26px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.weread-wall-cal-unit {
+	font-size: 12px;
+}
+.weread-wall-cal-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+}
+.weread-wall-month {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 150px;
+	padding: 12px 14px 14px;
+	border-radius: 12px;
+	background: var(--background-secondary);
+}
+.weread-wall-month.is-empty {
+	opacity: 0.6;
+}
+.weread-wall-month-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+}
+.weread-wall-month-head span {
+	color: var(--text-muted);
+	font-size: 11px;
+}
+.weread-wall-month-covers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+@container (max-width: 760px) {
+	.weread-wall-cal-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@container (max-width: 460px) {
+	.weread-wall-cal-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.weread-wall-month {
+		min-height: 0;
+	}
+}
+
+/* ---------- 海报 ---------- */
+.weread-wall-poster {
+	max-width: 860px;
+	padding: 32px 32px 24px;
+	border-radius: 18px;
+	background: #151515;
+	color: #f4efe6;
+}
+.weread-wall-poster-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+}
+.weread-wall-poster-head h2 {
+	margin: 0;
+	color: #f4efe6;
+	font-size: 64px;
+	font-weight: 900;
+	line-height: 0.9;
+	letter-spacing: -1px;
+}
+.weread-wall-poster-head h2 small {
+	display: block;
+	margin-top: 10px;
+	color: #9d968a;
+	font-size: 13px;
+	font-weight: 500;
+	letter-spacing: 4px;
+}
+.weread-wall-poster-kpis {
+	display: flex;
+	gap: 24px;
+	text-align: right;
+}
+.weread-wall-kpi b {
+	display: block;
+	color: #f2c879;
+	font-size: 26px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.weread-wall-kpi span {
+	color: #9d968a;
+	font-size: 11px;
+	letter-spacing: 1px;
+}
+.weread-wall-poster-grid {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 10px;
+	margin-top: 24px;
+}
+.weread-wall .weread-wall-poster-grid .weread-wall-cover {
+	width: 100%;
+	aspect-ratio: 1 / 1.4;
+	border-radius: 6px;
+}
+.weread-wall .weread-wall-poster-grid .weread-wall-cover.is-big {
+	aspect-ratio: auto;
+	height: 100%;
+}
+.weread-wall-poster-grid .is-big .weread-wall-cover-title {
+	font-size: 22px;
+}
+.weread-wall-rank,
+.weread-wall-hours {
+	position: absolute;
+	bottom: 10px;
+	padding: 3px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 700;
+}
+.weread-wall-rank {
+	left: 10px;
+	background: #f2c879;
+	color: #151515;
+}
+.weread-wall-hours {
+	right: 10px;
+	background: rgba(0, 0, 0, 0.55);
+	color: #f4efe6;
+}
+.weread-wall-poster-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 20px;
+	padding-top: 14px;
+	border-top: 1px solid #2c2c2c;
+	color: #8d877c;
+	font-size: 11px;
+	letter-spacing: 1px;
+}
+@container (max-width: 520px) {
+	.weread-wall-poster {
+		padding: 22px 18px 18px;
+	}
+	.weread-wall-poster-head h2 {
+		font-size: 44px;
+	}
+	.weread-wall-poster-grid {
+		gap: 6px;
+	}
+	/* Big cells are ~130px wide here: keep the rank, move hours to the top edge. */
+	.weread-wall-rank,
+	.weread-wall-hours {
+		padding: 2px 6px;
+		font-size: 10px;
+	}
+	.weread-wall-rank {
+		left: 6px;
+		bottom: 6px;
+	}
+	.weread-wall-hours {
+		top: 6px;
+		right: 6px;
+		bottom: auto;
+	}
+}
+
+/* ---------- 年度十本 ---------- */
+.weread-wall-top10 {
+	--wall-paper: #f4eee3;
+	--wall-ink: #2a2520;
+	--wall-muted: #8b8172;
+	--wall-accent: #b8432f;
+	--wall-rule: #ddd3c2;
+	max-width: 860px;
+	padding: 34px 40px 26px;
+	border-radius: 18px;
+	background: var(--wall-paper);
+	color: var(--wall-ink);
+	box-shadow: 0 6px 24px rgba(60, 40, 20, 0.1);
+}
+.weread-wall-top10-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.weread-wall-top10-kicker {
+	color: var(--wall-muted);
+	font-size: 12px;
+	letter-spacing: 4px;
+}
+.weread-wall-top10-seal {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 6px;
+	background: var(--wall-accent);
+	color: #fbf3e6;
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 24px;
+	font-weight: 700;
+}
+.weread-wall-top10-title {
+	margin: 10px 0 4px;
+	color: var(--wall-ink);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 56px;
+	font-weight: 900;
+	line-height: 1.1;
+}
+.weread-wall-top10-sub {
+	margin: 0 0 22px;
+	padding-bottom: 22px;
+	border-bottom: 2px solid var(--wall-rule);
+	color: var(--wall-muted);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 16px;
+}
+.weread-wall-top10-hero {
+	display: flex;
+	gap: 30px;
+	margin-bottom: 28px;
+}
+.weread-wall .weread-wall-cover.is-hero {
+	width: 190px;
+	border-radius: 8px;
+	box-shadow: 0 14px 30px rgba(60, 40, 20, 0.28);
+}
+.weread-wall-cover.is-hero .weread-wall-cover-title {
+	font-size: 20px;
+}
+.weread-wall-top10-info {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.weread-wall-top10-numeral {
+	color: transparent;
+	-webkit-text-stroke: 1.5px var(--wall-accent);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 84px;
+	font-weight: 700;
+	line-height: 1;
+}
+.weread-wall-top10-info h3 {
+	margin: 6px 0 8px;
+	color: var(--wall-ink);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 28px;
+	line-height: 1.25;
+}
+.weread-wall-top10-info p {
+	margin: 0 0 4px;
+	color: var(--wall-muted);
+	font-size: 14px;
+}
+.weread-wall-top10-stat {
+	display: flex;
+	flex-direction: column;
+	margin-top: auto;
+	padding-top: 12px;
+	color: var(--wall-muted);
+	font-size: 12px;
+}
+.weread-wall-top10-stat b {
+	color: var(--wall-accent);
+	font-size: 28px;
+	font-weight: 800;
+}
+.weread-wall-top10-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.weread-wall-top10-list li {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 0;
+	border-top: 1px solid var(--wall-rule);
+}
+.weread-wall-top10-rank {
+	flex: 0 0 44px;
+	color: var(--wall-muted);
+	font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+	font-size: 28px;
+	font-weight: 700;
+}
+.weread-wall-top10-list li.is-podium .weread-wall-top10-rank {
+	color: var(--wall-accent);
+}
+.weread-wall .weread-wall-top10-list .weread-wall-cover {
+	width: 48px;
+}
+.weread-wall-top10-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.weread-wall-top10-line {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+.weread-wall-top10-line b {
+	overflow: hidden;
+	font-size: 15px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.weread-wall-top10-line span {
+	flex: none;
+	font-size: 14px;
+	font-weight: 700;
+}
+.weread-wall-top10-body p {
+	margin: 3px 0 8px;
+	overflow: hidden;
+	color: var(--wall-muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.weread-wall-top10-bar {
+	height: 5px;
+	border-radius: 3px;
+	background: var(--wall-rule);
+}
+.weread-wall-top10-bar div {
+	height: 100%;
+	border-radius: 3px;
+	background: #c98f7e;
+}
+.weread-wall-top10-list li.is-podium .weread-wall-top10-bar div {
+	background: var(--wall-accent);
+}
+.weread-wall-top10-foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 8px;
+	padding-top: 14px;
+	border-top: 2px solid var(--wall-rule);
+	color: var(--wall-muted);
+	font-size: 11px;
+	letter-spacing: 1px;
+}
+@container (max-width: 520px) {
+	.weread-wall-top10 {
+		padding: 24px 20px 20px;
+	}
+	.weread-wall-top10-title {
+		font-size: 40px;
+	}
+	.weread-wall-top10-hero {
+		gap: 18px;
+	}
+	.weread-wall .weread-wall-cover.is-hero {
+		width: 120px;
+	}
+	.weread-wall-top10-numeral {
+		font-size: 56px;
+	}
+	.weread-wall-top10-info h3 {
+		font-size: 20px;
+	}
+}
+
+/* ---------- export modal ---------- */
+.weread-wall-export-shell {
+	width: min(760px, 94vw);
+}
+.weread-wall-export-preview {
+	max-height: 64vh;
+	overflow: auto;
+	border-radius: 10px;
+	background: var(--background-secondary);
+}
+.weread-wall-export-preview img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.weread-wall-export-status {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.weread-wall-export-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}

@@ -523,6 +523,8 @@ export interface BookshelfAlbum {
 
 export type ShelfBook = BookshelfBook & {
 	finished?: boolean;
+	/** Raw bookshelf `readUpdateTime` in seconds, kept numeric for year attribution. */
+	lastReadTime?: number;
 	countsKnown?: boolean;
 };
 
