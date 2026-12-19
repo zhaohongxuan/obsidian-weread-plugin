@@ -7,6 +7,44 @@ export const READING_WALL_TEMPLATES = [
 	{ id: 'top10', name: '年度十本', description: '阅读时长最长的十本书' }
 ] as const;
 export type ReadingWallTemplate = (typeof READING_WALL_TEMPLATES)[number]['id'];
+export const READING_WALL_BACKGROUNDS = [
+	{ id: 'default', name: '模板默认' },
+	{ id: 'light', name: '云白' },
+	{ id: 'paper', name: '米白' },
+	{ id: 'mist', name: '雾蓝' },
+	{ id: 'ink', name: '墨黑' },
+	{ id: 'forest', name: '墨绿' },
+	{ id: 'wine', name: '酒红' }
+] as const;
+export type ReadingWallBackground = (typeof READING_WALL_BACKGROUNDS)[number]['id'];
+
+/** What the exported image shows. Stored in settings; the panel itself is unaffected. */
+export interface ReadingWallShareOptions {
+	showReadingTime: boolean;
+	showSignature: boolean;
+	showBrand: boolean;
+	background: ReadingWallBackground;
+}
+export const DEFAULT_READING_WALL_SHARE: ReadingWallShareOptions = {
+	showReadingTime: true,
+	showSignature: true,
+	showBrand: true,
+	background: 'default'
+};
+export function normalizeReadingWallShare(value: unknown): ReadingWallShareOptions {
+	const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+	const flag = (key: keyof ReadingWallShareOptions): boolean =>
+		typeof raw[key] === 'boolean' ? raw[key] : (DEFAULT_READING_WALL_SHARE[key] as boolean);
+	return {
+		showReadingTime: flag('showReadingTime'),
+		showSignature: flag('showSignature'),
+		showBrand: flag('showBrand'),
+		background: READING_WALL_BACKGROUNDS.some((entry) => entry.id === raw.background)
+			? (raw.background as ReadingWallBackground)
+			: 'default'
+	};
+}
+
 /** Calendar layout: `horizontal` = one row per month, `vertical` = one column per month. */
 export type ReadingWallOrientation = 'horizontal' | 'vertical';
 export const DEFAULT_READING_WALL_TEMPLATE: ReadingWallTemplate = 'calendar';

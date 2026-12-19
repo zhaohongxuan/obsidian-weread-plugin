@@ -17,6 +17,7 @@ import { parseMetadata } from './parser/parseResponse';
 import { settingsStore } from './settings';
 import { isArticleSyncEnabled } from './syncFilter';
 import type { QuoteShareTemplate } from './quoteShareCard';
+import { READING_WALL_BACKGROUNDS, type ReadingWallBackground } from './readingWall';
 import { get } from 'svelte/store';
 import WereadLoginModel from './components/wereadLoginModel';
 import CookieCloudConfigModal from './components/cookieCloudConfigModel';
@@ -350,6 +351,33 @@ export class WereadSettingsTab extends PluginSettingTab {
 						new Notice('分享署名保存失败，请重试');
 					}
 				}));
+		new Setting(this.containerEl)
+			.setName('书墙分享：阅读时长')
+			.setDesc('导出的书墙图片是否显示阅读时长；也可在书墙「导出图片」中调整。')
+			.addToggle((toggle) => toggle
+				.setValue(get(settingsStore).readingWallShare.showReadingTime)
+				.onChange((value) => settingsStore.actions.setReadingWallShare({ showReadingTime: value })));
+		new Setting(this.containerEl)
+			.setName('书墙分享：署名')
+			.setDesc('在书墙图片底部显示上方的「分享署名」。')
+			.addToggle((toggle) => toggle
+				.setValue(get(settingsStore).readingWallShare.showSignature)
+				.onChange((value) => settingsStore.actions.setReadingWallShare({ showSignature: value })));
+		new Setting(this.containerEl)
+			.setName('书墙分享：品牌标识')
+			.setDesc('在书墙图片右下角显示 OBSIDIAN WEREAD。')
+			.addToggle((toggle) => toggle
+				.setValue(get(settingsStore).readingWallShare.showBrand)
+				.onChange((value) => settingsStore.actions.setReadingWallShare({ showBrand: value })));
+		new Setting(this.containerEl)
+			.setName('书墙分享：背景')
+			.setDesc('「模板默认」使用各模板自己的配色。')
+			.addDropdown((dropdown) => {
+				for (const entry of READING_WALL_BACKGROUNDS) dropdown.addOption(entry.id, entry.name);
+				dropdown
+					.setValue(get(settingsStore).readingWallShare.background)
+					.onChange((value) => settingsStore.actions.setReadingWallShare({ background: value as ReadingWallBackground }));
+			});
 		new Setting(this.containerEl)
 			.setName('旧句重逢排除书籍')
 			.setDesc('选中的书籍将从「今日」与「回顾」的旧句重逢中排除，仅影响旧句推荐。')

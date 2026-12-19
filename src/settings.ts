@@ -7,6 +7,11 @@ import separatedTemplate from './themes/separatedTemplate.njk';
 import WereadPlugin from '../main';
 import type { SyncLogEntry, Theme } from './models';
 import type { QuoteShareTemplate } from './quoteShareCard';
+import {
+	DEFAULT_READING_WALL_SHARE,
+	normalizeReadingWallShare,
+	type ReadingWallShareOptions
+} from './readingWall';
 
 function normalizeQuoteShareTemplate(value: unknown): QuoteShareTemplate {
 	return value === 'cover' || value === 'night' || value === 'linen' ? value : 'paper';
@@ -124,6 +129,8 @@ export interface WereadPluginSettings {
 	journalIncludeArticles: boolean;
 	quoteShareTemplate: QuoteShareTemplate;
 	quoteShareUsername: string;
+	/** Reading wall export image contents; the signature text is `quoteShareUsername`. */
+	readingWallShare: ReadingWallShareOptions;
 	favoritesViewMode: 'cards' | 'list';
 	favoritesCanvasFolder: string;
 	favoritesCanvasLocationVersion: 0 | 1;
@@ -193,6 +200,7 @@ const DEFAULT_SETTINGS: WereadPluginSettings = {
 	journalIncludeArticles: true,
 	quoteShareTemplate: 'paper',
 	quoteShareUsername: '',
+	readingWallShare: { ...DEFAULT_READING_WALL_SHARE },
 	favoritesViewMode: 'cards',
 	favoritesCanvasFolder: '',
 	favoritesCanvasLocationVersion: 0,
@@ -238,6 +246,7 @@ const createSettingsStore = () => {
 			...restData,
 			quoteShareTemplate: normalizeQuoteShareTemplate(data.quoteShareTemplate),
 			quoteShareUsername: normalizeQuoteShareUsername(data.quoteShareUsername),
+			readingWallShare: normalizeReadingWallShare(data.readingWallShare),
 			journalExcludedBookIds: normalizeJournalExcludedBookIds(data.journalExcludedBookIds),
 			journalIncludeArticles:
 				typeof rawData.journalIncludeArticles === 'boolean'
@@ -876,6 +885,13 @@ const createSettingsStore = () => {
 		return lastSaveOperation;
 	};
 
+	const setReadingWallShare = (value: Partial<ReadingWallShareOptions>) => {
+		store.update((state) => ({
+			...state,
+			readingWallShare: normalizeReadingWallShare({ ...state.readingWallShare, ...value })
+		}));
+	};
+
 	const setFavoritesViewMode = (mode: 'cards' | 'list') => {
 		store.update((state) => ({ ...state, favoritesViewMode: mode === 'list' ? 'list' : 'cards' }));
 	};
@@ -892,6 +908,7 @@ const createSettingsStore = () => {
 			setJournalIncludeArticles,
 			setQuoteShareTemplate,
 			setQuoteShareUsername,
+			setReadingWallShare,
 			setLoginMethod,
 			setNoteLocationFolder,
 			setCookies,

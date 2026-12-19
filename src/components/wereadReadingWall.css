@@ -613,10 +613,16 @@
 
 /* ---------- export modal ---------- */
 .weread-wall-export-shell {
-	width: min(760px, 94vw);
+	width: min(1040px, 96vw);
+}
+.weread-wall-export-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 260px;
+	gap: 20px;
+	align-items: start;
 }
 .weread-wall-export-preview {
-	max-height: 64vh;
+	max-height: 70vh;
 	overflow: auto;
 	border-radius: 10px;
 	background: var(--background-secondary);
@@ -626,7 +632,82 @@
 	width: 100%;
 	height: auto;
 }
+.weread-wall-export-side {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+}
+.weread-wall-share-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.weread-wall-share-settings h3,
+.weread-wall-share-settings h4 {
+	margin: 0;
+}
+.weread-wall-share-settings h4 {
+	margin-top: 4px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+.weread-wall-share-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+.weread-wall-share-name {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-left: 24px;
+}
+.weread-wall-share-name input {
+	box-sizing: border-box;
+	width: 100%;
+}
+.weread-wall-share-name small {
+	color: var(--text-faint);
+	font-size: 11px;
+}
+.weread-wall-share-swatches {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+}
+.weread-wall-export-modal .weread-wall-share-swatch {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	padding: 4px 2px 6px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+.weread-wall-export-modal .weread-wall-share-swatch.is-selected {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+.weread-wall-share-chip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 1.4;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	font-weight: 800;
+}
 .weread-wall-export-status {
+	margin: 0;
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 }
@@ -634,5 +715,12 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	justify-content: flex-end;
+}
+@media (max-width: 720px) {
+	.weread-wall-export-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.weread-wall-export-preview {
+		max-height: 50vh;
+	}
 }

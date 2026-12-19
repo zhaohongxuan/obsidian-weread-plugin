@@ -1,4 +1,4 @@
-/** PNG renderers for the reading wall. Fixed colors: the preview and the saved file are one artifact. */
+/** PNG renderers for the reading wall. Palettes are fixed per background so the preview and the saved file are one artifact. */
 import {
 	MONTH_LABELS,
 	fallbackColors,
@@ -12,9 +12,12 @@ import {
 	statusLabel,
 	topTitle,
 	type ReadingWallBook,
+	type ReadingWallBackground,
 	type ReadingWallOrientation,
+	type ReadingWallShareOptions,
 	type ReadingWallSummary,
-	type ReadingWallTemplate
+	type ReadingWallTemplate,
+	DEFAULT_READING_WALL_SHARE
 } from './readingWall';
 
 export const READING_WALL_BRAND = 'OBSIDIAN WEREAD';
@@ -30,9 +33,167 @@ export interface ReadingWallCanvasInput {
 	books: ReadingWallBook[];
 	summary: ReadingWallSummary;
 	covers?: Map<string, CanvasImageSource>;
+	/** Image contents; defaults show everything on the template's own background. */
+	options?: ReadingWallShareOptions;
+	/** Already resolved signature text; empty hides it. */
+	signature?: string;
 }
 
 type Ctx = CanvasRenderingContext2D;
+
+export interface WallPalette {
+	bg: [string, string];
+	card: string;
+	cell: string;
+	ink: string;
+	muted: string;
+	faint: string;
+	accent: string;
+	accentInk: string;
+	rule: string;
+	dark: boolean;
+}
+
+export const WALL_PALETTES: Record<Exclude<ReadingWallBackground, 'default'>, WallPalette> = {
+	light: {
+		bg: ['#f3f1ec', '#f3f1ec'],
+		card: '#ffffff',
+		cell: '#f6f5f2',
+		ink: '#2b2a27',
+		muted: '#8a867d',
+		faint: '#bdb8ad',
+		accent: '#2f6fd6',
+		accentInk: '#ffffff',
+		rule: 'rgba(0,0,0,0.08)',
+		dark: false
+	},
+	paper: {
+		bg: ['#efe7d8', '#efe7d8'],
+		card: '#fbf7ef',
+		cell: '#f3ecdf',
+		ink: '#2a2520',
+		muted: '#8b8172',
+		faint: '#bfb5a4',
+		accent: '#b8432f',
+		accentInk: '#fff7ee',
+		rule: 'rgba(60,40,20,0.14)',
+		dark: false
+	},
+	mist: {
+		bg: ['#e3eaf1', '#e3eaf1'],
+		card: '#ffffff',
+		cell: '#eef3f7',
+		ink: '#1f2b36',
+		muted: '#6b7b89',
+		faint: '#a9b6c2',
+		accent: '#2f6fd6',
+		accentInk: '#ffffff',
+		rule: 'rgba(20,40,60,0.12)',
+		dark: false
+	},
+	ink: {
+		bg: ['#151515', '#151515'],
+		card: '#1f1f1f',
+		cell: '#272727',
+		ink: '#f4efe6',
+		muted: '#9d968a',
+		faint: '#5f5a52',
+		accent: '#f2c879',
+		accentInk: '#151515',
+		rule: '#2c2c2c',
+		dark: true
+	},
+	forest: {
+		bg: ['#16221d', '#22332b'],
+		card: '#22312a',
+		cell: '#2a3b33',
+		ink: '#e9eadc',
+		muted: '#a6b49e',
+		faint: '#617060',
+		accent: '#d6c08c',
+		accentInk: '#1b261f',
+		rule: 'rgba(214,192,140,0.2)',
+		dark: true
+	},
+	wine: {
+		bg: ['#1a0b0e', '#3a141a'],
+		card: '#2a1015',
+		cell: 'rgba(255,255,255,0.05)',
+		ink: '#f4e9e4',
+		muted: '#c6b2ad',
+		faint: '#7d5f5f',
+		accent: '#e3b866',
+		accentInk: '#3a141a',
+		rule: 'rgba(232,194,122,0.18)',
+		dark: true
+	}
+};
+const TEMPLATE_BACKGROUND: Record<
+	ReadingWallTemplate,
+	Exclude<ReadingWallBackground, 'default'>
+> = {
+	calendar: 'light',
+	poster: 'ink',
+	top10: 'wine'
+};
+export function resolveWallBackground(
+	template: ReadingWallTemplate,
+	background: ReadingWallBackground
+): Exclude<ReadingWallBackground, 'default'> {
+	return background === 'default' ? TEMPLATE_BACKGROUND[template] : background;
+}
+
+function paintBackground(ctx: Ctx, palette: WallPalette, w: number, h: number): void {
+	const gradient = ctx.createLinearGradient(0, 0, 0, h);
+	gradient.addColorStop(0, palette.bg[0]);
+	gradient.addColorStop(Math.min(1, 600 / h), palette.bg[1]);
+	gradient.addColorStop(1, palette.bg[1]);
+	ctx.fillStyle = gradient;
+	ctx.fillRect(0, 0, w, h);
+}
+
+/** Footer: signature (emphasized), optional stats, optional brand on the right. */
+function drawFooter(
+	ctx: Ctx,
+	input: ReadingWallCanvasInput,
+	palette: WallPalette,
+	parts: { left: number; right: number; y: number; size: number; stats: string[] }
+): void {
+	const options = input.options ?? DEFAULT_READING_WALL_SHARE;
+	const brandWidth = options.showBrand ? 260 : 0;
+	let x = parts.left;
+	const max = parts.right - parts.left - brandWidth;
+	const signature = options.showSignature ? (input.signature ?? '').trim() : '';
+	if (signature) {
+		x += text(ctx, signature, x, parts.y, parts.size, palette.ink, {
+			weight: 700,
+			max: max * 0.5
+		});
+		if (parts.stats.length) x += text(ctx, '　·　', x, parts.y, parts.size, palette.muted);
+	}
+	if (parts.stats.length)
+		text(ctx, parts.stats.join(' · '), x, parts.y, parts.size, palette.muted, {
+			max: Math.max(40, parts.left + max - x)
+		});
+	if (options.showBrand) {
+		spacing(ctx, '3px');
+		text(ctx, READING_WALL_BRAND, parts.right, parts.y + 2, parts.size - 2, palette.muted, {
+			align: 'right'
+		});
+		spacing(ctx, '0px');
+	}
+}
+
+const optionsOf = (input: ReadingWallCanvasInput): ReadingWallShareOptions =>
+	input.options ?? DEFAULT_READING_WALL_SHARE;
+const paletteOf = (input: ReadingWallCanvasInput): WallPalette =>
+	WALL_PALETTES[resolveWallBackground(input.template, optionsOf(input).background)];
+const calendarStats = (input: ReadingWallCanvasInput): string[] => [
+	`读完 ${input.summary.count} 本`,
+	...(optionsOf(input).showReadingTime
+		? [`阅读 ${formatTotalHours(input.summary.readingTime)} 小时`]
+		: [])
+];
 
 function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
 	const radius = Math.min(r, w / 2, h / 2);
@@ -90,7 +251,10 @@ function imageSize(image: CanvasImageSource): [number, number] {
 		}
 		return 0;
 	};
-	return [read(['naturalWidth', 'videoWidth', 'width']), read(['naturalHeight', 'videoHeight', 'height'])];
+	return [
+		read(['naturalWidth', 'videoWidth', 'width']),
+		read(['naturalHeight', 'videoHeight', 'height'])
+	];
 }
 
 function drawCover(
@@ -114,7 +278,13 @@ function drawCover(
 		if (iw && ih) {
 			const scale = Math.max(w / iw, h / ih);
 			try {
-				ctx.drawImage(image, x + (w - iw * scale) / 2, y + (h - ih * scale) / 2, iw * scale, ih * scale);
+				ctx.drawImage(
+					image,
+					x + (w - iw * scale) / 2,
+					y + (h - ih * scale) / 2,
+					iw * scale,
+					ih * scale
+				);
 				drawn = true;
 			} catch {
 				/* A broken image falls back to a typographic cover. */
@@ -144,7 +314,8 @@ function drawCover(
 }
 
 function canvasFor(height: number, width = WIDTH): [HTMLCanvasElement, Ctx] {
-	if (height > MAX_HEIGHT) throw new Error('这一年的书太多，超出图片的安全尺寸，请改用其他模板。');
+	if (height > MAX_HEIGHT)
+		throw new Error('这一年的书太多，超出图片的安全尺寸，请改用其他模板。');
 	const canvas = createEl('canvas');
 	canvas.width = width;
 	canvas.height = Math.ceil(height);
@@ -173,8 +344,6 @@ function text(
 	return width;
 }
 
-
-
 // ---------- 月历墙 ----------
 function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const outer = 48;
@@ -194,17 +363,15 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const headH = 110;
 	const cardH = pad + headH + rowH.reduce((x, y) => x + y, 0) + rowGap * 11 + pad;
 	const [canvas, ctx] = canvasFor(outer + cardH + 90);
-	const ink = '#2b2a27';
-	const muted = '#8a867d';
-	const accent = '#2f6fd6';
-	ctx.fillStyle = '#f3f1ec';
-	ctx.fillRect(0, 0, WIDTH, canvas.height);
+	const palette = paletteOf(input);
+	const { ink, muted, accent } = palette;
+	paintBackground(ctx, palette, WIDTH, canvas.height);
 	ctx.save();
-	ctx.shadowColor = 'rgba(0,0,0,0.08)';
+	ctx.shadowColor = palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.08)';
 	ctx.shadowBlur = 30;
 	ctx.shadowOffsetY = 8;
 	roundRect(ctx, outer, outer, cardW, cardH, 24);
-	ctx.fillStyle = '#ffffff';
+	ctx.fillStyle = palette.card;
 	ctx.fill();
 	ctx.restore();
 	const left = outer + pad;
@@ -223,7 +390,7 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	months.forEach((list, month) => {
 		text(ctx, MONTH_LABELS[month], left, y + 2, 24, ink, { weight: 700 });
 		if (list.length) text(ctx, String(list.length), left, y + 36, 19, muted);
-		else text(ctx, `${MONTH_LABELS[month]} · 无`, left + labelW, y + 4, 20, '#bdb8ad');
+		else text(ctx, `${MONTH_LABELS[month]} · 无`, left + labelW, y + 4, 20, palette.faint);
 		list.forEach((book, i) => {
 			const cx = left + labelW + (i % perRow) * (coverW + gap);
 			const cy = y + Math.floor(i / perRow) * (coverH + gap);
@@ -231,11 +398,13 @@ function renderCalendar(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		});
 		y += rowH[month] + rowGap;
 	});
-	const footY = canvas.height - 62;
-	text(ctx, `读完 ${input.summary.count} 本 · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, outer + 4, footY, 18, muted);
-	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, WIDTH - outer, footY, 16, muted, { align: 'right' });
-	spacing(ctx, '0px');
+	drawFooter(ctx, input, palette, {
+		left: outer + 4,
+		right: WIDTH - outer,
+		y: canvas.height - 62,
+		size: 18,
+		stats: calendarStats(input)
+	});
 	return canvas;
 }
 
@@ -256,17 +425,15 @@ function renderCalendarVertical(input: ReadingWallCanvasInput): HTMLCanvasElemen
 	const columnH = labelH + tallest * (coverH + coverGap) - coverGap;
 	const cardH = pad + headH + columnH + pad;
 	const [canvas, ctx] = canvasFor(outer + cardH + 90, W);
-	const ink = '#2b2a27';
-	const muted = '#8a867d';
-	const accent = '#2f6fd6';
-	ctx.fillStyle = '#f3f1ec';
-	ctx.fillRect(0, 0, W, canvas.height);
+	const palette = paletteOf(input);
+	const { ink, muted, accent } = palette;
+	paintBackground(ctx, palette, W, canvas.height);
 	ctx.save();
-	ctx.shadowColor = 'rgba(0,0,0,0.08)';
+	ctx.shadowColor = palette.dark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.08)';
 	ctx.shadowBlur = 30;
 	ctx.shadowOffsetY = 8;
 	roundRect(ctx, outer, outer, cardW, cardH, 24);
-	ctx.fillStyle = '#ffffff';
+	ctx.fillStyle = palette.card;
 	ctx.fill();
 	ctx.restore();
 	const left = outer + pad;
@@ -285,20 +452,42 @@ function renderCalendarVertical(input: ReadingWallCanvasInput): HTMLCanvasElemen
 	months.forEach((list, month) => {
 		const x = left + month * (colW + gap);
 		roundRect(ctx, x - 4, y0 - 6, colW + 8, columnH + 14, 12);
-		ctx.fillStyle = list.length ? '#f6f5f2' : '#faf9f7';
+		ctx.fillStyle = palette.cell;
 		ctx.fill();
 		const cx = x + colW / 2;
-		text(ctx, MONTH_LABELS[month], cx, y0 + 6, 24, list.length ? ink : muted, { weight: 700, align: 'center' });
-		text(ctx, list.length ? `${list.length} 本` : '无', cx, y0 + 38, 17, list.length ? muted : '#bdb8ad', { align: 'center' });
+		text(ctx, MONTH_LABELS[month], cx, y0 + 6, 24, list.length ? ink : muted, {
+			weight: 700,
+			align: 'center'
+		});
+		text(
+			ctx,
+			list.length ? `${list.length} 本` : '无',
+			cx,
+			y0 + 38,
+			17,
+			list.length ? muted : palette.faint,
+			{ align: 'center' }
+		);
 		list.forEach((book, i) => {
-			drawCover(ctx, book, input.covers, x, y0 + labelH + i * (coverH + coverGap), colW, coverH, 6);
+			drawCover(
+				ctx,
+				book,
+				input.covers,
+				x,
+				y0 + labelH + i * (coverH + coverGap),
+				colW,
+				coverH,
+				6
+			);
 		});
 	});
-	const footY = canvas.height - 62;
-	text(ctx, `读完 ${input.summary.count} 本 · 阅读 ${formatTotalHours(input.summary.readingTime)} 小时`, outer + 4, footY, 18, muted);
-	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, W - outer, footY, 16, muted, { align: 'right' });
-	spacing(ctx, '0px');
+	drawFooter(ctx, input, palette, {
+		left: outer + 4,
+		right: W - outer,
+		y: canvas.height - 62,
+		size: 18,
+		stats: calendarStats(input)
+	});
 	return canvas;
 }
 
@@ -315,19 +504,18 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const headerH = 230;
 	const footerH = 120;
 	const [canvas, ctx] = canvasFor(pad + headerH + mapH + footerH);
-	ctx.fillStyle = '#151515';
-	ctx.fillRect(0, 0, WIDTH, canvas.height);
-	const cream = '#f4efe6';
-	const gold = '#f2c879';
-	const muted = '#9d968a';
+	const palette = paletteOf(input);
+	paintBackground(ctx, palette, WIDTH, canvas.height);
+	const cream = palette.ink;
+	const gold = palette.accent;
+	const muted = palette.muted;
 	text(ctx, String(input.year), pad - 4, pad - 10, 136, cream, { weight: 900 });
 	spacing(ctx, '6px');
 	text(ctx, 'MY READING YEAR', pad, pad + 150, 20, muted);
 	spacing(ctx, '0px');
-	const kpis: [string, string][] = [
-		[String(input.summary.count), '本读完'],
-		[formatTotalHours(input.summary.readingTime), '小时']
-	];
+	const kpis: [string, string][] = [[String(input.summary.count), '本读完']];
+	if (optionsOf(input).showReadingTime)
+		kpis.push([formatTotalHours(input.summary.readingTime), '小时']);
 	if (input.summary.topCategory) kpis.push([input.summary.topCategory, '最常读']);
 	let right = WIDTH - pad;
 	for (const [value, label] of [...kpis].reverse()) {
@@ -354,18 +542,29 @@ function renderPoster(input: ReadingWallCanvasInput): HTMLCanvasElement {
 				roundRect(ctx, x + 12, y + 12, lw, size * 1.7, size * 0.85);
 				ctx.fillStyle = gold;
 				ctx.fill();
-				text(ctx, label, x + 12 + size * 0.6, y + 12 + size * 0.35, size, '#151515', { weight: 800 });
+				text(
+					ctx,
+					label,
+					x + 12 + size * 0.6,
+					y + 12 + size * 0.35,
+					size,
+					palette.accentInk,
+					{ weight: 800 }
+				);
 			}
 		});
 		y += h + gap;
 	});
 	const footY = canvas.height - footerH + 36;
-	ctx.fillStyle = '#2c2c2c';
+	ctx.fillStyle = palette.rule;
 	ctx.fillRect(pad, footY, WIDTH - pad * 2, 1);
-	if (layout.hidden) text(ctx, `另有 ${layout.hidden} 本未展示`, pad, footY + 28, 18, muted);
-	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, WIDTH - pad, footY + 30, 16, muted, { align: 'right' });
-	spacing(ctx, '0px');
+	drawFooter(ctx, input, palette, {
+		left: pad,
+		right: WIDTH - pad,
+		y: footY + 28,
+		size: 18,
+		stats: layout.hidden ? [`另有 ${layout.hidden} 本未展示`] : []
+	});
 	return canvas;
 }
 
@@ -381,12 +580,19 @@ export const LAUREL_LEAVES = Array.from({ length: 8 }, (_, i) => {
 export const TOP10_WIDTH = 1600;
 const GOLD = '#e3b866';
 
-function drawLaurel(ctx: Ctx, x: number, y: number, scale: number, mirror: boolean): void {
+function drawLaurel(
+	ctx: Ctx,
+	x: number,
+	y: number,
+	scale: number,
+	mirror: boolean,
+	color = GOLD
+): void {
 	ctx.save();
 	ctx.translate(x, y);
 	ctx.scale(mirror ? -scale : scale, scale);
-	ctx.strokeStyle = GOLD;
-	ctx.fillStyle = GOLD;
+	ctx.strokeStyle = color;
+	ctx.fillStyle = color;
 	ctx.lineWidth = 1.6;
 	ctx.beginPath();
 	ctx.moveTo(44, 10);
@@ -412,7 +618,9 @@ function drawRankChips(
 	x: number,
 	y: number,
 	w: number,
-	big: boolean
+	big: boolean,
+	palette: WallPalette,
+	showTime: boolean
 ): void {
 	const size = big ? 86 : 58;
 	ctx.save();
@@ -423,12 +631,21 @@ function drawRankChips(
 	ctx.lineTo(x + size, y);
 	ctx.lineTo(x, y + size);
 	ctx.closePath();
-	ctx.fillStyle = big ? GOLD : 'rgba(20,10,12,0.82)';
+	ctx.fillStyle = big ? palette.accent : 'rgba(20,10,12,0.82)';
 	ctx.fill();
 	ctx.restore();
-	text(ctx, String(rank), x + (big ? 10 : 6), y + 2, big ? 40 : 28, big ? '#3a141a' : '#ffffff', {
-		weight: 600
-	});
+	text(
+		ctx,
+		String(rank),
+		x + (big ? 10 : 6),
+		y + 2,
+		big ? 40 : 28,
+		big ? palette.accentInk : '#ffffff',
+		{
+			weight: 600
+		}
+	);
+	if (!showTime) return;
 	const chip = formatBadgeHours(book.readingTime);
 	const fs = big ? 26 : 19;
 	font(ctx, fs, 800);
@@ -437,7 +654,15 @@ function drawRankChips(
 	roundRect(ctx, x + w - cw - (big ? 12 : 6), y + (big ? 12 : 6), cw, ch, 5);
 	ctx.fillStyle = '#f2a531';
 	ctx.fill();
-	text(ctx, chip, x + w - cw - (big ? 12 : 6) + (big ? 9 : 6), y + (big ? 12 : 6) + (big ? 6 : 4), fs, '#2b1a05', { weight: 800 });
+	text(
+		ctx,
+		chip,
+		x + w - cw - (big ? 12 : 6) + (big ? 9 : 6),
+		y + (big ? 12 : 6) + (big ? 6 : 4),
+		fs,
+		'#2b1a05',
+		{ weight: 800 }
+	);
 }
 
 function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
@@ -458,29 +683,38 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	const gridH = gridRows ? gridRows * (coverH + rowGap) - rowGap : 0;
 	const bodyH = Math.max(heroH + 150, gridH);
 	const [canvas, ctx] = canvasFor(bodyY + bodyH + 150, W);
-	const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
-	bg.addColorStop(0, '#1a0b0e');
-	bg.addColorStop(0.25, '#3a141a');
-	bg.addColorStop(1, '#34121a');
-	ctx.fillStyle = bg;
-	ctx.fillRect(0, 0, W, canvas.height);
-	const glow = ctx.createRadialGradient(W * 0.82, 260, 40, W * 0.82, 260, 760);
-	glow.addColorStop(0, 'rgba(120,40,52,0.55)');
-	glow.addColorStop(1, 'rgba(120,40,52,0)');
-	ctx.fillStyle = glow;
-	ctx.fillRect(0, 0, W, canvas.height);
-	ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-	ctx.lineWidth = 110;
-	for (const [cx, cy, rx, ry] of [
-		[W * 0.95, 620, 620, 300],
-		[W * 0.05, canvas.height + 60, 520, 260]
-	]) {
-		ctx.beginPath();
-		ctx.ellipse(cx, cy, rx, ry, -0.2, 0, Math.PI * 2);
-		ctx.stroke();
+	const backgroundId = resolveWallBackground('top10', optionsOf(input).background);
+	const palette = WALL_PALETTES[backgroundId];
+	const showTime = optionsOf(input).showReadingTime;
+	paintBackground(ctx, palette, W, canvas.height);
+	if (palette.dark) {
+		const glow = ctx.createRadialGradient(W * 0.82, 260, 40, W * 0.82, 260, 760);
+		const tint =
+			backgroundId === 'wine'
+				? '120,40,52'
+				: backgroundId === 'forest'
+					? '60,100,80'
+					: '90,90,90';
+		glow.addColorStop(0, `rgba(${tint},0.5)`);
+		glow.addColorStop(1, `rgba(${tint},0)`);
+		ctx.fillStyle = glow;
+		ctx.fillRect(0, 0, W, canvas.height);
+		ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+		ctx.lineWidth = 110;
+		for (const [cx, cy, rx, ry] of [
+			[W * 0.95, 620, 620, 300],
+			[W * 0.05, canvas.height + 60, 520, 260]
+		]) {
+			ctx.beginPath();
+			ctx.ellipse(cx, cy, rx, ry, -0.2, 0, Math.PI * 2);
+			ctx.stroke();
+		}
 	}
 	spacing(ctx, '18px');
-	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 116, 34, GOLD, { serif: true, align: 'center' });
+	text(ctx, `微信读书 ${input.year}`, W / 2 + 9, 116, 34, palette.accent, {
+		serif: true,
+		align: 'center'
+	});
 	spacing(ctx, '4px');
 	const titleText = `我的${topTitle(ranked.length)}`;
 	font(ctx, 76, 900, true);
@@ -489,25 +723,25 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 	titleGrad.addColorStop(0, '#fbe7b5');
 	titleGrad.addColorStop(0.6, '#d7a656');
 	titleGrad.addColorStop(1, '#b88437');
-	ctx.fillStyle = titleGrad;
+	ctx.fillStyle = backgroundId === 'wine' ? titleGrad : palette.accent;
 	ctx.textAlign = 'center';
 	ctx.fillText(titleText, W / 2 + 2, 172);
 	ctx.textAlign = 'left';
 	spacing(ctx, '0px');
-	drawLaurel(ctx, W / 2 - tw / 2 - 150, 88, 1.6, false);
-	drawLaurel(ctx, W / 2 + tw / 2 + 150, 88, 1.6, true);
-	const cream = '#f4e9e4';
-	const muted = '#c6b2ad';
+	drawLaurel(ctx, W / 2 - tw / 2 - 150, 88, 1.6, false, palette.accent);
+	drawLaurel(ctx, W / 2 + tw / 2 + 150, 88, 1.6, true, palette.accent);
+	const cream = palette.ink;
+	const muted = palette.muted;
 	const meta = (book: ReadingWallBook): string =>
 		[book.author, book.category, statusLabel(book)].filter(Boolean).join(' / ');
 	const first = ranked[0];
 	if (first) {
 		drawCover(ctx, first, input.covers, pad, bodyY, heroW, heroH, 8, 0.3);
 		roundRect(ctx, pad, bodyY, heroW, heroH, 8);
-		ctx.strokeStyle = GOLD;
+		ctx.strokeStyle = palette.accent;
 		ctx.lineWidth = 3;
 		ctx.stroke();
-		drawRankChips(ctx, first, 1, pad, bodyY, heroW, true);
+		drawRankChips(ctx, first, 1, pad, bodyY, heroW, true, palette, showTime);
 		font(ctx, 36, 700);
 		ctx.fillStyle = cream;
 		const lines = wrapLines(ctx, first.title, heroW, 2);
@@ -523,7 +757,7 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		const x = gridX + (index % cols) * (colW + colGap);
 		const y = bodyY + Math.floor(index / cols) * (coverH + rowGap);
 		drawCover(ctx, book, input.covers, x, y, coverW, coverH, 6, 0.36);
-		drawRankChips(ctx, book, index + 2, x, y, coverW, false);
+		drawRankChips(ctx, book, index + 2, x, y, coverW, false, palette, showTime);
 		const tx = x + coverW + 22;
 		font(ctx, 28, 700);
 		ctx.fillStyle = cream;
@@ -536,12 +770,19 @@ function renderTop10(input: ReadingWallCanvasInput): HTMLCanvasElement {
 		);
 	});
 	const footY = canvas.height - 92;
-	ctx.fillStyle = 'rgba(232,194,122,0.18)';
+	ctx.fillStyle = palette.rule;
 	ctx.fillRect(pad, footY, W - pad * 2, 1);
-	text(ctx, `共读完 ${input.summary.count} 本 · 角标为阅读时长 · 按阅读时长排序`, pad, footY + 28, 20, '#a8908a');
-	spacing(ctx, '3px');
-	text(ctx, READING_WALL_BRAND, W - pad, footY + 30, 17, '#a8908a', { align: 'right' });
-	spacing(ctx, '0px');
+	drawFooter(ctx, input, palette, {
+		left: pad,
+		right: W - pad,
+		y: footY + 28,
+		size: 20,
+		stats: [
+			`共读完 ${input.summary.count} 本`,
+			...(showTime ? ['角标为阅读时长'] : []),
+			'按阅读时长排序'
+		]
+	});
 	return canvas;
 }
 

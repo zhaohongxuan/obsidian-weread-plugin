@@ -124,7 +124,9 @@ export class Modal { constructor(app){this.app=app;this.modalEl=document.createE
 export class Notice { constructor(text){window.wallNotices.push(text);} }
 export const requestUrl = async () => { throw new Error('offline'); };
 export function setIcon(el){ el.textContent='↻'; }`;
-const settingsMock = `export const settingsStore = { subscribe(fn){fn(window.wallSettings);return()=>{};} };`;
+const settingsMock = `export const settingsStore = { subscribe(fn){fn(window.wallSettings);return()=>{};},
+  actions: { setReadingWallShare(p){ window.wallSettings = { ...window.wallSettings, readingWallShare: { ...(window.wallSettings.readingWallShare||{}), ...p } }; window.wallShareCalls.push(p); },
+    async setQuoteShareUsername(v){ window.wallSettings = { ...window.wallSettings, quoteShareUsername: v }; } } };`;
 
 async function bundle() {
 	const output = await build({
@@ -143,8 +145,8 @@ proto.empty = function() { this.replaceChildren(); };
 proto.addClass = function(...c) { this.classList.add(...c); };
 proto.setText = function(t) { this.textContent = t; };
 window.createEl = (tag) => document.createElement(tag);
-window.wallNotices = [];
-window.wallSettings = { wereadApiKey: 'synthetic', cookies: [], isCookieValid: false };
+window.wallNotices = []; window.wallShareCalls = [];
+window.wallSettings = { wereadApiKey: 'synthetic', cookies: [], isCookieValid: false, quoteShareUsername: '小读者', user: '' };
 window.WallFixture = { WereadReadingWallPanel, renderReadingWallCanvas, wall };`
 		},
 		bundle: true,
@@ -345,6 +347,82 @@ test('PNG export renders every template with text fallbacks and opens the modal'
 	assert.deepEqual(modal.disabled, [false, false, false]);
 	await browser.evaluate('wallModal.close()');
 	assert.equal(await browser.evaluate(`!!document.querySelector('.weread-wall-export-preview')`), false);
+});
+
+test('share options normalize unknown values to defaults', () => {
+	assert.deepEqual(wall.normalizeReadingWallShare(undefined), wall.DEFAULT_READING_WALL_SHARE);
+	assert.deepEqual(
+		wall.normalizeReadingWallShare({ showReadingTime: false, showBrand: 'no', background: 'neon' }),
+		{ showReadingTime: false, showSignature: true, showBrand: true, background: 'default' }
+	);
+	assert.equal(wall.normalizeReadingWallShare({ background: 'wine' }).background, 'wine');
+});
+
+test('share settings change exported image contents and persist', { skip: !chromeAvailable, timeout: 60000 }, async (t) => {
+	const browser = await setup(t, 1100);
+	const result = await browser.evaluate(`(async () => {
+		const books = WallFixture.wall.readingWallBooks((await wallService.getCollection('bookshelf')).books.map((b) => ({ ...b, progress: wallService.getProgress(b.bookId) })), 2026);
+		const summary = WallFixture.wall.readingWallSummary(books);
+		const proto = CanvasRenderingContext2D.prototype; const original = proto.fillText;
+		const draw = (template, options, signature = '小读者') => {
+			const texts = []; proto.fillText = function (value, ...rest) { texts.push(String(value)); return original.call(this, value, ...rest); };
+			try {
+				const canvas = WallFixture.renderReadingWallCanvas({ template, orientation: 'horizontal', year: 2026, books, summary, options: { ...WallFixture.wall.DEFAULT_READING_WALL_SHARE, ...options }, signature });
+				const pixel = [...canvas.getContext('2d').getImageData(2, 2, 1, 1).data].slice(0, 3);
+				return { texts, pixel };
+			} finally { proto.fillText = original; }
+		};
+		const out = {};
+		for (const template of ['calendar', 'poster', 'top10']) {
+			const all = draw(template, {});
+			const bare = draw(template, { showReadingTime: false, showSignature: false, showBrand: false });
+			out[template] = {
+				signature: all.texts.includes('小读者'), brand: all.texts.includes('OBSIDIAN WEREAD'),
+				hours: all.texts.some((t) => /小时|\\dh$/.test(t)),
+				bareSignature: bare.texts.includes('小读者'), bareBrand: bare.texts.includes('OBSIDIAN WEREAD'),
+				bareHours: bare.texts.some((t) => /小时|^\\d+(\\.\\d)?h$|^\\d+分$/.test(t)),
+				defaultPixel: all.pixel, paperPixel: draw(template, { background: 'paper' }).pixel
+			};
+		}
+		return out;
+	})()`);
+	for (const [template, r] of Object.entries(result)) {
+		assert.equal(r.signature, true, `${template} shows signature`);
+		assert.equal(r.brand, true, `${template} shows brand`);
+		assert.equal(r.hours, true, `${template} shows reading time`);
+		assert.equal(r.bareSignature, false, `${template} hides signature`);
+		assert.equal(r.bareBrand, false, `${template} hides brand`);
+		assert.equal(r.bareHours, false, `${template} hides reading time`);
+		assert.deepEqual(r.paperPixel, [0xef, 0xe7, 0xd8], `${template} paints the chosen background`);
+		assert.notDeepEqual(r.defaultPixel, r.paperPixel, `${template} default background differs`);
+	}
+	await browser.evaluate(`document.querySelector('.weread-wall-export').click()`);
+	const ready = () => browser.evaluate(`new Promise((resolve) => { const start = Date.now(); const tick = () => {
+		const img = document.querySelector('.weread-wall-export-preview img');
+		const buttons = [...document.querySelectorAll('.weread-wall-export-actions button')];
+		if ((img && buttons.every((b) => !b.disabled)) || Date.now() - start > 8000) resolve(img?.src ?? ''); else setTimeout(tick, 30); }; tick(); })`);
+	const first = await ready();
+	assert(first.startsWith('blob:'));
+	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showReadingTime"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
+	const second = await ready();
+	assert.notEqual(second, first, 'toggle re-renders the preview');
+	await browser.evaluate(`document.querySelector('[data-background="mist"]').click()`);
+	await ready();
+	if (process.env.READING_WALL_SCREENSHOTS) await browser.screenshot(path.join(process.env.READING_WALL_SCREENSHOTS, 'export-modal.png'));
+	const state = await browser.evaluate(`({ calls: wallShareCalls, selected: document.querySelector('.weread-wall-share-swatch.is-selected')?.dataset.background,
+		nameDisabled: document.querySelector('.weread-wall-share-name input').disabled, name: document.querySelector('.weread-wall-share-name input').value })`);
+	assert.deepEqual(state.calls, [{ showReadingTime: false }, { background: 'mist' }]);
+	assert.equal(state.selected, 'mist');
+	assert.equal(state.name, '小读者', 'signature defaults to the shared share signature');
+	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showSignature"]'); box.checked = false; box.dispatchEvent(new Event('change')); })()`);
+	assert.equal(await browser.evaluate(`document.querySelector('.weread-wall-share-name input').disabled`), true, 'signature input follows its toggle');
+	await browser.evaluate(`(() => { const box = document.querySelector('[data-option="showSignature"]'); box.checked = true; box.dispatchEvent(new Event('change')); const input = document.querySelector('.weread-wall-share-name input'); input.value = '新署名'; input.dispatchEvent(new Event('input')); })()`);
+	await browser.evaluate('new Promise((r) => setTimeout(r, 400))');
+	assert.equal(await browser.evaluate('wallSettings.quoteShareUsername'), '新署名', 'edited signature persists');
+	const geometry = await browser.evaluate(`(() => { const m = document.querySelector('.weread-wall-export-modal'); const mr = m.getBoundingClientRect(); const wide = [...m.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > mr.right + 1).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right) + '/' + Math.round(mr.right)).slice(0, 5); return { overflow: m.scrollWidth - m.clientWidth, wide }; })()`);
+	if (geometry.overflow > 1) console.log(JSON.stringify(geometry));
+	assert(geometry.overflow <= 1);
+	await browser.evaluate('wallModal.close()');
 });
 
 test('reading wall source stays read-only', () => {

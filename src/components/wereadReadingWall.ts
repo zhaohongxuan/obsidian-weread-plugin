@@ -5,7 +5,10 @@ import type WereadBookshelfService from '../bookshelf';
 import type { ShelfBook } from '../models';
 import {
 	MONTH_LABELS,
+	READING_WALL_BACKGROUNDS,
 	READING_WALL_TEMPLATES,
+	normalizeReadingWallShare,
+	type ReadingWallShareOptions,
 	fallbackColors,
 	formatBadgeHours,
 	formatReadingHours,
@@ -24,7 +27,13 @@ import {
 	type ReadingWallSummary,
 	type ReadingWallTemplate
 } from '../readingWall';
-import { LAUREL_LEAVES, READING_WALL_BRAND, renderReadingWallCanvas } from '../readingWallCanvas';
+import {
+	LAUREL_LEAVES,
+	READING_WALL_BRAND,
+	WALL_PALETTES,
+	renderReadingWallCanvas,
+	resolveWallBackground
+} from '../readingWallCanvas';
 import { settingsStore } from '../settings';
 import { loadCover, pngBlob } from './wereadQuoteShare';
 import type { WereadBookSelection } from './wereadLibrary';
@@ -490,9 +499,17 @@ export class WereadReadingWallExportModal extends Modal {
 	private canvas?: HTMLCanvasElement;
 	private previewUrl?: string;
 	private busy = false;
+	private generation = 0;
 	private buttons: HTMLButtonElement[] = [];
 	private status!: HTMLElement;
 	private preview!: HTMLElement;
+	private coverImages?: Promise<Map<string, CanvasImageSource>>;
+	private options: ReadingWallShareOptions;
+	private signature: string;
+	private signatureTimer?: number;
+	private signatureDirty = false;
+	private swatches: HTMLButtonElement[] = [];
+	private signatureInput?: HTMLInputElement;
 
 	constructor(
 		app: App,
@@ -500,6 +517,9 @@ export class WereadReadingWallExportModal extends Modal {
 		private covers: CoverCache
 	) {
 		super(app);
+		const settings = get(settingsStore);
+		this.options = normalizeReadingWallShare(settings.readingWallShare);
+		this.signature = settings.quoteShareUsername?.trim() || settings.user?.trim() || '';
 	}
 
 	onOpen(): void {
@@ -507,15 +527,18 @@ export class WereadReadingWallExportModal extends Modal {
 		this.modalEl.addClass('weread-wall-export-shell');
 		this.contentEl.addClass('weread-wall-export-modal');
 		this.contentEl.createEl('h2', { text: '导出书墙图片' });
-		this.preview = this.contentEl.createDiv({
+		const layout = this.contentEl.createDiv({ cls: 'weread-wall-export-layout' });
+		this.preview = layout.createDiv({
 			cls: 'weread-wall-export-preview',
 			attr: { 'aria-label': '书墙图片预览' }
 		});
-		this.status = this.contentEl.createEl('p', {
+		const side = layout.createDiv({ cls: 'weread-wall-export-side' });
+		this.renderSettings(side.createDiv({ cls: 'weread-wall-share-settings' }));
+		this.status = side.createEl('p', {
 			cls: 'weread-wall-export-status',
 			attr: { role: 'status' }
 		});
-		const actions = this.contentEl.createDiv({ cls: 'weread-wall-export-actions' });
+		const actions = side.createDiv({ cls: 'weread-wall-export-actions' });
 		const add = (text: string, action: () => void, cls = ''): void => {
 			const button = actions.createEl('button', { text, cls, attr: { type: 'button' } });
 			button.disabled = true;
@@ -525,7 +548,95 @@ export class WereadReadingWallExportModal extends Modal {
 		add('保存图片', () => this.saveLocal(), 'mod-cta');
 		add('复制图片', () => void this.copyImage());
 		add('保存到笔记库', () => void this.saveToVault());
+		this.coverImages = this.loadCovers();
 		void this.build();
+	}
+
+	/** Image content controls; every change persists globally and re-renders the preview. */
+	private renderSettings(root: HTMLElement): void {
+		root.createEl('h3', { text: '分享设置' });
+		const toggle = (key: 'showReadingTime' | 'showSignature' | 'showBrand', label: string): void => {
+			const row = root.createEl('label', { cls: 'weread-wall-share-toggle' });
+			const box = row.createEl('input', { attr: { type: 'checkbox', 'data-option': key } });
+			box.checked = this.options[key];
+			row.createSpan({ text: label });
+			box.onchange = () => this.update({ [key]: box.checked });
+		};
+		toggle('showReadingTime', '显示阅读时长');
+		toggle('showSignature', '显示署名');
+		const name = root.createEl('label', { cls: 'weread-wall-share-name' });
+		this.signatureInput = name.createEl('input', {
+			attr: {
+				type: 'text',
+				placeholder: '填写署名',
+				'aria-label': '署名',
+				maxlength: '40'
+			}
+		});
+		this.signatureInput.value = this.signature;
+		this.signatureInput.disabled = !this.options.showSignature;
+		this.signatureInput.oninput = () => {
+			this.signature = this.signatureInput?.value ?? '';
+			this.signatureDirty = true;
+			window.clearTimeout(this.signatureTimer);
+			this.signatureTimer = window.setTimeout(() => {
+				this.signatureTimer = undefined;
+				void this.persistSignature();
+				void this.build();
+			}, 250);
+		};
+		name.createEl('small', { text: '与分享卡片共用；留空使用微信读书用户名' });
+		toggle('showBrand', '显示 OBSIDIAN WEREAD 标识');
+		root.createEl('h4', { text: '背景' });
+		const swatches = root.createDiv({
+			cls: 'weread-wall-share-swatches',
+			attr: { role: 'group', 'aria-label': '背景' }
+		});
+		for (const entry of READING_WALL_BACKGROUNDS) {
+			const palette = WALL_PALETTES[resolveWallBackground(this.input.template, entry.id)];
+			const button = swatches.createEl('button', {
+				cls: 'weread-wall-share-swatch',
+				attr: { type: 'button', 'data-background': entry.id, title: entry.name }
+			});
+			const chip = button.createSpan({ cls: 'weread-wall-share-chip' });
+			chip.style.background = `linear-gradient(160deg, ${palette.bg[0]}, ${palette.bg[1]})`;
+			chip.style.color = palette.accent;
+			chip.setText('Aa');
+			button.createSpan({ text: entry.name });
+			button.onclick = () => this.update({ background: entry.id });
+			this.swatches.push(button);
+		}
+		this.syncSwatches();
+	}
+
+	private syncSwatches(): void {
+		for (const button of this.swatches) {
+			const selected = button.dataset.background === this.options.background;
+			button.classList.toggle('is-selected', selected);
+			button.setAttribute('aria-pressed', String(selected));
+		}
+		if (this.signatureInput) this.signatureInput.disabled = !this.options.showSignature;
+	}
+
+	private update(patch: Partial<ReadingWallShareOptions>): void {
+		this.options = normalizeReadingWallShare({ ...this.options, ...patch });
+		try {
+			settingsStore.actions.setReadingWallShare(patch);
+		} catch {
+			new Notice('分享设置保存失败，请重试');
+		}
+		this.syncSwatches();
+		void this.build();
+	}
+
+	private async persistSignature(): Promise<void> {
+		if (!this.signatureDirty) return;
+		this.signatureDirty = false;
+		try {
+			await settingsStore.actions.setQuoteShareUsername(this.signature);
+		} catch {
+			new Notice('分享署名保存失败，请重试');
+		}
 	}
 
 	private setButtons(): void {
@@ -556,17 +667,31 @@ export class WereadReadingWallExportModal extends Modal {
 		return result;
 	}
 
+	/** Each change starts a new generation; stale renders never replace a newer preview. */
 	private async build(): Promise<void> {
+		const generation = ++this.generation;
+		this.blob = undefined;
+		this.setButtons();
 		this.status.setText('正在生成图片…');
 		try {
-			const covers = await this.loadCovers();
-			if (this.closed) return;
-			const canvas = renderReadingWallCanvas({ ...this.input, covers });
+			const covers = (await this.coverImages) ?? new Map<string, CanvasImageSource>();
+			if (this.closed || generation !== this.generation) return;
+			const settings = get(settingsStore);
+			const canvas = renderReadingWallCanvas({
+				...this.input,
+				covers,
+				options: this.options,
+				signature: this.signature.trim() || settings.user?.trim() || ''
+			});
 			const blob = await pngBlob(canvas);
-			if (this.closed) return;
-			this.previewUrl = URL.createObjectURL(blob);
-			const image = this.preview.createEl('img', { attr: { alt: '书墙图片预览' } });
-			image.src = this.previewUrl;
+			if (this.closed || generation !== this.generation) return;
+			const url = URL.createObjectURL(blob);
+			const image = this.preview.ownerDocument.createElement('img');
+			image.alt = '书墙图片预览';
+			image.src = url;
+			this.preview.replaceChildren(image);
+			if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+			this.previewUrl = url;
 			this.canvas = canvas;
 			this.blob = blob;
 			const missing = this.input.books.filter((book) => book.cover && !covers.has(book.bookId)).length;
@@ -575,7 +700,7 @@ export class WereadReadingWallExportModal extends Modal {
 			);
 			this.setButtons();
 		} catch (error) {
-			if (!this.closed)
+			if (!this.closed && generation === this.generation)
 				this.status.setText(error instanceof Error ? error.message : '图片生成失败，请重试');
 		}
 	}
@@ -645,7 +770,10 @@ export class WereadReadingWallExportModal extends Modal {
 	}
 
 	onClose(): void {
+		window.clearTimeout(this.signatureTimer);
+		void this.persistSignature();
 		this.closed = true;
+		this.generation += 1;
 		if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
 		this.previewUrl = undefined;
 		this.blob = undefined;
