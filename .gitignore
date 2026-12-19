@@ -22,3 +22,7 @@ data.json
 .DS_Store
 
 dist
+
+# Local design mockups and review output
+design-mockups/
+cr_result/
