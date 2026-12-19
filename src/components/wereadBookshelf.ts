@@ -650,7 +650,7 @@ export class WereadBookshelfPanel extends WereadPanel {
 		this.gridEl.empty();
 		this.emptyStateEl.empty();
 		// Shelf mode reuses the cover cards; CSS stands them on floating shelves.
-		this.gridEl.classList.toggle('weread-bookshelf-shelf-mode', this.viewMode === 'shelf');
+		this.gridEl.classList?.toggle('weread-bookshelf-shelf-mode', this.viewMode === 'shelf');
 
 		const settings = get(settingsStore);
 		this.renderSummaryCard(filteredBooks, settings);
