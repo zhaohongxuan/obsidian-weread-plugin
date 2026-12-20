@@ -21,8 +21,9 @@ export function setTooltip(el,text){el.setAttribute('aria-label',text);}
 export function moment(value){const d=new Date(value);return {isValid:()=>Number.isFinite(d.valueOf()),unix:()=>d.valueOf()/1000,format:()=>String(d.getFullYear())};}
 `;
 const settings = String.raw`
-const value={wereadApiKey:'synthetic-not-a-real-key',cookies:[],isCookieValid:false,bookshelfSourceMode:'bookshelf',bookshelfDefaultSyncStatusFilter:'all',bookshelfViewMode:'list',bookshelfSortMode:'title',bookshelfGroupByYear:false,bookshelfShowCoverTitle:true,saveArticleToggle:true,lastSyncTime:0,lastSyncBookCount:0};
+const value={wereadApiKey:'synthetic-not-a-real-key',cookies:[],isCookieValid:false,bookshelfSourceMode:'bookshelf',bookshelfDefaultSyncStatusFilter:'all',bookshelfViewMode:'cover',bookshelfSortMode:'title',bookshelfGroupByYear:false,bookshelfShowCoverTitle:true,saveArticleToggle:true,lastSyncTime:0,lastSyncBookCount:0};
 const listeners=new Set();
+export const normalizeBookshelfViewMode=v=>v==='shelf'?'shelf':v==='card'||v==='list'?'card':'cover';
 export const settingsStore={subscribe(fn){listeners.add(fn);fn(value);return ()=>listeners.delete(fn);},listenerCount:()=>listeners.size,current:()=>value,actions:{setBookshelfViewMode(mode){value.bookshelfViewMode=mode;},setBookshelfSortMode(mode){value.bookshelfSortMode=mode;}}};
 `;
 async function bundle() {
@@ -135,8 +136,8 @@ const backFromFolder=()=>{const button=root.querySelector('.weread-bookshelf-fol
 window.bookshelfSmoke={assertions,errors,mount,
  header(){
   check(root.querySelector('.weread-bookshelf-toolbar')&&search().type==='search','Original toolbar and accessible search are retained');
-  check(actions().length===4,'Toolbar actions: two view options, sync history and sync');
-  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['layout-grid','library','history','refresh-ccw'],'View segment, history, then sync as the last (primary) action');
+  check(actions().length===5,'Toolbar actions: three view options, sync history and sync');
+  same(actions().map(button=>button.querySelector('svg')?.getAttribute('data-icon')),['list','layout-grid','library','history','refresh-ccw'],'View segment, history, then sync as the last (primary) action');
   check(actions().every(button=>button.textContent===''),'Toolbar actions keep icon-button presentation');
   check(syncAction().classList.contains('mod-cta')&&actions().filter(button=>button.classList.contains('mod-cta')).length===1,'Sync is the only accent action');
   const filterToggle=root.querySelector('.weread-bookshelf-filter-toggle');
@@ -181,10 +182,23 @@ window.bookshelfSmoke={assertions,errors,mount,
   const panelRect=panel.getBoundingClientRect();check(panelRect.left>=-1&&panelRect.right<=width+1,'Filter panel stays inside the pane at '+width);
   check(document.documentElement.scrollWidth<=width+1&&document.body.scrollWidth<=width+1,'Page has no horizontal overflow at '+width);
   check(root.scrollWidth<=root.clientWidth+1,'Production pane has no horizontal overflow at '+width);
-  for(const node of [root.querySelector('.weread-bookshelf-search-toggle'),...actions(),root.querySelector('.weread-bookshelf-filter-toggle'),root.querySelector('.weread-bookshelf-sort-button'),...Object.keys(labels).flatMap(key=>[...chipGroup(key).children])]){node.scrollIntoView({block:'nearest',inline:'nearest'});const rect=node.getBoundingClientRect();const css=getComputedStyle(node);check(rect.width>0&&rect.height>=24&&rect.left>=-1&&rect.right<=width+1,'Original control is visible and contained at '+width+': '+(node.getAttribute('aria-label')||node.tagName));check(parseFloat(css.fontSize)>=12,'Original control stays readable at '+width);}
+  const viewOptions=[...root.querySelectorAll('.weread-bookshelf-view-option')].filter(node=>node.getBoundingClientRect().width>0);
+  if(width<=380)check(viewOptions.length===1&&viewOptions[0].classList.contains('is-active'),'A very narrow pane shows only the current view at '+width);
+  for(const node of [root.querySelector('.weread-bookshelf-search-toggle'),...actions().filter(button=>button.getBoundingClientRect().width>0),root.querySelector('.weread-bookshelf-filter-toggle'),root.querySelector('.weread-bookshelf-sort-button'),...Object.keys(labels).flatMap(key=>[...chipGroup(key).children])]){node.scrollIntoView({block:'nearest',inline:'nearest'});const rect=node.getBoundingClientRect();const css=getComputedStyle(node);check(rect.width>0&&rect.height>=24&&rect.left>=-1&&rect.right<=width+1,'Original control is visible and contained at '+width+': '+(node.getAttribute('aria-label')||node.tagName));check(parseFloat(css.fontSize)>=12,'Original control stays readable at '+width);}
   check(Object.keys(labels).every(key=>chipGroup(key).getAttribute('role')==='group'&&[...chipGroup(key).children].some(chip=>chip.getAttribute('aria-pressed')==='true')),'Every filter group exposes pressed-state chips at '+width);
  },
  resetScroll(){root.scrollTop=0;root.scrollLeft=0;},
+ showView(mode){const button=root.querySelector('.weread-bookshelf-view-option[data-view="'+mode+'"]');check(button,'View option exists: '+mode);if(!button.classList.contains('is-active'))button.click();},
+ async cycleView(){
+  const visible=()=>[...root.querySelectorAll('.weread-bookshelf-view-option')].filter(node=>node.getBoundingClientRect().width>0);
+  const current=()=>root.querySelector('.weread-bookshelf-view-option.is-active')?.dataset.view;
+  const order=['card','cover','shelf'];
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const start=current();
+  check(visible().length===1&&visible()[0].dataset.view===start,'A 320px pane shows only the current view');
+  visible()[0].click();check(current()===order[(order.indexOf(start)+1)%3]&&settingsStore.current().bookshelfViewMode===current(),'Clicking the only visible view cycles to the next view');
+  visible()[0].click();visible()[0].click();check(current()===start&&settingsStore.current().bookshelfViewMode===start,'Three clicks return to the starting view');
+ },
  async searchIcon(){
   const toggle=root.querySelector('.weread-bookshelf-search-toggle'),box=root.querySelector('.weread-bookshelf-search-box');
   check(!box.classList.contains('is-open'),'Search starts collapsed');
@@ -203,8 +217,8 @@ window.bookshelfSmoke={assertions,errors,mount,
   const cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#3a6"/></svg>');
   const palette=[['#d23b2a',60,90],['#f2f0e8',62,88],['#1d1d1f',58,90],['#e9c341',64,86],['#2456c8',60,92],['#ef5a24',60,90],['#7b8a92',66,84]];
   books.forEach((entry,i)=>{const [fill,w,h]=palette[i%palette.length];entry.cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="'+fill+'"/><rect x="8" y="14" width="'+(w-16)+'" height="6" fill="#fff" opacity=".7"/></svg>');});
-  check(current()==='cover'&&option('cover').getAttribute('aria-pressed')==='true'&&option('shelf').getAttribute('aria-label')==='拟物书架视图','A saved list view opens as covers and both view options are named');
-  check(cards().length>0&&!root.querySelector('.weread-bookshelf-card'),'No list cards are rendered anymore');
+  check(current()==='cover'&&option('cover').getAttribute('aria-pressed')==='true'&&option('card').getAttribute('aria-label')==='卡片视图'&&option('shelf').getAttribute('aria-label')==='拟物书架视图','A saved cover view opens as covers and all three view options are named');
+  check(cards().length>0&&!root.querySelector('.weread-bookshelf-card'),'Cover view renders no detail cards');
   option('shelf').click();check(current()==='shelf'&&settingsStore.current().bookshelfViewMode==='shelf','Click switches to 拟物书架 and saves it');
   check(root.classList.contains('weread-bookshelf-shelf-view'),'The whole panel takes the shelf wall');
   const grid=root.querySelector('.weread-bookshelf-grid');
@@ -242,6 +256,40 @@ window.bookshelfSmoke={assertions,errors,mount,
   backFromFolder();
   option('cover').click();check(current()==='cover'&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&!root.classList.contains('weread-bookshelf-shelf-view')&&settingsStore.current().bookshelfViewMode==='cover','Second click returns to the cover view');
   check(cards().length>0,'Cover view renders cover cards again');
+ },
+ async cardView(width){
+  const option=mode=>root.querySelector('.weread-bookshelf-view-option[data-view="'+mode+'"]');
+  const current=()=>root.querySelector('.weread-bookshelf-view-option.is-active')?.dataset.view;
+  const detailCards=()=>[...root.querySelectorAll('.weread-bookshelf-grid .weread-bookshelf-card')];
+  const palette=[['#d23b2a',60,90],['#f2f0e8',62,88],['#1d1d1f',58,90],['#e9c341',64,86],['#2456c8',60,92],['#ef5a24',60,90],['#7b8a92',66,84]];
+  books.forEach((entry,i)=>{const [fill,w,h]=palette[i%palette.length];entry.cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="'+fill+'"/><rect x="8" y="14" width="'+(w-16)+'" height="6" fill="#fff" opacity=".7"/></svg>');});
+  // The card view was saved as 'list' before 3.8.0; those vaults must land on it again.
+  settingsStore.current().bookshelfViewMode='list';await mount();
+  check(current()==='card'&&option('card').getAttribute('aria-pressed')==='true','A saved list view opens as the card view');
+  const grid=root.querySelector('.weread-bookshelf-grid');
+  check(grid.classList.contains('weread-bookshelf-card-mode')&&!grid.classList.contains('weread-bookshelf-shelf-mode')&&!root.classList.contains('weread-bookshelf-shelf-view'),'Card mode is applied without the shelf wall');
+  const cardGrid=root.querySelector('.weread-bookshelf-card-grid');
+  check(cardGrid&&getComputedStyle(cardGrid).display==='grid','Books and folders share one card grid');
+  const list=detailCards();
+  check(list.length>0,'Card view renders detail cards');
+  check(list.every(card=>card.querySelector('.weread-bookshelf-card-cover-wrap')&&card.querySelector('.weread-bookshelf-card-title')&&card.querySelector('.weread-bookshelf-card-author')&&card.querySelector('.weread-bookshelf-badges')&&card.querySelectorAll('.weread-bookshelf-card-meta').length===2),'Every card shows a cover plus title, author, badges, note counts and last-read date');
+  check(list.every(card=>{const cover=card.querySelector('.weread-bookshelf-card-cover-wrap').getBoundingClientRect(),details=card.querySelector('.weread-bookshelf-card-details').getBoundingClientRect();return cover.width>0&&details.width>0&&details.left>=cover.right-1&&Math.abs(cover.top-details.top)<40;}),'The cover sits to the left of the details at '+width);
+  const local=detailCards().find(card=>cardId(card)==='local');
+  check(local&&[...local.querySelectorAll('.weread-bookshelf-badge')].map(node=>node.textContent).join(',')==='仅本地,图书,在读','Badges name sync status, kind and reading state');
+  check(local.querySelector('.weread-bookshelf-card-meta').textContent==='划线 4 · 想法 0'&&local.querySelectorAll('.weread-bookshelf-card-meta')[1].textContent==='最近阅读 2026-10-01','Note counts and the last-read date are shown');
+  const folders=[...root.querySelectorAll('.weread-bookshelf-card-grid > .weread-bookshelf-folder-card')];
+  check(folders.length===2&&folders.every(folder=>{const stack=folder.querySelector('.weread-bookshelf-folder-stack'),covers=[...folder.querySelectorAll('.weread-bookshelf-folder-stack-cover')];const name=folder.querySelector('.weread-bookshelf-folder-title'),count=folder.querySelector('.weread-bookshelf-folder-card-count'),preview=folder.querySelector('.weread-bookshelf-folder-preview');const boxes=covers.map(image=>image.getBoundingClientRect());return stack&&covers.length===3&&covers.map(image=>image.className.split(' ').pop()).join(',')==='is-back,is-mid,is-front'&&covers.every(image=>image.loading==='lazy'&&image.decoding==='async'&&image.getBoundingClientRect().width>0)&&boxes[0].left<boxes[1].left&&boxes[1].left<boxes[2].left&&stack.getBoundingClientRect().right<=name.getBoundingClientRect().left+1&&getComputedStyle(name).display!=='none'&&name.textContent===folder.getAttribute('title')&&folder.querySelector('.weread-bookshelf-folder-card-icon svg')&&count&&count.textContent.endsWith(' 本')&&preview&&preview.textContent.startsWith('《')&&!folder.querySelector('.weread-bookshelf-folder-covers')&&getComputedStyle(folder.querySelector('.weread-bookshelf-folder-face')).display==='none';}),'Folders show a fanned stack of three covers beside their name, count and title preview at '+width);
+  check(folders.find(folder=>folder.getAttribute('title')==='周末阅读')?.querySelector('.weread-bookshelf-folder-preview').textContent==='《小说在读》《小说读完》《历史在读》','The preview line lists the folder books in order');
+  check(root.scrollWidth<=root.clientWidth+1,'Card view has no horizontal overflow at '+width);
+  const opened=[];plugin.app.workspace.getLeaf=()=>({openFile:async file=>{opened.push(file.path);}});plugin.app.workspace.revealLeaf=()=>{};
+  selection=undefined;local.querySelector('.weread-bookshelf-card-title').click();await tick();
+  check(opened.join(',')==='synthetic/local.md'&&!selection,'A local book title opens its note instead of the detail panel');
+  const savedCovers=books.map(entry=>entry.cover);books.forEach(entry=>{entry.cover=undefined;});
+  option('cover').click();option('card').click();
+  check([...root.querySelectorAll('.weread-bookshelf-card-grid > .weread-bookshelf-folder-card')].every(folder=>folder.querySelector('.weread-bookshelf-folder-stack-fallback')&&folder.querySelectorAll('.weread-bookshelf-folder-stack-cover').length===0),'A folder without usable covers shows an outlined slot instead of a stack');
+  books.forEach((entry,index)=>{entry.cover=savedCovers[index];});
+  option('cover').click();check(current()==='cover'&&!grid.classList.contains('weread-bookshelf-card-mode')&&settingsStore.current().bookshelfViewMode==='cover'&&cards().length>0&&detailCards().length===0,'Switching to covers replaces the detail cards');
+  option('card').click();check(current()==='card'&&settingsStore.current().bookshelfViewMode==='card'&&detailCards().length>0,'Switching back restores the card view and saves it');
  },
  prepareKeyboard(){select('genre','all');openFilters();const first=chipGroup('genre').children[0];first.focus();check(document.activeElement===first,'Category chip accepts keyboard focus');},
  verifyTab(){const active=document.activeElement;check(active.classList.contains('weread-bookshelf-filter-chip')&&active!==chipGroup('genre').children[0],'Tab advances to the next filter chip, skipping hidden selects');
@@ -368,9 +416,28 @@ for (const width of [1100, 390]) {
 			await browser.evaluate(`bookshelfSmoke.shelfView(${width})`);
 			if (process.env.BOOKSHELF_FILTER_SCREENSHOTS) {
 				await mkdir(process.env.BOOKSHELF_FILTER_SCREENSHOTS, { recursive: true });
-				await browser.evaluate(`document.querySelector('.weread-bookshelf-view-option[data-view="shelf"]').click()`);
+				await browser.evaluate(`bookshelfSmoke.showView('shelf')`);
 				await browser.evaluate('new Promise((r) => setTimeout(r, 150))');
 				await browser.screenshot(path.join(process.env.BOOKSHELF_FILTER_SCREENSHOTS, `shelf-${width}.png`));
+			}
+			await browser.evaluate('bookshelfSmoke.close()');
+			await finish(t, browser);
+		}
+	);
+}
+
+for (const width of [1100, 390]) {
+	test(
+		`card view: a saved list view opens detail cards with folders beside their collage at ${width}px`,
+		{ skip: !chromeAvailable, timeout: 30000 },
+		async (t) => {
+			const browser = await setup(t, width);
+			await browser.evaluate(`bookshelfSmoke.cardView(${width})`);
+			if (process.env.BOOKSHELF_FILTER_SCREENSHOTS) {
+				await mkdir(process.env.BOOKSHELF_FILTER_SCREENSHOTS, { recursive: true });
+				await browser.evaluate(`bookshelfSmoke.showView('card')`);
+				await browser.evaluate('new Promise((r) => setTimeout(r, 150))');
+				await browser.screenshot(path.join(process.env.BOOKSHELF_FILTER_SCREENSHOTS, `card-${width}.png`));
 			}
 			await browser.evaluate('bookshelfSmoke.close()');
 			await finish(t, browser);
@@ -431,6 +498,11 @@ test(
 				t.diagnostic(`Screenshot: ${filename}`);
 			}
 		}
+		await browser.viewport(320);
+		await browser.evaluate(
+			'new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))'
+		);
+		await browser.evaluate('bookshelfSmoke.cycleView()');
 		await browser.evaluate('bookshelfSmoke.prepareKeyboard()');
 		await key(browser, 'Tab', 'Tab', 9);
 		await browser.evaluate('bookshelfSmoke.verifyTab()');

@@ -124,7 +124,11 @@ const Panel = load('src/components/wereadBookshelf.ts', {
 	},
 	'./wereadBookshelf.css': {},
 	'../bookshelf': { default: class {}, getBookshelfCategory },
-	'../settings': { settingsStore: settings },
+	'../settings': {
+		settingsStore: settings,
+		normalizeBookshelfViewMode: (value) =>
+			value === 'shelf' ? 'shelf' : value === 'card' || value === 'list' ? 'card' : 'cover'
+	},
 	'../syncFilter': {
 		isArticleSyncEnabled: (s) =>
 			Boolean(s.saveArticleToggle) && Boolean(s.isCookieValid) && (s.cookies?.length ?? 0) > 0
@@ -243,6 +247,22 @@ test('notebooks mode batches cover cards by 60 and cover images set lazy + async
 	const small = bookshelfFixture(books.slice(0, 60), [], { sourceMode: 'notebooks', viewMode: 'cover' });
 	small.renderBooks();
 	assert.equal(findAll(small.gridEl, (n) => hasCls(n, 'weread-bookshelf-more-bar')).length, 0);
+});
+
+test('notebooks mode card view batches detail cards by 60 with badges, counts and last-read date', () => {
+	const books = Array.from({ length: 150 }, (_, index) => makeBook(index + 1));
+	const view = bookshelfFixture(books, [], { sourceMode: 'notebooks', viewMode: 'card' });
+	view.renderBooks();
+	const cardGrid = findAll(view.gridEl, (n) => hasCls(n, 'weread-bookshelf-card-grid'))[0];
+	assert.ok(cardGrid);
+	assert.equal(cardGrid.children.length, 60);
+	const covers = findAll(cardGrid, (n) => n.tag === 'img' && hasCls(n, 'weread-bookshelf-card-cover'));
+	assert.equal(covers.length, 60);
+	assert.ok(covers.every((img) => img.loading === 'lazy' && img.decoding === 'async'));
+	const texts = findAll(cardGrid.children[0], (n) => n.options.text).map((n) => n.options.text);
+	for (const expected of ['仅远程', '图书', '在读', '划线 1 · 想法 0', '最近阅读 2026-05-01']) {
+		assert.ok(texts.includes(expected), `card shows ${expected}`);
+	}
 });
 
 test('bookshelf onClose disconnects active IntersectionObserver', async () => {
