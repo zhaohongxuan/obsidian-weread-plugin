@@ -37,9 +37,19 @@ export type SyncMode = 'blacklist' | 'whitelist';
 export type ReadingOpenMode = 'TAB' | 'WINDOW';
 export type BookOpenMode = 'web' | 'app';
 export type BookshelfSortMode = 'recent' | 'title';
-/** `shelf` shows covers standing on skeuomorphic floating shelves. The list view was removed. */
-export type BookshelfViewMode = 'cover' | 'shelf';
+/**
+ * `card` shows a cover with its details, `cover` shows covers only and `shelf` shows covers
+ * standing on skeuomorphic floating shelves.
+ */
+export type BookshelfViewMode = 'card' | 'cover' | 'shelf';
 export type SyncStatusFilter = 'all' | 'remoteOnly' | 'synced' | 'localOnly';
+
+/** Saved values that are not a known view (including the legacy 'list') fall back sensibly. */
+export const normalizeBookshelfViewMode = (value: unknown): BookshelfViewMode => {
+	if (value === 'shelf') return 'shelf';
+	if (value === 'card' || value === 'list') return 'card';
+	return 'cover';
+};
 
 type LegacyWereadPluginSettings = Partial<WereadPluginSettings> & {
 	manualSyncMode?: boolean;
@@ -248,8 +258,8 @@ const createSettingsStore = () => {
 			quoteShareTemplate: normalizeQuoteShareTemplate(data.quoteShareTemplate),
 			quoteShareUsername: normalizeQuoteShareUsername(data.quoteShareUsername),
 			readingWallShare: normalizeReadingWallShare(data.readingWallShare),
-			// The list view was removed; saved 'list' (or anything unknown) opens the cover view.
-			bookshelfViewMode: data.bookshelfViewMode === 'shelf' ? 'shelf' : 'cover',
+			// The card view used to be saved as 'list'; keep those vaults on the card view.
+			bookshelfViewMode: normalizeBookshelfViewMode(data.bookshelfViewMode),
 			journalExcludedBookIds: normalizeJournalExcludedBookIds(data.journalExcludedBookIds),
 			journalIncludeArticles:
 				typeof rawData.journalIncludeArticles === 'boolean'

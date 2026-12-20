@@ -1130,11 +1130,18 @@
 	.weread-bookshelf-view .weread-bookshelf-view-option {
 		width: 26px;
 	}
+	/* Three view buttons would starve the search input; the current view alone stays and
+	   its button cycles to the next view (see the view toggle in wereadBookshelf.ts). */
+	.weread-bookshelf-view .weread-bookshelf-view-option:not(.is-active) {
+		display: none;
+	}
 }
 
 /* 平铺（封面）视图：书单只显示封面拼贴和本数；名称在悬停提示和读屏文字里。 */
-.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-title,
-.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-mark {
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode):not(.weread-bookshelf-card-mode)
+	.weread-bookshelf-folder-title,
+.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode):not(.weread-bookshelf-card-mode)
+	.weread-bookshelf-folder-mark {
 	display: none;
 }
 
@@ -1168,5 +1175,150 @@
 	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-folder-grid > button.weread-bookshelf-folder-card,
 	.weread-bookshelf-grid:not(.weread-bookshelf-shelf-mode) .weread-bookshelf-mixed-grid > .weread-bookshelf-cover-card {
 		padding: 0;
+	}
+}
+
+/* ---------- 卡片视图 ----------
+   每本书一张横向卡片：封面在左，书名、作者、标签、笔记数与最近阅读在右。
+   文件夹沿用同样的横向卡片：左侧是三张错位叠放的封面，右侧是图标、名称、本数与书名预览。 */
+.weread-bookshelf-card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 16px;
+	align-items: stretch;
+	margin: 8px 0 24px;
+}
+.weread-bookshelf-card-grid > .weread-bookshelf-card {
+	min-width: 0;
+}
+.weread-bookshelf-card-grid > button.weread-bookshelf-folder-card {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	padding: 14px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	box-shadow: none;
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	text-align: left;
+	white-space: normal;
+	cursor: pointer;
+	transition: background-color 150ms ease;
+}
+.weread-bookshelf-card-grid > button.weread-bookshelf-folder-card:hover {
+	background: var(--background-modifier-hover);
+}
+.weread-bookshelf-card-grid > button.weread-bookshelf-folder-card:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 3px;
+}
+/* A small pile of books: the newest cover in front, two more fanned out behind it. */
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack {
+	position: relative;
+	width: 88px;
+	height: 108px;
+	flex: 0 0 88px;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-cover {
+	position: absolute;
+	top: 6px;
+	width: 66px;
+	height: 96px;
+	object-fit: cover;
+	border-radius: 4px;
+	box-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.28),
+		0 4px 10px -4px rgba(0, 0, 0, 0.3);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-cover.is-front {
+	left: 21px;
+	transform: rotate(2deg);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-cover.is-mid {
+	left: 10px;
+	transform: rotate(-2deg);
+	filter: brightness(0.9);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-cover.is-back {
+	left: 0;
+	transform: rotate(-7deg);
+	filter: brightness(0.78);
+}
+/* No usable cover in the folder: an outlined slot keeps the row height. */
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-fallback {
+	position: absolute;
+	top: 6px;
+	left: 11px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 66px;
+	height: 96px;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: 4px;
+	background: var(--background-primary);
+	color: var(--text-faint);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-stack-fallback svg {
+	width: 28px;
+	height: 28px;
+	stroke-width: 1.25;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-info {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 0;
+	font-size: 15px;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-card-icon {
+	display: inline-flex;
+	flex: none;
+	color: var(--text-muted);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-card-icon svg {
+	width: 16px;
+	height: 16px;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-title-text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-card-count {
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--text-muted);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-preview {
+	overflow: hidden;
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--text-faint);
+}
+.weread-bookshelf-card-grid .weread-bookshelf-folder-caption {
+	margin-top: 0;
+}
+@container (max-width: 480px) {
+	.weread-bookshelf-card-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
 	}
 }

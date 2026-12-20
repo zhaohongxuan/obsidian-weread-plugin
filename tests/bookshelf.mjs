@@ -284,7 +284,11 @@ const Panel = load('src/components/wereadBookshelf.ts', {
 	},
 	'./wereadBookshelf.css': {},
 	'../bookshelf': { default: Service, getBookshelfCategory },
-	'../settings': { settingsStore: settings },
+	'../settings': {
+		settingsStore: settings,
+		normalizeBookshelfViewMode: (value) =>
+			value === 'shelf' ? 'shelf' : value === 'card' || value === 'list' ? 'card' : 'cover'
+	},
 	'../syncFilter': { isArticleSyncEnabled: (s) => s.saveArticleToggle !== false },
 	'./wereadPanel': { WereadPanel: class {} },
 	'svelte/store': mocks['svelte/store'],

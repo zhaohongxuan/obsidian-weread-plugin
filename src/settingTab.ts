@@ -414,9 +414,10 @@ export class WereadSettingsTab extends PluginSettingTab {
 
 		new Setting(this.containerEl)
 			.setName('书架默认视图')
-			.setDesc('封面或拟物书架；也可点击书架工具栏右侧的视图图标切换')
+			.setDesc('卡片（封面+详情）、封面或拟物书架；也可点击书架工具栏右侧的视图图标切换')
 			.addDropdown((dropdown) => {
 				return dropdown
+					.addOption('card', '卡片视图')
 					.addOption('cover', '封面')
 					.addOption('shelf', '拟物书架')
 					.setValue(get(settingsStore).bookshelfViewMode)
