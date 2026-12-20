@@ -80,6 +80,7 @@ function fixture({
 					? '---\nlastReadDate: 2024-11-09\nprogress:17\n---\nbody'
 					: 'fixture note',
 		dailyNotesToggle: false,
+		dailyNotesBlockIdTemplate: '^{{ highlight.bookmarkId }}',
 		notesBlacklist: '',
 		notesWhitelist: '',
 		noteCountLimit: 0,
@@ -617,6 +618,46 @@ test('missing Daily Note keeps its existing notice/skip without creating a file'
 	await f.files.saveDailyNotes('Daily/missing.md', []);
 	assert.equal(f.writes.length, 0);
 	assert.ok(notices.some((notice) => String(notice.message).includes('没有找到Daily Note')));
+});
+
+test('Daily Note embeds honor configurable block-ID templates', async () => {
+	const f = fixture();
+	f.store.update((settings) => ({ ...settings, insertAfter: 'START', insertBefore: 'END' }));
+	const dailyNoteFile = new TFile('Daily/2026-11-07.md');
+	f.vault.getAbstractFileByPath = () => dailyNoteFile;
+	f.vault.cachedRead = async () => 'START\nplaceholder\nEND';
+	const reference = {
+		metaData: { title: 'Fixture book' },
+		refBlocks: [
+			{
+				bookmarkId: '674073-3-421-455',
+				created: 1758381062,
+				createTime: '2025-09-20 15:11:02'
+			}
+		]
+	};
+	const cases = [
+		{
+			template: '^{{ highlight.bookmarkId }}',
+			expected: '![[Fixture book#^674073-3-421-455]]'
+		},
+		{
+			template: '^literature-{{ highlight.bookmarkId }}',
+			expected: '![[Fixture book#^literature-674073-3-421-455]]'
+		},
+		{
+			template: "^{{ highlight.createTime | replace('-', '') | replace(':', '') | replace(' ', '') }}",
+			expected: '![[Fixture book#^20250920151102]]'
+		},
+		{ template: '', expected: '![[Fixture book#^674073-3-421-455]]' },
+		{ template: '{% if %}', expected: '![[Fixture book#^674073-3-421-455]]' }
+	];
+	for (const { template, expected } of cases) {
+		f.store.update((settings) => ({ ...settings, dailyNotesBlockIdTemplate: template }));
+		await f.files.saveDailyNotes('Daily/2026-11-07.md', [reference]);
+		assert.ok(f.writes.at(-1).content.includes(expected), `Expected Daily Note output to include ${expected}`);
+	}
+	assert.equal(f.writes.length, cases.length);
 });
 
 test('cancellation during journal fetching stops the journal write and is not logged as success', async () => {

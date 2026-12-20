@@ -1,5 +1,5 @@
 import * as nunjucks from 'nunjucks';
-import type { Notebook, RenderTemplate } from './models';
+import type { Highlight, Notebook, RenderTemplate } from './models';
 import { settingsStore } from './settings';
 import { get } from 'svelte/store';
 
@@ -112,6 +112,15 @@ export class Renderer {
 	 * @param trimBlocks - Whether to automatically remove newlines after template tags
 	 * @returns The rendered content
 	 */
+	renderDailyNoteBlockId(template: string, highlight: Highlight): string {
+		try {
+			return nunjucks.renderString(template, { highlight }).trim() || `^${highlight.bookmarkId}`;
+		} catch (error) {
+			console.error('[weread renderer] daily note block ID template error:', error);
+			return `^${highlight.bookmarkId}`;
+		}
+	}
+
 	renderWithTemplate(templateStr: string, entry: Notebook, trimBlocks = false): string {
 		const { metaData, chapterHighlights, bookReview, popularHighlights } = entry;
 

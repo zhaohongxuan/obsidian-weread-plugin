@@ -476,12 +476,7 @@ export type RenderTemplate = {
 
 export type DailyNoteReferenece = {
 	metaData: Metadata;
-	refBlocks: RefBlockDetail[];
-};
-
-export type RefBlockDetail = {
-	refBlockId: string;
-	createTime: number;
+	refBlocks: Highlight[];
 };
 
 export type AnnotationFile = {

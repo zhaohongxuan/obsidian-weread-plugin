@@ -191,6 +191,8 @@
 
 插件会替换指定起止标记之间的内容，不会自动创建缺失的 Daily Note。个人文字请写在该同步区间之外。
 
+可在「设置 → Weread」中配置 Daily Notes 块 ID 模板。默认格式为 `^{{ highlight.bookmarkId }}`；若书籍笔记使用自定义块 ID，请与此处保持一致，例如 `^literature-{{ highlight.bookmarkId }}`。
+
 ### 同步模板
 
 在「主题管理」中选择内置主题，或「复制并自定义」后编辑。这里的主题是同步笔记的内容模板。
