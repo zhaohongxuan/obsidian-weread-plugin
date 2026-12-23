@@ -123,8 +123,8 @@ export default class FileManager {
 			throw new Error('cannot find ' + insertBefore);
 		}
 
-		const post = remainContent.slice(endPostion - 1).join('\n');
-		return `${pre}\n${text}\n${post}`;
+		const post = remainContent.slice(endPostion).join('\n');
+		return `${pre}\n${text}\n\n${post}`;
 	}
 
 	public async saveNotebook(notebook: Notebook): Promise<string | null> {
