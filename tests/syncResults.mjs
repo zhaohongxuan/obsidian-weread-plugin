@@ -415,6 +415,26 @@ test('Daily Note write remains awaited; failure keeps saved book results and mar
 	assert.equal(f.logs[0].failedBooks, 0);
 	assert.match(f.logs[0].errorMessage, /Daily Notes.*fixture daily write failed/);
 });
+test('Daily Note sync replaces only the marked interval, also when the markers are adjacent', async () => {
+	const f = fixture();
+	f.store.update((s) => ({ ...s, insertAfter: 'START', insertBefore: 'END' }));
+	f.vault.getAbstractFileByPath = (path) => new TFile(path);
+	const ref = (id) => ({
+		metaData: { title: 'Fixture book' },
+		refBlocks: [{ refBlockId: id, createTime: 0 }]
+	});
+	const synced = (id) =>
+		`before\nSTART\n\n### Fixture book\n![[Fixture book#^${id}]]\n\nEND\nmy diary\nlast line`;
+	for (const interval of ['', '\n', 'placeholder\n', 'old\n\n']) {
+		let note = `before\nSTART\n${interval}END\nmy diary\nlast line`;
+		f.vault.cachedRead = async () => note;
+		for (const id of ['1-1', '1-1', '1-2']) {
+			await f.files.saveDailyNotes('Daily/2026-11-07.md', [ref(id)]);
+			note = f.writes.at(-1).content;
+			assert.equal(note, synced(id));
+		}
+	}
+});
 test('disabled Daily Notes performs no additional journal conversion', async () => {
 	const f = fixture({
 		books: [
