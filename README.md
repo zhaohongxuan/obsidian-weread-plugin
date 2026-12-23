@@ -1,13 +1,28 @@
-# Obsidian 微信读书插件
+<h1 align="center">Obsidian 微信读书插件</h1>
 
-[![最新版本](https://img.shields.io/github/v/release/zhaohongxuan/obsidian-weread-plugin)](https://github.com/zhaohongxuan/obsidian-weread-plugin/releases/latest)
-[![CI](https://github.com/zhaohongxuan/obsidian-weread-plugin/actions/workflows/CI.yml/badge.svg)](https://github.com/zhaohongxuan/obsidian-weread-plugin/actions/workflows/CI.yml)
-[![下载量](https://img.shields.io/github/downloads/zhaohongxuan/obsidian-weread-plugin/total)](https://github.com/zhaohongxuan/obsidian-weread-plugin/releases)
-[![MIT License](https://img.shields.io/github/license/zhaohongxuan/obsidian-weread-plugin)](./LICENSE)
+<p align="center">
+  <b>把微信读书的划线、想法和书评，带回你的 Obsidian。</b><br>
+  用书架、日历、阅读统计与收藏画布，重新发现自己的阅读记录。
+</p>
 
-把微信读书的划线、想法和书评同步到 Obsidian，再通过书架、日历、阅读统计与收藏画布，重新发现自己的阅读记录。
+<p align="center">
+  <a href="https://github.com/zhaohongxuan/obsidian-weread-plugin/releases/latest"><img src="https://img.shields.io/github/v/release/zhaohongxuan/obsidian-weread-plugin?style=flat-square&labelColor=27272A&color=7C3AED" alt="最新版本"></a>
+  <a href="https://github.com/zhaohongxuan/obsidian-weread-plugin/actions/workflows/CI.yml"><img src="https://img.shields.io/github/actions/workflow/status/zhaohongxuan/obsidian-weread-plugin/CI.yml?style=flat-square&labelColor=27272A&color=7C3AED" alt="CI"></a>
+  <a href="https://github.com/zhaohongxuan/obsidian-weread-plugin/releases"><img src="https://img.shields.io/github/downloads/zhaohongxuan/obsidian-weread-plugin/total?style=flat-square&labelColor=27272A&color=7C3AED" alt="下载量"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/zhaohongxuan/obsidian-weread-plugin?style=flat-square&labelColor=27272A&color=7C3AED" alt="MIT License"></a>
+</p>
 
-[快速开始](#快速开始) · [界面预览](#界面预览) · [同步与数据](#同步与数据) · [使用文档](#使用文档) · [更新记录](https://github.com/zhaohongxuan/obsidian-weread-plugin/releases)
+<p align="center">
+  <a href="#快速开始">快速开始</a> &nbsp;·&nbsp;
+  <a href="#界面预览">界面预览</a> &nbsp;·&nbsp;
+  <a href="#同步与数据">同步与数据</a> &nbsp;·&nbsp;
+  <a href="#使用文档">使用文档</a> &nbsp;·&nbsp;
+  <a href="https://github.com/zhaohongxuan/obsidian-weread-plugin/releases">更新记录</a>
+</p>
+
+<p align="center">
+  <img src="./docs/screenshots/3.8.0/shelf.webp" alt="微信读书插件书架：书籍摆放在拟物书架上，顶部可切换今日、书架、回顾、收藏、统计与书墙" width="100%">
+</p>
 
 ## 书架与阅读工作台
 
