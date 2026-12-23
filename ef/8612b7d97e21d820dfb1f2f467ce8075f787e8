@@ -1,0 +1,19 @@
+README.md
+  s_d10883f4974056::t_ed9762de7e9bbf 1,3-6,8-13,15-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "ef8612b7d97e21d820dfb1f2f467ce8075f787e8",
+  "prompts": {},
+  "sessions": {
+    "s_d10883f4974056": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-f8e85f7d-18cd-4183-b026-5f7cc6ac8053",
+        "model": "auto/deepseek-v4.1-flash"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
