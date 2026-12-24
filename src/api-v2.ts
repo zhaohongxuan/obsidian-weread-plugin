@@ -100,28 +100,57 @@ class ApiV2Manager {
 	}
 
 	async getNotebookReviews(bookId: string) {
+		type ReviewsPage = {
+			reviews: any[];
+			hasMore?: number | string | boolean;
+			synckey?: number | string;
+			totalCount?: number;
+		};
+		const collectReviews = (page: ReviewsPage, target: Map<string, any>) => {
+			for (const item of page.reviews) {
+				const id = item?.review?.reviewId ?? item?.reviewId;
+				if (id === undefined || id === null || String(id) === '')
+					throw new Error('想法列表缺少唯一标识');
+				target.set(String(id), item);
+			}
+		};
 		const reviews = new Map<string, any>();
 		const cursors = new Set<number>();
 		let synckey = 0;
 		for (let pageIndex = 0; pageIndex < 1000; pageIndex++) {
 			cursors.add(synckey);
-			const page = await this.callAgent<{
-				reviews: any[];
-				hasMore?: number | string | boolean;
-				synckey?: number | string;
-				totalCount?: number;
-			}>('/review/list/mine', { bookid: bookId, synckey }, true);
+			const page = await this.callAgent<ReviewsPage>(
+				'/review/list/mine',
+				{ bookid: bookId, synckey },
+				true
+			);
 			if (!page || !Array.isArray(page.reviews))
 				throw new Error('想法列表加载失败，未返回完整数据');
-			for (const item of page.reviews) {
-				const id = item?.review?.reviewId ?? item?.reviewId;
-				if (id === undefined || id === null || String(id) === '')
-					throw new Error('想法列表缺少唯一标识');
-				reviews.set(String(id), item);
-			}
+			collectReviews(page, reviews);
 			if (Number(page.hasMore) !== 1) {
-				if (Number(page.totalCount) > reviews.size)
-					throw new Error('想法列表不完整，请稍后重试');
+				const totalCount = Number(page.totalCount);
+				if (totalCount > reviews.size) {
+					if (!Number.isSafeInteger(totalCount) || totalCount <= 0)
+						throw new Error('想法列表不完整，请稍后重试');
+					const retryPage = await this.callAgent<ReviewsPage>(
+						'/review/list/mine',
+						{ bookid: bookId, synckey: 0, count: totalCount },
+						true
+					);
+					if (!retryPage || !Array.isArray(retryPage.reviews))
+						throw new Error('想法列表加载失败，未返回完整数据');
+					const retryReviews = new Map<string, any>();
+					collectReviews(retryPage, retryReviews);
+					const retryTotalCount = Number(retryPage.totalCount);
+					if (
+						!Number.isSafeInteger(retryTotalCount) ||
+						retryTotalCount !== totalCount ||
+						Number(retryPage.hasMore) === 1 ||
+						retryReviews.size < totalCount
+					)
+						throw new Error('想法列表不完整，请稍后重试');
+					return { ...retryPage, reviews: Array.from(retryReviews.values()), hasMore: 0 };
+				}
 				return { ...page, reviews: Array.from(reviews.values()), hasMore: 0 };
 			}
 			const next =

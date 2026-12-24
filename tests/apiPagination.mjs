@@ -178,6 +178,44 @@ test('reviews fetch all pages using returned synckey and deduplicate review IDs'
 	assert.ok(f.calls.every((call) => call.count === undefined && call.bookid === 'book'));
 });
 
+test('reviews retry with count=totalCount when an unpaginated response is truncated', async () => {
+	const first = Array.from({ length: 20 }, (_, index) => review(`r${index + 1}`));
+	const full = Array.from({ length: 34 }, (_, index) => review(`r${index + 1}`));
+	const f = fixture([
+		{ reviews: first, hasMore: 0, synckey: 0, totalCount: 34 },
+		{ reviews: full, hasMore: 0, synckey: 0, totalCount: 34 }
+	]);
+	const result = await f.api.getNotebookReviews('book');
+	assert.equal(result.reviews.length, 34);
+	assert.equal(result.reviews[33].review.reviewId, 'r34');
+	assert.equal(result.hasMore, 0);
+	assert.deepEqual(
+		f.calls.map(({ bookid, synckey, count }) => ({ bookid, synckey, count })),
+		[
+			{ bookid: 'book', synckey: 0, count: undefined },
+			{ bookid: 'book', synckey: 0, count: 34 }
+		]
+	);
+});
+
+test('reviews keep rejecting when the count=totalCount retry is incomplete or inconsistent', async () => {
+	const first = Array.from({ length: 20 }, (_, index) => review(`r${index + 1}`));
+	const full = Array.from({ length: 34 }, (_, index) => review(`r${index + 1}`));
+	for (const retry of [
+		{ reviews: full.slice(0, 33), hasMore: 0, totalCount: 34 },
+		{ reviews: [...full.slice(0, 33), full[0]], hasMore: 0, totalCount: 34 },
+		{ reviews: full, hasMore: 0, totalCount: 35 },
+		{ reviews: full, hasMore: 0 },
+		{ reviews: full, hasMore: 1, totalCount: 34 }
+	]) {
+		const f = fixture([{ reviews: first, hasMore: 0, synckey: 0, totalCount: 34 }, retry]);
+		await assert.rejects(f.api.getNotebookReviews('book'), /想法列表不完整/);
+		assert.equal(f.calls.length, 2);
+		assert.equal(f.calls[1].synckey, 0);
+		assert.equal(f.calls[1].count, 34);
+	}
+});
+
 test('reviews reject truncation, failed pages and cycling cursors', async () => {
 	await assert.rejects(
 		fixture([{ reviews: [review('r1')], hasMore: 0, totalCount: 2 }]).api.getNotebookReviews(
