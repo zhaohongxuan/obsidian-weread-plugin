@@ -113,6 +113,9 @@ export const parseHighlights = (
 		const markText = filterInlineImages
 			? removeInlineImagePlaceholders(intentMarkText)
 			: intentMarkText;
+		const markTextLines = splitMarkTextLines(
+			filterInlineImages ? removeInlineImagePlaceholders(highlight.markText) : highlight.markText
+		);
 		return {
 			bookmarkId: highlight.bookmarkId?.replace(/[_~]/g, '-'),
 			created: highlight.createTime,
@@ -125,9 +128,21 @@ export const parseHighlights = (
 			colorStyle: highlight.colorStyle,
 			chapterTitle: chapterInfo?.title || '未知章节',
 			markText: markText,
+			markTextLines: markTextLines,
 			reviewContent: addIndentToParagraphs(reviewContent)
 		};
 	});
+};
+
+// 多行划线按原始换行拆成段落行，供模板逐段输出；单行（含只有行尾换行）不提供，保持既有输出。
+const splitMarkTextLines = (content: string | undefined): string[] | undefined => {
+	if (!content) return undefined;
+	const lines = content
+		.replace(/\r\n?/g, '\n')
+		.split('\n')
+		.map((line) => line.trim())
+		.filter((line) => line !== '');
+	return lines.length > 1 ? lines : undefined;
 };
 
 const addIndentToParagraphs = (content: string): string => {
