@@ -99,7 +99,14 @@ class ApiV2Manager {
 		};
 	}
 
-	async getNotebookReviews(bookId: string) {
+	/**
+	 * 拉取个人想法。实测网关 `/review/list/mine`（Skill 1.0.7，2026-12）：
+	 * - 不传 count 时服务端默认只返回前 20 条，hasMore 恒为 0，totalCount 仍是真实总数（#536）；
+	 * - count=0 表示不限量，一次返回全部；count>0 时严格按条数截断；
+	 * - 响应的 synckey 是增量水位而非分页游标，用它续页只会得到空页。
+	 * 因此首请求固定显式带 count=0。
+	 */
+	private async collectReviews(bookId: string, count: number) {
 		const reviews = new Map<string, any>();
 		const cursors = new Set<number>();
 		let synckey = 0;
@@ -110,7 +117,7 @@ class ApiV2Manager {
 				hasMore?: number | string | boolean;
 				synckey?: number | string;
 				totalCount?: number;
-			}>('/review/list/mine', { bookid: bookId, synckey }, true);
+			}>('/review/list/mine', { bookid: bookId, synckey, count }, true);
 			if (!page || !Array.isArray(page.reviews))
 				throw new Error('想法列表加载失败，未返回完整数据');
 			for (const item of page.reviews) {
@@ -120,9 +127,7 @@ class ApiV2Manager {
 				reviews.set(String(id), item);
 			}
 			if (Number(page.hasMore) !== 1) {
-				if (Number(page.totalCount) > reviews.size)
-					throw new Error('想法列表不完整，请稍后重试');
-				return { ...page, reviews: Array.from(reviews.values()), hasMore: 0 };
+				return { page, reviews };
 			}
 			const next =
 				page.synckey === undefined || page.synckey === null ? NaN : Number(page.synckey);
@@ -132,6 +137,25 @@ class ApiV2Manager {
 			synckey = next;
 		}
 		throw new Error('想法分页过多，请稍后重试');
+	}
+
+	async getNotebookReviews(bookId: string) {
+		const first = await this.collectReviews(bookId, 0);
+		const expected = Number(first.page.totalCount);
+		if (!(expected > first.reviews.size)) {
+			return { ...first.page, reviews: Array.from(first.reviews.values()), hasMore: 0 };
+		}
+		if (!Number.isInteger(expected) || expected <= 0) {
+			throw new Error('想法列表不完整，请稍后重试');
+		}
+		// 兜底：按 totalCount 显式指定条数从 synckey=0 重试一次，独立去重，
+		// 并同时校验原始总数与重试响应自己的总数；仍不完整则继续阻止写入。
+		const retry = await this.collectReviews(bookId, expected);
+		const retryTotal = Number(retry.page.totalCount);
+		if (retry.reviews.size < expected || retryTotal > retry.reviews.size) {
+			throw new Error('想法列表不完整，请稍后重试');
+		}
+		return { ...retry.page, reviews: Array.from(retry.reviews.values()), hasMore: 0 };
 	}
 
 	async getBestBookmarks(bookId: string, chapterUid = 0) {

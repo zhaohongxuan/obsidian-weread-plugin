@@ -162,7 +162,7 @@ test('notebooks reject failed pages, repeated cursors, and missing cursors', asy
 	}
 });
 
-test('reviews fetch all pages using returned synckey and deduplicate review IDs', async () => {
+test('reviews request an unlimited count, follow returned synckey pages and deduplicate review IDs', async () => {
 	const f = fixture([
 		{ reviews: [review('r1'), review('r2')], hasMore: true, synckey: 45, totalCount: 3 },
 		{ reviews: [review('r2'), review('r3')], hasMore: '0', synckey: 50, totalCount: 3 }
@@ -175,14 +175,53 @@ test('reviews fetch all pages using returned synckey and deduplicate review IDs'
 		f.calls.map((call) => call.synckey),
 		[0, 45]
 	);
-	assert.ok(f.calls.every((call) => call.count === undefined && call.bookid === 'book'));
+	assert.ok(f.calls.every((call) => call.count === 0 && call.bookid === 'book'));
+});
+
+test('a complete first page is returned without a retry', async () => {
+	const f = fixture([{ reviews: [review('r1'), review('r2')], hasMore: 0, totalCount: 2 }]);
+	const result = await f.api.getNotebookReviews('book');
+	assert.deepEqual(
+		result.reviews.map((entry) => entry.review.reviewId),
+		['r1', 'r2']
+	);
+	assert.equal(result.hasMore, 0);
+	assert.equal(f.calls.length, 1);
+	assert.deepEqual(
+		{ bookid: f.calls[0].bookid, synckey: f.calls[0].synckey, count: f.calls[0].count },
+		{ bookid: 'book', synckey: 0, count: 0 }
+	);
+});
+
+test('a truncated list retries once from synckey 0 with count=totalCount and dedupes independently', async () => {
+	const first = [review('stale'), ...Array.from({ length: 19 }, (_, i) => review(`r${i + 1}`))];
+	const retry = [...Array.from({ length: 34 }, (_, i) => review(`r${i + 1}`)), review('r1')];
+	const f = fixture([
+		{ reviews: first, hasMore: 0, totalCount: 34 },
+		{ reviews: retry, hasMore: 0, totalCount: 34 }
+	]);
+	const ids = (await f.api.getNotebookReviews('book')).reviews.map(
+		(entry) => entry.review.reviewId
+	);
+	assert.equal(ids.length, 34);
+	assert.equal(new Set(ids).size, 34);
+	assert.ok(!ids.includes('stale'), '重试结果必须独立去重，不能合并首次请求的条目');
+	assert.deepEqual(
+		f.calls.map((call) => [call.synckey, call.count]),
+		[
+			[0, 0],
+			[0, 34]
+		]
+	);
 });
 
 test('reviews reject truncation, failed pages and cycling cursors', async () => {
 	await assert.rejects(
-		fixture([{ reviews: [review('r1')], hasMore: 0, totalCount: 2 }]).api.getNotebookReviews(
-			'book'
-		)
+		fixture([
+			{ reviews: [review('r1')], hasMore: 0, totalCount: 2 },
+			{ reviews: [review('r1')], hasMore: 0, totalCount: 2 }
+		]).api.getNotebookReviews('book'),
+		/想法列表不完整/
 	);
 	for (const tail of [
 		new Error('failed'),
@@ -197,6 +236,46 @@ test('reviews reject truncation, failed pages and cycling cursors', async () => 
 			]).api.getNotebookReviews('book')
 		);
 	}
+});
+
+test('the retry must satisfy both the original and its own totalCount', async () => {
+	const f = fixture([
+		{ reviews: [review('r1')], hasMore: 0, totalCount: 2 },
+		{ reviews: [review('r1'), review('r2')], hasMore: 0, totalCount: 3 }
+	]);
+	await assert.rejects(f.api.getNotebookReviews('book'), /想法列表不完整/);
+	assert.equal(f.calls.length, 2);
+});
+
+test('reviews skip the retry unless totalCount is a positive integer', async () => {
+	for (const totalCount of [2.5, '2.5']) {
+		const f = fixture([{ reviews: [review('r1')], hasMore: 0, totalCount }]);
+		await assert.rejects(f.api.getNotebookReviews('book'), /想法列表不完整/);
+		assert.equal(f.calls.length, 1);
+	}
+	// 非数值 totalCount 维持既有行为：视为完整且不重试
+	const f = fixture([{ reviews: [review('r1')], hasMore: 0, totalCount: 'many' }]);
+	assert.equal((await f.api.getNotebookReviews('book')).reviews.length, 1);
+	assert.equal(f.calls.length, 1);
+});
+
+test('retry failures still block writing and keep their own diagnosis', async () => {
+	const truncated = { reviews: [review('r1')], hasMore: 0, totalCount: 2 };
+	await assert.rejects(
+		fixture([truncated, new Error('network failed')]).api.getNotebookReviews('book'),
+		/network failed/
+	);
+	await assert.rejects(
+		fixture([truncated, { errcode: -2013, errmsg: '鉴权失败' }]).api.getNotebookReviews('book'),
+		/鉴权失败/
+	);
+	await assert.rejects(
+		fixture([
+			truncated,
+			{ upgrade_info: { latest_version: nextPatch(SKILL_VERSION), message: 'upgrade' } }
+		]).api.getNotebookReviews('book'),
+		(error) => error.name === 'WereadUpgradeRequiredError'
+	);
 });
 
 test('personal API failures keep configured API key authoritative; articles retain explicit Cookie route', async () => {
