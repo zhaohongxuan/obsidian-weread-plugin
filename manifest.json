@@ -1,7 +1,7 @@
 {
 	"id": "obsidian-weread-plugin",
 	"name": "Weread",
-	"version": "3.8.2",
+	"version": "3.8.3",
 	"minAppVersion": "1.7.2",
 	"description": "Sync Tencent Weread highlights and annotations.",
 	"author": "hankzhao",

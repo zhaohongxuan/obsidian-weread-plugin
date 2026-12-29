@@ -413,6 +413,11 @@ export type Highlight = {
 	chapterIdx: number;
 	chapterTitle: string;
 	markText: string;
+	/**
+	 * 多行划线的原始段落行（已去缩进、去空行）。仅在划线原文含换行且拆出两行以上时提供；
+	 * 单行划线不提供，模板继续输出原来的「整段作为链接」形式。
+	 */
+	markTextLines?: string[];
 	style: number;
 	colorStyle: number;
 	reviewContent?: string;

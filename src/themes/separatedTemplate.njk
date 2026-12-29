@@ -28,11 +28,23 @@ lastReadDate: {{ metaData.lastReadDate }}
 {% set rangeParts = highlight.range | split("-") %}
 {% set deeplink = "weread://bestbookmark?bookId=" + metaData.bookId + "&chapterUid=" + highlight.chapterUid + "&rangeStart=" + rangeParts[0] + "&rangeEnd=" + rangeParts[1] %}
 {% if syncPopularHighlightsToggle and highlight.isPopular %}
+{% if highlight.markTextLines %}
+> 📌🔥 {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>)
+{% else %}
 > 📌🔥 [{{ highlight.markText | trim }}](<{{ deeplink }}>)  
+{% endif %}
 > 🔥 {{ highlight.popularCount }} 人共读 ^{{ highlight.bookmarkId }}
 
 {% else %}
+{% if highlight.markTextLines %}
+> 📌 {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% else %}
 > 📌 [{{ highlight.markText | trim }}](<{{ deeplink }}>)   ^{{ highlight.bookmarkId }}
+{% endif %}
 
 {% endif %}
 {% endfor %}
@@ -44,7 +56,11 @@ lastReadDate: {{ metaData.lastReadDate }}
 {% if highlight.reviewContent %}
 ## {{ chapter.chapterTitle }} 的想法
 {{ highlight.reviewContent }}
+{% if highlight.markTextLines %}
+> 📌 {{ highlight.markTextLines | join('\n>\n> ') }}
+{% else %}
 > 📌 {{ highlight.markText | trim }}
+{% endif %}
 
 {% endif %}
 {% endfor %}

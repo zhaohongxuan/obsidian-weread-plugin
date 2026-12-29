@@ -32,19 +32,43 @@ lastReadDate: {{ metaData.lastReadDate }}
 {{ highlight.reviewContent }}
 
 {% if syncPopularHighlightsToggle and highlight.isPopular %}
-> [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
-> 🔥 {{ highlight.popularCount }} 人共读
+{% if highlight.markTextLines %}
+> {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
 {% else %}
 > [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% endif %}
+> 🔥 {{ highlight.popularCount }} 人共读
+{% else %}
+{% if highlight.markTextLines %}
+> {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% else %}
+> [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% endif %}
 {% endif %}
 
 {% else %}
 
 {% if syncPopularHighlightsToggle and highlight.isPopular %}
-> [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
-> 🔥 {{ highlight.popularCount }} 人共读
+{% if highlight.markTextLines %}
+> {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
 {% else %}
 > [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% endif %}
+> 🔥 {{ highlight.popularCount }} 人共读
+{% else %}
+{% if highlight.markTextLines %}
+> {{ highlight.markTextLines | join('\n>\n> ') }}
+>
+> [查看原文](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% else %}
+> [{{ highlight.markText | trim }}](<{{ deeplink }}>) ^{{ highlight.bookmarkId }}
+{% endif %}
 {% endif %}
 
 {% endif %}
