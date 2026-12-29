@@ -41,15 +41,15 @@ export default class FileManager {
 	}
 
 	private buildAppendContent(dailyNoteRefs: DailyNoteReferenece[]): string {
+		const blockIdTemplate = get(settingsStore).dailyNotesBlockIdTemplate;
 		const appendContent = dailyNoteRefs
 			.map((dailyNoteRef) => {
 				const headContent: string = '\n### '
 					.concat(dailyNoteRef.metaData.title)
 					.concat('\n');
-				const blockList = dailyNoteRef.refBlocks.map((refBlock) => {
-					return `![[${this.getFileName(dailyNoteRef.metaData)}#^${
-						refBlock.refBlockId
-					}]]`;
+				const blockList = dailyNoteRef.refBlocks.map((highlight) => {
+					const blockId = this.renderer.renderDailyNoteBlockId(blockIdTemplate, highlight);
+					return `![[${this.getFileName(dailyNoteRef.metaData)}#${blockId}]]`;
 				});
 				const bodyContent = blockList.join('\n');
 				const finalContent = headContent + bodyContent;

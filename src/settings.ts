@@ -94,6 +94,7 @@ export interface WereadPluginSettings {
 	noteLocation: string;
 	dailyNotesLocation: string;
 	dailyNotesFormat: string;
+	dailyNotesBlockIdTemplate: string;
 	insertAfter: string;
 	insertBefore: string;
 	lastCookieTime: number;
@@ -167,6 +168,7 @@ const DEFAULT_SETTINGS: WereadPluginSettings = {
 	insertAfter: '<!-- start of weread -->',
 	insertBefore: '<!-- end of weread -->',
 	dailyNotesFormat: 'YYYY-MM-DD',
+	dailyNotesBlockIdTemplate: '^{{ highlight.bookmarkId }}',
 	lastCookieTime: -1,
 	isCookieValid: false,
 	user: '',
@@ -547,6 +549,13 @@ const createSettingsStore = () => {
 	const setDailyNotesFormat = (value: string) => {
 		store.update((state) => {
 			state.dailyNotesFormat = value;
+			return state;
+		});
+	};
+
+	const setDailyNotesBlockIdTemplate = (value: string) => {
+		store.update((state) => {
+			state.dailyNotesBlockIdTemplate = value;
 			return state;
 		});
 	};
@@ -938,6 +947,7 @@ const createSettingsStore = () => {
 			setDailyNotesToggle,
 			setDailyNotesFolder,
 			setDailyNotesFormat,
+			setDailyNotesBlockIdTemplate,
 			setInsertAfter,
 			setInsertBefore,
 			setNoteBlacklist,

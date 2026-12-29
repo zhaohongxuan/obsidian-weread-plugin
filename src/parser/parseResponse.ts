@@ -12,7 +12,6 @@ import type {
 	Notebook,
 	PopularHighlight,
 	PopularChapterHighlight,
-	RefBlockDetail,
 	Review
 } from '../models';
 import { NodeHtmlMarkdown } from 'node-html-markdown';
@@ -302,15 +301,7 @@ export const parseDailyNoteReferences = (notebooks: Notebook[]): DailyNoteRefere
 				const createTime = window.moment(highlight.created * 1000).format('YYYYMMDD');
 				return today === createTime;
 			});
-		const refBlocks: RefBlockDetail[] = [];
-		if (todayHighlights) {
-			for (const highlight of todayHighlights) {
-				refBlocks.push({
-					refBlockId: highlight.bookmarkId,
-					createTime: highlight.created
-				});
-			}
-		}
+		const refBlocks = todayHighlights;
 		// only record book have notes
 		if (refBlocks.length > 0) {
 			todayHighlightBlocks.push({

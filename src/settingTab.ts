@@ -92,6 +92,7 @@ export class WereadSettingsTab extends PluginSettingTab {
 		if (dailyNotesToggle) {
 			this.dailyNotesFolder();
 			this.dailyNoteFormat();
+			this.dailyNoteBlockIdTemplate();
 			this.insertAfter();
 		}
 		this.template();
@@ -744,6 +745,20 @@ export class WereadSettingsTab extends PluginSettingTab {
 				input.setValue(get(settingsStore).dailyNotesFormat).onChange((value: string) => {
 					settingsStore.actions.setDailyNotesFormat(value);
 				});
+			});
+	}
+
+	private dailyNoteBlockIdTemplate(): void {
+		new Setting(this.containerEl)
+			.setName('Daily Notes 块 ID 模板')
+			.setDesc('请与书籍主题中的块 ID 格式保持一致，例如 `^{{ highlight.bookmarkId }}`。')
+			.addText((input) => {
+				input
+					.setValue(get(settingsStore).dailyNotesBlockIdTemplate)
+					.setPlaceholder('^{{ highlight.bookmarkId }}')
+					.onChange((value: string) => {
+						settingsStore.actions.setDailyNotesBlockIdTemplate(value);
+					});
 			});
 	}
 
