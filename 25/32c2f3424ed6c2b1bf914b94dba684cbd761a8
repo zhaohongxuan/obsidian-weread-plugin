@@ -1,0 +1,19 @@
+docs/releases/3.8.2.md
+  s_85dd1c6776a353::t_c14b97e6befac5 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "2532c2f3424ed6c2b1bf914b94dba684cbd761a8",
+  "prompts": {},
+  "sessions": {
+    "s_85dd1c6776a353": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-a5aee8e4-cdb8-4395-b995-cc5610ebc808",
+        "model": "ada/claude-MiniMax-M4[1M]"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
