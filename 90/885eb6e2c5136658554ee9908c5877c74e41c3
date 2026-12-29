@@ -1,0 +1,21 @@
+tests/apiPagination.mjs
+  s_85dd1c6776a353::t_657fd67f6ccab5 165,178-215,220-224,241-278
+src/api-v2.ts
+  s_85dd1c6776a353::t_3d74715fbf379d 102-109,120,130,142-158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "90885eb6e2c5136658554ee9908c5877c74e41c3",
+  "prompts": {},
+  "sessions": {
+    "s_85dd1c6776a353": {
+      "agent_id": {
+        "tool": "deepseekharness",
+        "id": "session-a5aee8e4-cdb8-4395-b995-cc5610ebc808",
+        "model": "ada/claude-MiniMax-M4[1M]"
+      },
+      "human_author": "zhaohongxuan <hxzhenu@gmail.com>"
+    }
+  }
+}
