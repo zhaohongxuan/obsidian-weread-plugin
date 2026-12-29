@@ -421,7 +421,7 @@ test('Daily Note sync replaces only the marked interval, also when the markers a
 	f.vault.getAbstractFileByPath = (path) => new TFile(path);
 	const ref = (id) => ({
 		metaData: { title: 'Fixture book' },
-		refBlocks: [{ refBlockId: id, createTime: 0 }]
+		refBlocks: [{ bookmarkId: id }]
 	});
 	const synced = (id) =>
 		`before\nSTART\n\n### Fixture book\n![[Fixture book#^${id}]]\n\nEND\nmy diary\nlast line`;
