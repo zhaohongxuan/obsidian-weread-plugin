@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 // 独立测试 V2 Agent API — 直接 HTTP 调用，不依赖 Obsidian 运行时
 
-const API_KEY = process.env.WEREAD_API_KEY || 'wrk-jILv0YqITCGUbFoXeZhUpwAA';
+// API Key 只从环境变量读取，切勿在仓库内硬编码（公开仓库会泄露凭据）
+const API_KEY = process.env.WEREAD_API_KEY;
 const GATEWAY = 'https://i.weread.qq.com/api/agent/gateway';
+
+if (!API_KEY) {
+  console.error('❌ 未设置 WEREAD_API_KEY，请先导出后再运行：export WEREAD_API_KEY=wrk-xxxxxxxx');
+  process.exit(1);
+}
 
 async function callAgent(apiName, params = {}) {
   const body = JSON.stringify({ api_name: apiName, skill_version: '1.0.7', ...params });
