@@ -22,12 +22,38 @@ type FrontMatterContent = {
 
 export const frontMatterDocType = 'weread-highlights-reviews';
 
+const managedKeys: (keyof FrontMatterContent)[] = [
+	'doc_type',
+	'bookId',
+	'title',
+	'noteCount',
+	'reviewCount',
+	'author',
+	'cover',
+	'readingStatus',
+	'progress',
+	'readingTime',
+	'totalReadDay',
+	'readingDate',
+	'finishedDate'
+];
+
 enum ReadingStatus {
 	'未标记' = 1,
 	'在读' = 2,
 	'读过' = 3,
 	'读完' = 4
 }
+
+// 只有内容开头的 `---` 块才是模板的 front matter，正文里的分割线和划线文字中的 `---` 不算。
+const splitTemplateFrontMatter = (content: string): { yaml: string; rest: string } | undefined => {
+	const opening = /^\s*---[^\S\n]*\n/.exec(content);
+	if (!opening) return undefined;
+	const block = content.substring(opening[0].length - 1);
+	const closingIndex = block.search(/\n---[^\S\n]*(?:\n|$)/);
+	if (closingIndex === -1) return undefined;
+	return { yaml: block.substring(0, closingIndex), rest: block.substring(closingIndex) };
+};
 
 export const buildFrontMatter = (
 	markdownContent: string,
@@ -79,19 +105,17 @@ export const buildFrontMatter = (
 		delete existFrontMatter['position'];
 	}
 
-	const idx = markdownContent.indexOf('---');
-	let templateFrontMatter = Object();
-	if (idx !== -1) {
-		const startInd = markdownContent.indexOf('---') + 4;
-		const endInd = markdownContent.substring(startInd).indexOf('---') - 1;
-		const templateYmlRaw = markdownContent.substring(startInd, startInd + endInd);
-		templateFrontMatter = parseYaml(templateYmlRaw);
-		const freshMarkdownContent = markdownContent.substring(endInd + 4);
+	const template = splitTemplateFrontMatter(markdownContent);
+	if (template) {
+		const templateFrontMatter = parseYaml(template.yaml);
 		const freshFrontMatter = { ...existFrontMatter, ...frontMatter, ...templateFrontMatter };
 		const frontMatterStr = stringifyYaml(freshFrontMatter);
-		return '---\n' + frontMatterStr + freshMarkdownContent;
+		return '---\n' + frontMatterStr + template.rest;
 	}
 
-	const frontMatterStr = stringifyYaml(frontMatter);
+	// 模板没有 front matter 时，也保留用户自己添加的属性
+	const ownProperties = { ...existFrontMatter };
+	managedKeys.forEach((key) => delete ownProperties[key]);
+	const frontMatterStr = stringifyYaml({ ...frontMatter, ...ownProperties });
 	return '---\n' + frontMatterStr + '---\n' + markdownContent;
 };
